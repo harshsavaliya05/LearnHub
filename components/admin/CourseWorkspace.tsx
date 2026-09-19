@@ -33,6 +33,23 @@ type Dialog =
   | { name: "quiz"; courseId: string; topicId: string; quiz?: Quiz }
   | { name: "assignment"; courseId: string; topicId: string; assignment?: Assignment };
 
+/** 1 → I, 2 → II, 3 → III … (topic numbering inside a chapter). */
+function toRoman(n: number): string {
+  const table: Array<[number, string]> = [
+    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"],
+    [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
+    [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
+  ];
+  let out = "";
+  for (const [value, symbol] of table) {
+    while (n >= value) {
+      out += symbol;
+      n -= value;
+    }
+  }
+  return out;
+}
+
 /**
  * HR course workspace: chapter → topic hierarchy with quiz + code-assignment
  * management. Primer dark cards, mono code surfaces, green primary CTAs.
@@ -201,11 +218,11 @@ export function CourseWorkspace({
                 </span>
                 {chapter.title}
               </h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setDialog({ name: "topic", chapterId: chapter.id })}
-                  className="flex h-8 items-center rounded-md border border-[#3d444d] bg-[#21262d] px-3 text-xs font-semibold text-[#f0f6fc] hover:border-[#8b949e]"
+                  className="btn-mini"
                 >
                   + Add Topic
                 </button>
@@ -216,7 +233,7 @@ export function CourseWorkspace({
                       if (!ok) setError("Delete failed — see dialog.");
                     })
                   }
-                  className="flex h-8 items-center rounded-md border border-[rgba(248,81,73,0.4)] px-3 text-xs font-semibold text-[#ff7b72] hover:bg-[rgba(248,81,73,0.1)]"
+                  className="btn-mini btn-mini-danger"
                 >
                   Delete
                 </button>
@@ -227,28 +244,33 @@ export function CourseWorkspace({
               <p className="mt-3 text-sm text-[#6e7681]">No topics in this chapter yet.</p>
             ) : (
               <div className="mt-4 flex flex-col gap-3">
-                {chapter.topics.map((topic) => (
+                {chapter.topics.map((topic, ti) => (
                   <article
                     key={topic.id}
                     className="rounded-lg border border-[#21262d] bg-[#0d1117] p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-[#f0f6fc]">{topic.title}</h3>
-                      <div className="flex gap-2">
+                      <h3 className="text-sm font-bold text-[#f0f6fc]">
+                        <span className="mr-2 font-mono text-xs text-[#6e7681]">
+                          {toRoman(ti + 1)}
+                        </span>
+                        {topic.title}
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => {
                             setEditingTopicId(topic.id);
                             setEditingContent(topic.content ?? "");
                           }}
-                          className="text-xs font-semibold text-[#58a6ff] hover:underline"
+                          className="btn-mini"
                         >
                           Edit notes
                         </button>
                         <button
                           type="button"
                           onClick={() => setDialog({ name: "quiz", courseId: course.id, topicId: topic.id })}
-                          className="text-xs font-semibold text-[#3fb950] hover:underline"
+                          className="btn-mini btn-mini-green"
                         >
                           + Quiz
                         </button>
@@ -257,14 +279,14 @@ export function CourseWorkspace({
                           onClick={() =>
                             setDialog({ name: "assignment", courseId: course.id, topicId: topic.id })
                           }
-                          className="text-xs font-semibold text-[#3fb950] hover:underline"
+                          className="btn-mini btn-mini-green"
                         >
                           + Assignment
                         </button>
                         <button
                           type="button"
                           onClick={() => void run(() => deleteTopic(course.id, topic.id))}
-                          className="text-xs font-semibold text-[#ff7b72] hover:underline"
+                          className="btn-mini btn-mini-danger"
                         >
                           Delete
                         </button>
@@ -336,18 +358,18 @@ export function CourseWorkspace({
                           {quiz.explanation ? (
                             <p className="mt-1 text-xs text-[#6e7681]">{quiz.explanation}</p>
                           ) : null}
-                          <div className="mt-2 flex gap-3">
+                          <div className="mt-3 flex flex-wrap gap-2">
                             <button
                               type="button"
                               onClick={() => openEditQuiz(course.id, topic.id, quiz)}
-                              className="text-xs font-semibold text-[#58a6ff] hover:underline"
+                              className="btn-mini"
                             >
                               Edit quiz
                             </button>
                             <button
                               type="button"
                               onClick={() => void run(() => deleteQuiz(course.id, quiz.id))}
-                              className="text-xs font-semibold text-[#ff7b72] hover:underline"
+                              className="btn-mini btn-mini-danger"
                             >
                               Delete quiz
                             </button>
@@ -376,18 +398,18 @@ export function CourseWorkspace({
                           {a.reference_links ? (
                             <p className="mt-1 font-mono text-xs text-[#58a6ff]">{a.reference_links}</p>
                           ) : null}
-                          <div className="mt-2 flex gap-3">
+                          <div className="mt-3 flex flex-wrap gap-2">
                             <button
                               type="button"
                               onClick={() => openEditAssignment(course.id, topic.id, a)}
-                              className="text-xs font-semibold text-[#58a6ff] hover:underline"
+                              className="btn-mini"
                             >
                               Edit assignment
                             </button>
                             <button
                               type="button"
                               onClick={() => void run(() => deleteAssignment(course.id, a.id))}
-                              className="text-xs font-semibold text-[#ff7b72] hover:underline"
+                              className="btn-mini btn-mini-danger"
                             >
                               Delete assignment
                             </button>

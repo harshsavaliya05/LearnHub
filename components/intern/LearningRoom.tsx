@@ -11,6 +11,23 @@ import { QuizSection } from "./QuizSection";
 
 type Tree = Awaited<ReturnType<typeof getCourseTree>>;
 
+/** 1 → I, 2 → II, 3 → III … (topic numbering inside a chapter). */
+function toRoman(n: number): string {
+  const table: Array<[number, string]> = [
+    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"],
+    [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
+    [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
+  ];
+  let out = "";
+  for (const [value, symbol] of table) {
+    while (n >= value) {
+      out += symbol;
+      n -= value;
+    }
+  }
+  return out;
+}
+
 /**
  * Intern learning room: chapter → topic sidebar + theory reader + quiz
  * solver + assignment viewer. Strictly read-only — zero admin controls.
@@ -74,7 +91,7 @@ export function LearningRoom({
                 {chapter.topics.length === 0 ? (
                   <p className="px-1 py-1 text-xs text-[#6e7681]">No topics yet.</p>
                 ) : (
-                  chapter.topics.map((topic) => {
+                  chapter.topics.map((topic, ti) => {
                     const active_ = topic.id === activeTopicId;
                     return (
                       <button
@@ -88,6 +105,9 @@ export function LearningRoom({
                             : "text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]"
                         }`}
                       >
+                        <span className="mr-2 font-mono text-xs text-[#6e7681]">
+                          {toRoman(ti + 1)}
+                        </span>
                         {topic.title}
                       </button>
                     );
