@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { createCourse, deleteCourse, updateCourse, type Course } from "@/lib/supabase/courses";
@@ -15,6 +16,7 @@ type ModalState =
  * "Add New Language" CTA (GitHub DESIGN.md: button-primary, rounded-md).
  */
 export function CoursesManager({ initialCourses }: { initialCourses: Course[] }) {
+  const router = useRouter();
   const [modal, setModal] = useState<ModalState>({ mode: "closed" });
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -59,6 +61,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
       return;
     }
     setModal({ mode: "closed" });
+    router.refresh();
   };
 
   const handleDelete = async () => {
@@ -72,6 +75,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
       return;
     }
     setModal({ mode: "closed" });
+    router.refresh();
   };
 
   return (

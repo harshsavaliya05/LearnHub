@@ -47,6 +47,19 @@ export type Assignment = {
   reference_links: string | null;
 };
 
+export type MaterialKind = "pdf" | "video" | "youtube" | "link";
+
+export type Material = {
+  id: string;
+  topic_id: string;
+  kind: MaterialKind;
+  title: string;
+  url: string;
+  file_path: string | null;
+  mime: string | null;
+  size_bytes: number | null;
+};
+
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
 function slugify(value: string): string {
@@ -418,6 +431,78 @@ export async function updateAssignment(
   return { ok: true };
 }
 
+/* ---------- Materials (PDF notes / video lectures / links) ---------- */
+
+export async function listMaterials(topicId: string): Promise<Material[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("materials")
+    .select("id,topic_id,kind,title,url,file_path,mime,size_bytes")
+    .eq("topic_id", topicId)
+    .order("created_at");
+  return (data ?? []) as Material[];
+}
+
+export async function createMaterial(
+  courseId: string,
+  topicId: string,
+  input: {
+    kind: MaterialKind;
+    title: string;
+    url: string;
+    file_path?: string;
+    mime?: string;
+    size_bytes?: number;
+  },
+): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const title = input.title.trim();
+  const url = input.url.trim();
+  if (!title || !url) return { ok: false, message: "Title and file/link are required." };
+  if (!["pdf", "video", "youtube", "link"].includes(input.kind)) {
+    return { ok: false, message: "Unknown material type." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("materials").insert({
+    topic_id: topicId,
+    kind: input.kind,
+    title,
+    url,
+    file_path: input.file_path ?? null,
+    mime: input.mime ?? null,
+    size_bytes: input.size_bytes ?? null,
+  });
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+export async function deleteMaterial(courseId: string, materialId: string): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const supabase = await createClient();
+  const { data: row } = await supabase
+    .from("materials")
+    .select("file_path")
+    .eq("id", materialId)
+    .single();
+  const { error } = await supabase.from("materials").delete().eq("id", materialId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  const path = (row as { file_path?: string | null } | null)?.file_path;
+  if (path) {
+    const { error: storageError } = await supabase.storage
+      .from("course-materials")
+      .remove([path]);
+    if (storageError) {
+      console.error(`[learnhub] storage cleanup failed: ${storageError.message}`);
+    }
+  }
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
 /**
  * Full course tree (chapters → topics → quizzes/assignments).
  *
@@ -425,7 +510,11 @@ export async function updateAssignment(
  * how big the course is (was: 1 + chapters + 2×topics waterfall).
  */
 export async function getCourseTree(courseId: string): Promise<
-  Array<Chapter & { topics: Array<Topic & { quizzes: Quiz[]; assignments: Assignment[] }> }>
+  Array<
+    Chapter & {
+      topics: Array<Topic & { quizzes: Quiz[]; assignments: Assignment[]; materials: Material[] }>;
+    }
+  >
 > {
   const supabase = await createClient();
   const { data: chapters } = await supabase
@@ -444,7 +533,7 @@ export async function getCourseTree(courseId: string): Promise<
   const topicList = (topics ?? []) as Topic[];
   const topicIds = topicList.map((t) => t.id);
 
-  const [quizzesRes, assignmentsRes] = topicIds.length
+  const [quizzesRes, assignmentsRes, materialsRes] = topicIds.length
     ? await Promise.all([
         supabase
           .from("quizzes")
@@ -456,8 +545,13 @@ export async function getCourseTree(courseId: string): Promise<
           .select("id,topic_id,title,description,starter_code,reference_links")
           .in("topic_id", topicIds)
           .order("created_at"),
+        supabase
+          .from("materials")
+          .select("id,topic_id,kind,title,url,file_path,mime,size_bytes")
+          .in("topic_id", topicIds)
+          .order("created_at"),
       ])
-    : [{ data: [] as Quiz[] }, { data: [] as Assignment[] }];
+    : [{ data: [] as Quiz[] }, { data: [] as Assignment[] }, { data: [] as Material[] }];
 
   const quizzesByTopic = new Map<string, Quiz[]>();
   for (const q of (quizzesRes.data ?? []) as Quiz[]) {
@@ -470,6 +564,12 @@ export async function getCourseTree(courseId: string): Promise<
     const list = assignmentsByTopic.get(a.topic_id) ?? [];
     list.push(a);
     assignmentsByTopic.set(a.topic_id, list);
+  }
+  const materialsByTopic = new Map<string, Material[]>();
+  for (const m of (materialsRes.data ?? []) as Material[]) {
+    const list = materialsByTopic.get(m.topic_id) ?? [];
+    list.push(m);
+    materialsByTopic.set(m.topic_id, list);
   }
   const topicsByChapter = new Map<string, Topic[]>();
   for (const t of topicList) {
@@ -484,6 +584,7 @@ export async function getCourseTree(courseId: string): Promise<
       ...topic,
       quizzes: quizzesByTopic.get(topic.id) ?? [],
       assignments: assignmentsByTopic.get(topic.id) ?? [],
+      materials: materialsByTopic.get(topic.id) ?? [],
     })),
   }));
 }
@@ -515,18 +616,19 @@ export async function getAdminStats(): Promise<{
   topics: number;
   quizzes: number;
   assignments: number;
+  materials: number;
 }> {
   const supabase = await createClient();
-  const tables = ["courses", "chapters", "topics", "quizzes", "assignments"] as const;
+  const tables = ["courses", "chapters", "topics", "quizzes", "assignments", "materials"] as const;
   const results = await Promise.all(
     tables.map((table) =>
       supabase.from(table).select("id", { count: "exact", head: true }),
     ),
   );
-  const [courses, chapters, topics, quizzes, assignments] = results.map(
+  const [courses, chapters, topics, quizzes, assignments, materials] = results.map(
     (r) => r.count ?? 0,
   );
-  return { courses, chapters, topics, quizzes, assignments };
+  return { courses, chapters, topics, quizzes, assignments, materials };
 }
 
 function friendlyError(message: string): string {

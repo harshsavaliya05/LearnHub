@@ -16,6 +16,7 @@ export default async function AdminOverviewPage() {
     { label: "Topics", value: stats.topics, href: "/admin/courses" },
     { label: "Quizzes", value: stats.quizzes, href: "/admin/courses" },
     { label: "Assignments", value: stats.assignments, href: "/admin/courses" },
+    { label: "Materials", value: stats.materials, href: "/admin/courses" },
   ];
 
   return (
@@ -38,7 +39,7 @@ export default async function AdminOverviewPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => (
           <Link
             key={card.label}

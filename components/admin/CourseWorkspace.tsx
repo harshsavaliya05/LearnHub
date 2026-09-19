@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
@@ -18,12 +19,16 @@ import {
   type Assignment,
   type Chapter,
   type Course,
+  type Material,
   type Quiz,
   type Topic,
 } from "@/lib/supabase/courses";
+import { MaterialManager } from "./MaterialManager";
 
 export type TreeChapter = Chapter & {
-  topics: Array<Topic & { quizzes: Quiz[]; assignments: Assignment[] }>;
+  topics: Array<
+    Topic & { quizzes: Quiz[]; assignments: Assignment[]; materials: Material[] }
+  >;
 };
 
 type Dialog =
@@ -60,6 +65,7 @@ export function CourseWorkspace({
   const [assignLinks, setAssignLinks] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
 
   const resetDialog = () => {
     setDialog({ name: "none" });
@@ -88,6 +94,7 @@ export function CourseWorkspace({
     }
     resetDialog();
     setEditingTopicId(null);
+    router.refresh();
     return true;
   };
 
@@ -346,6 +353,22 @@ export function CourseWorkspace({
                         {topic.content || "No theory notes yet — click Edit notes."}
                       </p>
                     )}
+                    </section>
+
+                    {/* ── Study materials panel ── */}
+                    <section className="t-card rounded-lg border t-border-muted p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="t-faint text-xs font-semibold tracking-wider uppercase">
+                          Study materials ({topic.materials.length})
+                        </p>
+                      </div>
+                      <div className="mt-3">
+                        <MaterialManager
+                          courseId={course.id}
+                          topicId={topic.id}
+                          initialMaterials={topic.materials}
+                        />
+                      </div>
                     </section>
 
                     {/* ── Quiz tasks panel ── */}

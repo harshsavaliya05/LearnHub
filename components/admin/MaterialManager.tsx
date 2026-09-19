@@ -1,0 +1,247 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { createClient } from "@/lib/supabase/client";
+import {
+  createMaterial,
+  deleteMaterial,
+  type Material,
+  type MaterialKind,
+} from "@/lib/supabase/courses";
+
+const MAX_BYTES = 104857600; // 100 MB (matches the storage bucket limit)
+
+function formatSize(bytes: number | null): string {
+  if (!bytes) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
+function detectKind(url: string): MaterialKind {
+  return /youtu\.?be(\.com|\/)/i.test(url) ? "youtube" : "link";
+}
+
+const KIND_LABEL: Record<MaterialKind, string> = {
+  pdf: "PDF",
+  video: "VIDEO",
+  youtube: "YOUTUBE",
+  link: "LINK",
+};
+
+/**
+ * HR study-material manager per topic: upload PDF/video files straight to
+ * Supabase Storage, or attach YouTube / external links. Files play for
+ * interns via public URLs; deleting removes the row and the stored file.
+ */
+export function MaterialManager({
+  courseId,
+  topicId,
+  initialMaterials,
+}: {
+  courseId: string;
+  topicId: string;
+  initialMaterials: Material[];
+}) {
+  const router = useRouter();
+  const [file, setFile] = useState<File | null>(null);
+  const [fileTitle, setFileTitle] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkTitle, setLinkTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = () => router.refresh();
+
+  const handleUpload = async () => {
+    if (!file || busy) return;
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    const isVideo = file.type.startsWith("video/");
+    if (!isPdf && !isVideo) {
+      setError("Only PDF or video files can be uploaded. Use the link form for anything else.");
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      setError("File must be under 100 MB.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setStatus(`Uploading ${file.name}…`);
+
+    const supabase = createClient();
+    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `${topicId}/${Date.now()}-${safe}`;
+    const { error: uploadError } = await supabase.storage
+      .from("course-materials")
+      .upload(path, file, { contentType: file.type || undefined });
+
+    if (uploadError) {
+      setBusy(false);
+      setStatus(null);
+      setError(
+        /row-level security|policy/i.test(uploadError.message)
+          ? "Upload blocked by the database. Run lib/supabase/materials.sql in SQL Editor, then sign in again."
+          : `Upload failed: ${uploadError.message}`,
+      );
+      return;
+    }
+
+    const { data } = supabase.storage.from("course-materials").getPublicUrl(path);
+    const result = await createMaterial(courseId, topicId, {
+      kind: isPdf ? "pdf" : "video",
+      title: fileTitle.trim() || file.name,
+      url: data.publicUrl,
+      file_path: path,
+      mime: file.type || undefined,
+      size_bytes: file.size,
+    });
+    setBusy(false);
+    setStatus(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setFile(null);
+    setFileTitle("");
+    refresh();
+  };
+
+  const handleAddLink = async () => {
+    if (busy) return;
+    const url = linkUrl.trim();
+    if (!url) {
+      setError("Paste a YouTube or website URL first.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const result = await createMaterial(courseId, topicId, {
+      kind: detectKind(url),
+      title: linkTitle.trim() || url,
+      url,
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setLinkUrl("");
+    setLinkTitle("");
+    refresh();
+  };
+
+  const handleDelete = async (id: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await deleteMaterial(courseId, id);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    refresh();
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="t-panel flex flex-col gap-2 rounded-md border t-border-muted p-3">
+          <p className="t-text text-xs font-bold">Upload PDF / video</p>
+          <input
+            type="file"
+            accept="application/pdf,video/*,.pdf"
+            disabled={busy}
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            aria-label="Choose a PDF or video file"
+            className="t-muted text-xs file:mr-2 file:rounded-md file:border file:border-[var(--gh-border-strong)] file:bg-[var(--gh-active)] file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--gh-ink)] disabled:opacity-60"
+          />
+          <input
+            value={fileTitle}
+            onChange={(e) => setFileTitle(e.target.value)}
+            disabled={busy}
+            placeholder="Title (optional, defaults to file name)"
+            aria-label="File title"
+            className="primer-input !h-9 text-[13px]"
+          />
+          <button type="button" disabled={busy || !file} onClick={handleUpload} className="btn-mini w-auto self-start">
+            {busy ? "Working…" : "Upload"}
+          </button>
+        </div>
+
+        <div className="t-panel flex flex-col gap-2 rounded-md border t-border-muted p-3">
+          <p className="t-text text-xs font-bold">Add YouTube / website link</p>
+          <input
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.target.value)}
+            disabled={busy}
+            placeholder="https://youtube.com/watch?v=…"
+            aria-label="Video or website URL"
+            className="primer-input !h-9 font-mono text-[13px]"
+          />
+          <input
+            value={linkTitle}
+            onChange={(e) => setLinkTitle(e.target.value)}
+            disabled={busy}
+            placeholder="Title (optional)"
+            aria-label="Link title"
+            className="primer-input !h-9 text-[13px]"
+          />
+          <button type="button" disabled={busy} onClick={handleAddLink} className="btn-mini w-auto self-start">
+            {busy ? "Working…" : "Add link"}
+          </button>
+        </div>
+      </div>
+
+      {status ? (
+        <p role="status" className="t-accent text-xs font-semibold">
+          {status}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="t-red text-xs leading-5">
+          {error}
+        </p>
+      ) : null}
+
+      {initialMaterials.length === 0 ? null : (
+        <ul className="flex flex-col gap-2">
+          {initialMaterials.map((m) => (
+            <li
+              key={m.id}
+              className="t-panel flex flex-wrap items-center gap-2 rounded-md border t-border-muted p-2.5"
+            >
+              <span className="primer-label shrink-0">{KIND_LABEL[m.kind]}</span>
+              <span className="t-text min-w-0 flex-1 truncate text-xs font-semibold" title={m.title}>
+                {m.title}
+              </span>
+              {m.size_bytes ? (
+                <span className="t-faint shrink-0 font-mono text-xs">{formatSize(m.size_bytes)}</span>
+              ) : null}
+              <a
+                href={m.url}
+                target="_blank"
+                rel="noreferrer"
+                className="t-accent shrink-0 text-xs font-semibold hover:underline"
+              >
+                Open
+              </a>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleDelete(m.id)}
+                className="btn-mini btn-mini-danger shrink-0"
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

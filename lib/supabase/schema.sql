@@ -183,6 +183,60 @@ DROP POLICY IF EXISTS "HR can manage assignments" ON public.assignments;
 CREATE POLICY "HR can manage assignments" ON public.assignments FOR ALL TO authenticated
   USING (public.is_hr()) WITH CHECK (public.is_hr());
 
+-- Study materials: PDF notes + video lectures per topic
+CREATE TABLE IF NOT EXISTS public.materials (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  topic_id UUID NOT NULL REFERENCES public.topics(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('pdf', 'video', 'youtube', 'link')),
+  url TEXT NOT NULL,
+  file_path TEXT,
+  mime TEXT,
+  size_bytes BIGINT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS materials_topic_id_idx ON public.materials (topic_id);
+
+ALTER TABLE public.materials ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Authenticated users can read materials" ON public.materials;
+CREATE POLICY "Authenticated users can read materials" ON public.materials
+  FOR SELECT TO authenticated USING (true);
+
+DROP POLICY IF EXISTS "HR can manage materials" ON public.materials;
+CREATE POLICY "HR can manage materials" ON public.materials FOR ALL TO authenticated
+  USING (public.is_hr()) WITH CHECK (public.is_hr());
+
+-- Storage bucket for uploads (public read, HR write)
+INSERT INTO storage.buckets (id, name, public, file_size_limit)
+VALUES ('course-materials', 'course-materials', true, 104857600)
+ON CONFLICT (id) DO UPDATE SET public = true, file_size_limit = 104857600;
+
+DROP POLICY IF EXISTS "Public read course materials" ON storage.objects;
+CREATE POLICY "Public read course materials" ON storage.objects
+  FOR SELECT USING (bucket_id = 'course-materials');
+
+DROP POLICY IF EXISTS "HR can upload course materials" ON storage.objects;
+CREATE POLICY "HR can upload course materials" ON storage.objects
+  FOR INSERT TO authenticated WITH CHECK (
+    bucket_id = 'course-materials' AND public.is_hr()
+  );
+
+DROP POLICY IF EXISTS "HR can update course materials" ON storage.objects;
+CREATE POLICY "HR can update course materials" ON storage.objects
+  FOR UPDATE TO authenticated USING (
+    bucket_id = 'course-materials' AND public.is_hr()
+  ) WITH CHECK (
+    bucket_id = 'course-materials' AND public.is_hr()
+  );
+
+DROP POLICY IF EXISTS "HR can delete course materials" ON storage.objects;
+CREATE POLICY "HR can delete course materials" ON storage.objects
+  FOR DELETE TO authenticated USING (
+    bucket_id = 'course-materials' AND public.is_hr()
+  );
+
 -- Seed: default language tracks (idempotent)
 INSERT INTO public.courses (title, slug, description, icon) VALUES
   ('HTML', 'html', 'Structure the web with semantic markup and forms.', 'html'),

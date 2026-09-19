@@ -7,6 +7,7 @@ import type { Course } from "@/lib/supabase/courses";
 import type { getCourseTree } from "@/lib/supabase/courses";
 
 import { AssignmentSection } from "./AssignmentSection";
+import { MaterialSection } from "./MaterialSection";
 import { QuizSection } from "./QuizSection";
 
 type Tree = Awaited<ReturnType<typeof getCourseTree>>;
@@ -121,6 +122,13 @@ export function LearningRoom({
                       <p className="t-faint text-sm">No theory notes for this topic yet.</p>
                     )}
                   </div>
+                </section>
+
+                <section className="flex flex-col gap-3">
+                  <h3 className="t-text text-sm font-bold tracking-wider uppercase">
+                    Study materials
+                  </h3>
+                  <MaterialSection materials={active.topic.materials} />
                 </section>
 
                 <section className="flex flex-col gap-3">
