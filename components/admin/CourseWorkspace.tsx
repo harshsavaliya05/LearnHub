@@ -189,28 +189,40 @@ export function CourseWorkspace({
       ) : (
         <nav
           aria-label="Jump to topic"
-          className="t-card sticky top-4 z-10 rounded-xl border t-border p-3"
+          className="t-card sticky top-4 z-10 rounded-xl border t-border p-4"
         >
-          <div className="flex flex-col gap-2">
+          <p className="t-faint mb-3 text-xs font-semibold tracking-wider uppercase">
+            On this page
+          </p>
+          <div className="flex flex-col">
             {initialTree.map((chapter, ci) => (
-              <div key={chapter.id} className="flex flex-wrap items-center gap-1.5">
-                <span className="t-faint mr-1 font-mono text-xs">
-                  {String(ci + 1).padStart(2, "0")}
-                </span>
-                {chapter.topics.length === 0 ? (
-                  <span className="t-faint text-xs">No topics</span>
-                ) : (
-                  chapter.topics.map((topic, ti) => (
-                    <a
-                      key={topic.id}
-                      href={`#topic-${topic.id}`}
-                      title={topic.title}
-                      className="btn-mini"
-                    >
-                      {ti + 1} · <span className="max-w-28 truncate">{topic.title}</span>
-                    </a>
-                  ))
-                )}
+              <div
+                key={chapter.id}
+                className="grid gap-1 border-t t-border-muted py-2.5 first:border-t-0 first:pt-0 last:pb-0 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-3"
+              >
+                <p className="flex min-w-0 items-baseline gap-2 truncate">
+                  <span className="t-faint shrink-0 font-mono text-xs">
+                    {String(ci + 1).padStart(2, "0")}
+                  </span>
+                  <span className="t-text truncate text-xs font-bold">{chapter.title}</span>
+                </p>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  {chapter.topics.length === 0 ? (
+                    <span className="t-faint text-xs">No topics</span>
+                  ) : (
+                    chapter.topics.map((topic, ti) => (
+                      <a
+                        key={topic.id}
+                        href={`#topic-${topic.id}`}
+                        title={topic.title}
+                        className="topic-chip"
+                      >
+                        <span className="n">{ti + 1}</span>
+                        <span className="max-w-32 truncate">{topic.title}</span>
+                      </a>
+                    ))
+                  )}
+                </div>
               </div>
             ))}
           </div>
