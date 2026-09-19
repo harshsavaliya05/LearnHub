@@ -380,6 +380,26 @@ export async function getCourseTree(courseId: string): Promise<
   );
 }
 
+export async function getCourseBySlug(slug: string): Promise<Course | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("courses")
+    .select("id,title,slug,description,icon")
+    .eq("slug", slug)
+    .single();
+  return (data ?? null) as Course | null;
+}
+
+/** Full course tree resolved by slug (intern learning room). */
+export async function getCourseTreeBySlug(
+  slug: string,
+): Promise<{ course: Course; tree: Awaited<ReturnType<typeof getCourseTree>> } | null> {
+  const course = await getCourseBySlug(slug);
+  if (!course) return null;
+  const tree = await getCourseTree(course.id);
+  return { course, tree };
+}
+
 function friendlyError(message: string): string {
   if (/duplicate key|unique/i.test(message)) return "This slug already exists. Use a different title or slug.";
   if (/row-level security|policy/i.test(message)) {

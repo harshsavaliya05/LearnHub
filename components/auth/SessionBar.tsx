@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import type { SignedInUser } from "@/lib/supabase/auth";
 
 import { LearnHubMark, SpinnerIcon } from "./icons";
@@ -18,6 +20,7 @@ type SessionBarProps = {
 export function SessionBar({ user, signingOut, signOutError, onSignOut }: SessionBarProps) {
   return (
     <div role="status" className="flash flash-success">
+      <div className="flex flex-col gap-3">
       <div className="flex w-full items-center gap-3">
         {user.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -54,6 +57,21 @@ export function SessionBar({ user, signingOut, signOutError, onSignOut }: Sessio
           {signingOut ? <SpinnerIcon className="h-3.5 w-3.5 animate-spin" /> : null}
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            href="/courses"
+            className="btn-primer-primary flex-1 !h-9 text-[13px]"
+          >
+            Continue learning →
+          </Link>
+          <Link
+            href="/admin/courses"
+            className="btn-primer-secondary flex-1 !h-9 text-[13px]"
+          >
+            HR admin
+          </Link>
+        </div>
       </div>
     </div>
   );
