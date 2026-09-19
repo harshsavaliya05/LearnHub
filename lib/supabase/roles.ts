@@ -40,7 +40,7 @@ export const getUserRole = cache(async (): Promise<UserRole | null> => {
 
   const email = user.email?.toLowerCase() ?? "";
   if (email && getHrEmails().includes(email)) {
-    const { data: repaired } = await supabase
+    const { data: repaired, error: repairError } = await supabase
       .from("profiles")
       .update({
         email: user.email,
@@ -51,9 +51,10 @@ export const getUserRole = cache(async (): Promise<UserRole | null> => {
       .eq("id", user.id)
       .select("role")
       .single();
-    if (!repaired) {
-      // Row predates the signup trigger — INSERT has no RLS policy, so this
-      // may fail gracefully; routing still returns 'hr' below.
+    // PGRST116 = zero rows updated (row predates the signup trigger) → only
+    // then attempt the INSERT. Any other error (e.g. recursion/RLS) must NOT
+    // trigger an insert, or it fails with a duplicate-key error.
+    if (!repaired && repairError?.code === "PGRST116") {
       const { error: insertError } = await supabase.from("profiles").insert({
         id: user.id,
         email: user.email,
@@ -64,6 +65,8 @@ export const getUserRole = cache(async (): Promise<UserRole | null> => {
       if (insertError) {
         console.warn(`[learnhub] HR profile repair failed: ${insertError.message}`);
       }
+    } else if (repairError) {
+      console.warn(`[learnhub] HR profile repair failed: ${repairError.message}`);
     }
     return "hr";
   }

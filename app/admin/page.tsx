@@ -29,8 +29,8 @@ export default async function AdminOverviewPage() {
             Overview
           </h1>
           <p className="max-w-xl text-sm leading-6 text-[#8b949e]">
-            Learning content ka control room — tracks banao, chapters/topics jodo,
-            quiz aur code assignments publish karo.
+            The control room for learning content — create tracks, add
+            chapters and topics, then publish quizzes and code assignments.
           </p>
         </div>
         <Link href="/admin/courses" className="btn-primer-primary w-auto px-4" style={{ maxWidth: 220 }}>
@@ -58,7 +58,7 @@ export default async function AdminOverviewPage() {
           </h2>
           {recent.length === 0 ? (
             <p className="mt-3 text-sm text-[#6e7681]">
-              Abhi koi course nahi — pehli language add karo.
+              No courses yet — add your first language track.
             </p>
           ) : (
             <ul className="mt-3 flex flex-col">
@@ -98,16 +98,16 @@ export default async function AdminOverviewPage() {
           <ol className="mt-3 flex flex-col gap-3 text-sm leading-6 text-[#8b949e]">
             <li>
               <span className="mr-2 font-mono text-xs text-[#3fb950]">01</span>
-              Courses page par language track banao (title, slug, description).
+              Create a language track on the Courses page (title, slug, description).
             </li>
             <li>
               <span className="mr-2 font-mono text-xs text-[#3fb950]">02</span>
-              Track kholkar chapters aur unke andar topics (theory notes) jodo.
+              Open the track and add chapters with topics and theory notes inside them.
             </li>
             <li>
               <span className="mr-2 font-mono text-xs text-[#3fb950]">03</span>
-              Har topic par quiz tasks aur code assignments publish karo — interns
-              ko turant dikhenge.
+              Publish quiz tasks and code assignments per topic — interns see
+              them instantly.
             </li>
           </ol>
         </section>

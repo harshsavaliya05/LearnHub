@@ -122,20 +122,37 @@ ALTER TABLE public.topics ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.quizzes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assignments ENABLE ROW LEVEL SECURITY;
 
--- profiles: user reads own row; HR reads all; user updates own non-role fields
+-- HR check as a SECURITY DEFINER function (bypasses RLS, so policies that
+-- call it never recurse — a policy ON profiles must never SELECT FROM
+-- profiles directly, Postgres aborts that with "infinite recursion").
+CREATE OR REPLACE FUNCTION public.is_hr()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'hr');
+$$;
+
+GRANT EXECUTE ON FUNCTION public.is_hr() TO authenticated;
+
+-- profiles: user reads own row; HR reads all; user updates own row
 DROP POLICY IF EXISTS "Users read own profile" ON public.profiles;
 CREATE POLICY "Users read own profile" ON public.profiles
   FOR SELECT TO authenticated USING (auth.uid() = id);
 
 DROP POLICY IF EXISTS "HR reads all profiles" ON public.profiles;
 CREATE POLICY "HR reads all profiles" ON public.profiles
-  FOR SELECT TO authenticated USING (
-    EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.role = 'hr')
-  );
+  FOR SELECT TO authenticated USING (public.is_hr());
 
-DROP POLICY IF EXISTS "Users update own profile (no role change)" ON public.profiles;
-CREATE POLICY "Users update own profile (no role change)" ON public.profiles
+DROP POLICY IF EXISTS "Users update own profile" ON public.profiles;
+CREATE POLICY "Users update own profile" ON public.profiles
   FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can insert own profile" ON public.profiles;
+CREATE POLICY "Users can insert own profile" ON public.profiles
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = id);
 
 -- Content tables: all authenticated users can read
 DROP POLICY IF EXISTS "Authenticated users can read courses" ON public.courses;
@@ -149,37 +166,22 @@ CREATE POLICY "Authenticated users can read quizzes" ON public.quizzes FOR SELEC
 DROP POLICY IF EXISTS "Authenticated users can read assignments" ON public.assignments;
 CREATE POLICY "Authenticated users can read assignments" ON public.assignments FOR SELECT TO authenticated USING (true);
 
--- Content tables: only HR can write
+-- Content tables: only HR can write (via is_hr() — no recursion)
 DROP POLICY IF EXISTS "HR can manage courses" ON public.courses;
-CREATE POLICY "HR can manage courses" ON public.courses FOR ALL TO authenticated USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-) WITH CHECK (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-);
+CREATE POLICY "HR can manage courses" ON public.courses FOR ALL TO authenticated
+  USING (public.is_hr()) WITH CHECK (public.is_hr());
 DROP POLICY IF EXISTS "HR can manage chapters" ON public.chapters;
-CREATE POLICY "HR can manage chapters" ON public.chapters FOR ALL TO authenticated USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-) WITH CHECK (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-);
+CREATE POLICY "HR can manage chapters" ON public.chapters FOR ALL TO authenticated
+  USING (public.is_hr()) WITH CHECK (public.is_hr());
 DROP POLICY IF EXISTS "HR can manage topics" ON public.topics;
-CREATE POLICY "HR can manage topics" ON public.topics FOR ALL TO authenticated USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-) WITH CHECK (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-);
+CREATE POLICY "HR can manage topics" ON public.topics FOR ALL TO authenticated
+  USING (public.is_hr()) WITH CHECK (public.is_hr());
 DROP POLICY IF EXISTS "HR can manage quizzes" ON public.quizzes;
-CREATE POLICY "HR can manage quizzes" ON public.quizzes FOR ALL TO authenticated USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-) WITH CHECK (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-);
+CREATE POLICY "HR can manage quizzes" ON public.quizzes FOR ALL TO authenticated
+  USING (public.is_hr()) WITH CHECK (public.is_hr());
 DROP POLICY IF EXISTS "HR can manage assignments" ON public.assignments;
-CREATE POLICY "HR can manage assignments" ON public.assignments FOR ALL TO authenticated USING (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-) WITH CHECK (
-  EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'hr')
-);
+CREATE POLICY "HR can manage assignments" ON public.assignments FOR ALL TO authenticated
+  USING (public.is_hr()) WITH CHECK (public.is_hr());
 
 -- Seed: default language tracks (idempotent)
 INSERT INTO public.courses (title, slug, description, icon) VALUES
