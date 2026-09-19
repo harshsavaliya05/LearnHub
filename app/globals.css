@@ -1,0 +1,318 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  /* Primer dark-canvas tokens (GitHub-native identity) */
+  --gh-canvas: #0d1117;
+  --gh-surface: #161b22;
+  --gh-surface-alt: #21262d;
+  --gh-border: #30363d;
+  --gh-border-muted: #21262d;
+  --gh-ink: #f0f6fc;
+  --gh-body: #c9d1d9;
+  --gh-muted: #8b949e;
+  --gh-green: #238636;
+  --gh-green-hover: #2ea043;
+  --gh-blue: #1f6feb;
+  --gh-blue-text: #58a6ff;
+  --gh-red: #f85149;
+  --gh-red-text: #ff7b72;
+  --gh-success-text: #3fb950;
+  --gh-focus-ring: rgba(31, 111, 235, 0.55);
+}
+
+@theme inline {
+  --font-sans:
+    "Mona Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--gh-canvas);
+  color: var(--gh-body);
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(31, 111, 235, 0.45);
+  color: #f0f6fc;
+}
+
+/* ---------- Primer buttons ---------- */
+
+.btn-primer-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--gh-green);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.43;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.btn-primer-primary:hover:not(:disabled) {
+  background-color: var(--gh-green-hover);
+}
+
+.btn-primer-primary:active:not(:disabled) {
+  background-color: #1a7f37;
+}
+
+.btn-primer-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.btn-primer-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid #3d444d;
+  background-color: var(--gh-surface-alt);
+  color: var(--gh-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.43;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.btn-primer-secondary:hover:not(:disabled) {
+  background-color: #292e36;
+  border-color: #8b949e;
+}
+
+.btn-primer-secondary:active:not(:disabled) {
+  background-color: #2f353d;
+}
+
+.btn-primer-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.btn-primer-primary:focus-visible,
+.btn-primer-secondary:focus-visible {
+  outline: 2px solid var(--gh-blue-text);
+  outline-offset: 2px;
+}
+
+/* ---------- Primer inputs ---------- */
+
+.primer-input {
+  height: 40px;
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--gh-border);
+  background-color: var(--gh-canvas);
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--gh-ink);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.primer-input::placeholder {
+  color: #6e7681;
+}
+
+.primer-input:hover:not(:disabled) {
+  border-color: #8b949e;
+}
+
+.primer-input:focus {
+  border-color: var(--gh-blue);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--gh-focus-ring);
+}
+
+.primer-input:disabled {
+  opacity: 0.6;
+}
+
+/* ---------- Primer flashes (status banners) ---------- */
+
+.flash {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 6px;
+  border: 1px solid;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.flash-error {
+  border-color: rgba(248, 81, 73, 0.4);
+  background-color: rgba(248, 81, 73, 0.1);
+  color: var(--gh-red-text);
+}
+
+.flash-success {
+  border-color: rgba(63, 185, 80, 0.4);
+  background-color: rgba(63, 185, 80, 0.1);
+  color: var(--gh-success-text);
+}
+
+.flash-info {
+  border-color: rgba(88, 166, 255, 0.4);
+  background-color: rgba(88, 166, 255, 0.1);
+  color: var(--gh-blue-text);
+}
+
+/* ---------- Primer labels (badges) ---------- */
+
+.primer-label {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--gh-border);
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--gh-muted);
+  white-space: nowrap;
+}
+
+.primer-label-green {
+  border-color: rgba(63, 185, 80, 0.4);
+  color: var(--gh-success-text);
+}
+
+.primer-label-blue {
+  border-color: rgba(88, 166, 255, 0.4);
+  color: var(--gh-blue-text);
+}
+
+/* ---------- Terminal artifact ---------- */
+
+.terminal-caret {
+  display: inline-block;
+  width: 8px;
+  height: 15px;
+  vertical-align: -2px;
+  background-color: #58a6ff;
+  animation: terminal-blink 1.1s steps(1) infinite;
+}
+
+@keyframes terminal-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- CSS fallback background (no WebGL) ---------- */
+
+.fallback-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  will-change: transform;
+}
+
+.fallback-orb-green {
+  left: -10rem;
+  top: -12rem;
+  width: 36rem;
+  height: 36rem;
+  background: radial-gradient(circle, rgba(35, 134, 54, 0.22), transparent 70%);
+  animation: fallback-drift-a 24s ease-in-out infinite alternate;
+}
+
+.fallback-orb-blue {
+  right: -12rem;
+  bottom: -14rem;
+  width: 38rem;
+  height: 38rem;
+  background: radial-gradient(circle, rgba(31, 111, 235, 0.18), transparent 70%);
+  animation: fallback-drift-b 28s ease-in-out infinite alternate;
+}
+
+.fallback-orb-dim {
+  left: 38%;
+  top: 30%;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(circle, rgba(139, 148, 158, 0.1), transparent 70%);
+  animation: fallback-drift-a 32s ease-in-out infinite alternate-reverse;
+}
+
+.fallback-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(139, 148, 158, 0.5) 1px, transparent 1.6px);
+  background-size: 3.4rem 3.4rem;
+  opacity: 0.12;
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 78%);
+  animation: fallback-twinkle 7s ease-in-out infinite alternate;
+}
+
+@keyframes fallback-drift-a {
+  from {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(9%, 11%, 0) scale(1.14);
+  }
+}
+
+@keyframes fallback-drift-b {
+  from {
+    transform: translate3d(7%, 6%, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(-8%, -9%, 0) scale(0.96);
+  }
+}
+
+@keyframes fallback-twinkle {
+  from {
+    opacity: 0.07;
+  }
+  to {
+    opacity: 0.16;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fallback-orb-green,
+  .fallback-orb-blue,
+  .fallback-orb-dim,
+  .fallback-dots,
+  .terminal-caret {
+    animation: none;
+  }
+}
