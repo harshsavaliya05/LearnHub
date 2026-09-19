@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { BackButton } from "@/components/portal/BackButton";
 import type { Course } from "@/lib/supabase/courses";
 import type { getCourseTree } from "@/lib/supabase/courses";
 
@@ -31,9 +32,9 @@ export function CourseMap({ course, tree }: { course: Course; tree: Tree }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-1.5">
-        <Link href="/courses" className="t-accent text-xs font-semibold hover:underline">
-          ← All courses
-        </Link>
+        <div>
+          <BackButton href="/courses" label="All courses" />
+        </div>
         <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">
           {course.title}
         </h1>

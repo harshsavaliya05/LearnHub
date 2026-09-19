@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { BackButton } from "@/components/portal/BackButton";
 import type { Course } from "@/lib/supabase/courses";
 import type { getCourseTree } from "@/lib/supabase/courses";
 
@@ -46,15 +47,17 @@ export function TopicPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex min-w-0 flex-col gap-2">
-        <Link
-          href={`/courses/${course.slug}`}
-          className="t-accent text-xs font-semibold hover:underline"
-        >
-          ← {course.title} outline
-        </Link>
-        <div className="t-card overflow-hidden rounded-xl border t-border">
-          <div className="flex flex-wrap items-center gap-2 border-b t-border-muted bg-[var(--gh-active)]/50 px-4 py-3 sm:px-6">
+      <section className="t-hero overflow-hidden rounded-2xl">
+        <div className="t-hero-bar" />
+        <div className="flex flex-col gap-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <BackButton href={`/courses/${course.slug}`} label={`${course.title} outline`} />
+            <span className="t-faint font-mono text-xs">
+              {course.slug} / {ci + 1}.{topic.title}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <span className="primer-label primer-label-blue">
               Chapter {ci + 1} · {chapter.title}
             </span>
@@ -75,22 +78,21 @@ export function TopicPage({
             ) : null}
           </div>
 
-          <div className="p-5 sm:p-6">
-            <h1 className="t-text text-2xl font-extrabold tracking-[-0.02em]">
-              {topic.title}
-            </h1>
-            <div className="t-panel mt-4 rounded-lg p-4">
-              {topic.content ? (
-                <p className="t-text-2 text-sm leading-7 whitespace-pre-wrap">
-                  {topic.content}
-                </p>
-              ) : (
-                <p className="t-faint text-sm">No theory notes for this topic yet.</p>
-              )}
-            </div>
+          <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">
+            {topic.title}
+          </h1>
+
+          <div className="rounded-xl border t-border-muted bg-[var(--gh-canvas)] p-5">
+            {topic.content ? (
+              <p className="t-text-2 text-sm leading-7 whitespace-pre-wrap">
+                {topic.content}
+              </p>
+            ) : (
+              <p className="t-faint text-sm">No theory notes for this topic yet.</p>
+            )}
           </div>
         </div>
-      </div>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="t-text text-sm font-bold tracking-wider uppercase">
@@ -117,11 +119,16 @@ export function TopicPage({
         {prev ? (
           <Link
             href={`/courses/${course.slug}/topics/${prev.topic.id}`}
-            className="t-card group flex flex-col gap-1 rounded-xl border t-border px-4 py-3 transition-colors hover:bg-[var(--gh-active)]"
+            className="t-card group flex items-center justify-between gap-3 rounded-xl border t-border px-4 py-4 transition-colors hover:border-[var(--gh-accent-strong)] hover:bg-[var(--gh-active)]"
           >
-            <span className="t-faint text-xs">Previous topic</span>
-            <span className="t-accent truncate text-sm font-bold group-hover:underline">
-              ← {prev.topic.title}
+            <span className="t-accent text-lg leading-none transition-transform group-hover:-translate-x-0.5">
+              ←
+            </span>
+            <span className="min-w-0 flex-1 text-right">
+              <span className="t-faint block text-xs">Previous topic</span>
+              <span className="t-text block truncate text-sm font-bold">
+                {prev.topic.title}
+              </span>
             </span>
           </Link>
         ) : (
@@ -130,11 +137,16 @@ export function TopicPage({
         {next ? (
           <Link
             href={`/courses/${course.slug}/topics/${next.topic.id}`}
-            className="t-card group flex flex-col gap-1 rounded-xl border t-border px-4 py-3 text-right transition-colors hover:bg-[var(--gh-active)]"
+            className="t-card group flex items-center justify-between gap-3 rounded-xl border t-border px-4 py-4 transition-colors hover:border-[var(--gh-accent-strong)] hover:bg-[var(--gh-active)]"
           >
-            <span className="t-faint text-xs">Next topic</span>
-            <span className="t-accent truncate text-sm font-bold group-hover:underline">
-              {next.topic.title} →
+            <span className="min-w-0 flex-1 text-left">
+              <span className="t-faint block text-xs">Next topic</span>
+              <span className="t-text block truncate text-sm font-bold">
+                {next.topic.title}
+              </span>
+            </span>
+            <span className="t-accent text-lg leading-none transition-transform group-hover:translate-x-0.5">
+              →
             </span>
           </Link>
         ) : null}

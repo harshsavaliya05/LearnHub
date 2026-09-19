@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { BackButton } from "@/components/portal/BackButton";
 import {
   createAssignment,
   createQuiz,
@@ -166,13 +167,39 @@ export function AdminTopicPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Link href={`/admin/courses/${course.id}`} className="text-xs font-semibold t-accent hover:underline">
-            ← {course.title} outline
-          </Link>
+      <section className="t-hero overflow-hidden rounded-2xl">
+        <div className="t-hero-bar" />
+        <div className="flex flex-col gap-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <BackButton href={`/admin/courses/${course.id}`} label={`${course.title} outline`} />
+            <span className="t-faint font-mono text-xs">
+              {course.slug} / {ci}.{ti}
+            </span>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-extrabold tracking-[-0.02em] t-text">{topic.title}</h1>
+            <span className="primer-label primer-label-blue">Chapter {ci} · {chapter.title}</span>
+            {pdfs > 0 ? (
+              <span className="primer-label primer-label-green">{pdfs} PDF</span>
+            ) : null}
+            {videos > 0 ? (
+              <span className="primer-label primer-label-green">{videos} Video</span>
+            ) : null}
+            {media > 0 ? (
+              <span className="primer-label">{media} Link</span>
+            ) : null}
+            {topic.quizzes.length > 0 ? (
+              <span className="primer-label">{topic.quizzes.length} Quiz</span>
+            ) : null}
+            {topic.assignments.length > 0 ? (
+              <span className="primer-label">{topic.assignments.length} Assignment</span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">
+              {topic.title}
+            </h1>
             <button
               type="button"
               disabled={busy}
@@ -182,78 +209,66 @@ export function AdminTopicPage({
               Delete topic
             </button>
           </div>
-          <p className="text-sm t-muted">
-            <span className="primer-label primer-label-blue">Chapter {ci} · {chapter.title}</span>
-            {pdfs > 0 ? <span className="primer-label primer-label-green ml-2">{pdfs} PDF</span> : null}
-            {videos > 0 ? <span className="primer-label primer-label-green ml-2">{videos} Video</span> : null}
-            {media > 0 ? <span className="primer-label ml-2">{media} Link</span> : null}
-            {topic.quizzes.length > 0 ? (
-              <span className="primer-label ml-2">{topic.quizzes.length} Quiz</span>
-            ) : null}
-            {topic.assignments.length > 0 ? (
-              <span className="primer-label ml-2">{topic.assignments.length} Assignment</span>
-            ) : null}
-          </p>
+
+          {error ? <p role="alert" className="flash flash-error">{error}</p> : null}
+
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="t-faint text-xs font-semibold tracking-wider uppercase">Theory notes</p>
+              {editingTopicId !== topic.id ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingTopicId(topic.id);
+                    setEditingContent(topic.content ?? "");
+                  }}
+                  className="btn-mini"
+                >
+                  Edit notes
+                </button>
+              ) : null}
+            </div>
+            {editingTopicId === topic.id ? (
+              <div className="flex flex-col gap-2">
+                <textarea
+                  value={editingContent}
+                  onChange={(e) => setEditingContent(e.target.value)}
+                  rows={6}
+                  placeholder="Markdown theory / notes…"
+                  className="primer-input h-auto py-2 font-mono font-normal"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={saveNotes}
+                    className="btn-primer-primary w-auto flex-1 px-4 !h-9 text-[13px]"
+                  >
+                    {busy ? "Saving…" : "Save notes"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingTopicId(null)}
+                    className="btn-primer-secondary w-auto flex-1 px-4 !h-9 text-[13px]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border t-border-muted bg-[var(--gh-canvas)] p-4">
+                <p className="t-text-2 font-mono text-[13px] leading-6 whitespace-pre-wrap">
+                  {topic.content || "No theory notes yet — click Edit notes."}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
-        <span className="t-faint font-mono text-sm">{ci}.{ti}</span>
-      </div>
+      </section>
 
       {error ? (
         <p role="alert" className="flash flash-error">{error}</p>
       ) : null}
-
-      {/* Theory notes */}
-      <section className="t-card rounded-lg border t-border-muted p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="t-faint text-xs font-semibold tracking-wider uppercase">Theory notes</p>
-          {editingTopicId !== topic.id ? (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingTopicId(topic.id);
-                setEditingContent(topic.content ?? "");
-              }}
-              className="btn-mini"
-            >
-              Edit notes
-            </button>
-          ) : null}
-        </div>
-        {editingTopicId === topic.id ? (
-          <div className="mt-3 flex flex-col gap-2">
-            <textarea
-              value={editingContent}
-              onChange={(e) => setEditingContent(e.target.value)}
-              rows={6}
-              placeholder="Markdown theory / notes…"
-              className="primer-input h-auto py-2 font-mono font-normal"
-            />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={saveNotes}
-                className="btn-primer-primary w-auto flex-1 px-4 !h-9 text-[13px]"
-              >
-                {busy ? "Saving…" : "Save notes"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditingTopicId(null)}
-                className="btn-primer-secondary w-auto flex-1 px-4 !h-9 text-[13px]"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="t-panel mt-3 rounded-lg p-4">
-            <p className="t-text-2 font-mono text-[13px] leading-6 whitespace-pre-wrap">
-              {topic.content || "No theory notes yet — click Edit notes."}
-            </p>
-          </div>
-        )}
-      </section>
 
       {/* Study materials */}
       <section className="t-card rounded-lg border t-border-muted p-4">
@@ -372,11 +387,16 @@ export function AdminTopicPage({
         {prev ? (
           <Link
             href={`/admin/courses/${course.id}/topics/${prev.topic.id}`}
-            className="t-card group flex flex-col gap-1 rounded-xl border t-border px-4 py-3 transition-colors hover:bg-[var(--gh-active)]"
+            className="t-card group flex items-center justify-between gap-3 rounded-xl border t-border px-4 py-4 transition-colors hover:border-[var(--gh-accent-strong)] hover:bg-[var(--gh-active)]"
           >
-            <span className="t-faint text-xs">Previous topic</span>
-            <span className="t-accent truncate text-sm font-bold group-hover:underline">
-              ← {prev.topic.title}
+            <span className="t-accent text-lg leading-none transition-transform group-hover:-translate-x-0.5">
+              ←
+            </span>
+            <span className="min-w-0 flex-1 text-right">
+              <span className="t-faint block text-xs">Previous topic</span>
+              <span className="t-text block truncate text-sm font-bold">
+                {prev.topic.title}
+              </span>
             </span>
           </Link>
         ) : (
@@ -385,11 +405,16 @@ export function AdminTopicPage({
         {next ? (
           <Link
             href={`/admin/courses/${course.id}/topics/${next.topic.id}`}
-            className="t-card group flex flex-col gap-1 rounded-xl border t-border px-4 py-3 text-right transition-colors hover:bg-[var(--gh-active)]"
+            className="t-card group flex items-center justify-between gap-3 rounded-xl border t-border px-4 py-4 transition-colors hover:border-[var(--gh-accent-strong)] hover:bg-[var(--gh-active)]"
           >
-            <span className="t-faint text-xs">Next topic</span>
-            <span className="t-accent truncate text-sm font-bold group-hover:underline">
-              {next.topic.title} →
+            <span className="min-w-0 flex-1 text-left">
+              <span className="t-faint block text-xs">Next topic</span>
+              <span className="t-text block truncate text-sm font-bold">
+                {next.topic.title}
+              </span>
+            </span>
+            <span className="t-accent text-lg leading-none transition-transform group-hover:translate-x-0.5">
+              →
             </span>
           </Link>
         ) : null}

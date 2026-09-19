@@ -51,9 +51,11 @@ export function MaterialSection({ materials }: { materials: Material[] }) {
                 href={m.url}
                 target="_blank"
                 rel="noreferrer"
-                className="t-accent t-card rounded-lg border t-border-muted p-4 text-sm font-semibold hover:underline"
+                className="t-card group flex items-center gap-2 rounded-lg border t-border-muted p-4 text-sm font-semibold transition-colors hover:bg-[var(--gh-active)]"
               >
-                {m.title} →
+                <span className="primer-label shrink-0">LINK</span>
+                <span className="t-text min-w-0 flex-1 truncate">{m.title}</span>
+                <span className="t-accent transition-transform group-hover:translate-x-0.5">→</span>
               </a>
             );
           }

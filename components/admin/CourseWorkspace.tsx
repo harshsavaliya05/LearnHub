@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { BackButton } from "@/components/portal/BackButton";
 import {
   createChapter,
   createTopic,
@@ -97,9 +98,9 @@ export function CourseWorkspace({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <Link href="/admin/courses" className="text-xs font-semibold t-accent hover:underline">
-            ← All courses
-          </Link>
+          <div>
+            <BackButton href="/admin/courses" label="All courses" />
+          </div>
           <h1 className="text-3xl font-extrabold tracking-[-0.02em] t-text">
             {course.title}
           </h1>

@@ -112,6 +112,27 @@ html {
 .t-green { color: var(--gh-success-text); }
 .t-red { color: var(--gh-red-text); }
 
+/* ---------- Premium hero box (topic pages) ---------- */
+
+.t-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--gh-border);
+  background:
+    radial-gradient(60rem 22rem at 100% 0%, rgba(55, 169, 80, 0.14), transparent 62%),
+    radial-gradient(55rem 20rem at 0% 100%, rgba(70, 140, 255, 0.14), transparent 62%),
+    var(--gh-panel);
+}
+
+.t-hero-bar {
+  height: 2px;
+  background: linear-gradient(90deg, #2ea043, #58a6ff, transparent);
+}
+
+[data-theme="light"] .t-hero-bar {
+  background: linear-gradient(90deg, #1a7f37, #0969da, transparent);
+}
+
 /* ---------- Portal nav links (hover needs plain CSS, not Tailwind) ---------- */
 
 .t-navlink {

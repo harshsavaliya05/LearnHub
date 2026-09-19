@@ -79,7 +79,7 @@ export function QuizSection({ quizzes }: { quizzes: Quiz[] }) {
                       setPicked((p) => ({ ...p, [quiz.id]: null }));
                       setChecked((c) => ({ ...c, [quiz.id]: false }));
                     }}
-                    className="t-accent text-xs font-semibold hover:underline"
+                    className="btn-mini"
                   >
                     Try again
                   </button>
