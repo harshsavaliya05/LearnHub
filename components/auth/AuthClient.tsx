@@ -56,6 +56,18 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
   // the server and the client — safe to read during render.
   const supabaseConfigured = isSupabaseConfigured();
 
+  // OAuth landing (?status=signed_in): bounce to the role portal once.
+  useEffect(() => {
+    if (status !== "signed_in" || !initialUser) return;
+    void fetch("/api/role")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { role?: string } | null) => {
+        router.push(data?.role === "hr" ? "/admin/courses" : "/courses");
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Keep the client in sync with the live session (covers client-side
   // sign-ins/outs that the server snapshot can't see yet).
   useEffect(() => {
@@ -77,6 +89,13 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
         setError(null);
         setNotice("Signed in successfully. Welcome to LearnHub.");
         router.refresh();
+        // Role-based landing: HR → admin portal, everyone else → courses.
+        void fetch("/api/role")
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data: { role?: string } | null) => {
+            router.push(data?.role === "hr" ? "/admin/courses" : "/courses");
+          })
+          .catch(() => undefined);
       } else if (event === "SIGNED_OUT") {
         setUser(null);
         setNotice("You've been signed out.");
