@@ -360,24 +360,74 @@ export async function deleteAssignment(
   return { ok: true };
 }
 
-/** Full course tree for the HR workspace (chapters → topics → quizzes/assignments). */
+/**
+ * Full course tree (chapters → topics → quizzes/assignments).
+ *
+ * SPEED DESIGN: batched `IN` queries — exactly 3 sequential rounds no matter
+ * how big the course is (was: 1 + chapters + 2×topics waterfall).
+ */
 export async function getCourseTree(courseId: string): Promise<
   Array<Chapter & { topics: Array<Topic & { quizzes: Quiz[]; assignments: Assignment[] }> }>
 > {
-  const chapters = await listChapters(courseId);
-  return Promise.all(
-    chapters.map(async (chapter) => {
-      const topics = await listTopics(chapter.id);
-      const withTasks = await Promise.all(
-        topics.map(async (topic) => ({
-          ...topic,
-          quizzes: await listQuizzes(topic.id),
-          assignments: await listAssignments(topic.id),
-        })),
-      );
-      return { ...chapter, topics: withTasks };
-    }),
-  );
+  const supabase = await createClient();
+  const { data: chapters } = await supabase
+    .from("chapters")
+    .select("id,course_id,title,order_index")
+    .eq("course_id", courseId)
+    .order("order_index");
+  if (!chapters?.length) return [];
+
+  const chapterIds = chapters.map((c) => c.id);
+  const { data: topics } = await supabase
+    .from("topics")
+    .select("id,chapter_id,title,slug,content,order_index")
+    .in("chapter_id", chapterIds)
+    .order("order_index");
+  const topicList = (topics ?? []) as Topic[];
+  const topicIds = topicList.map((t) => t.id);
+
+  const [quizzesRes, assignmentsRes] = topicIds.length
+    ? await Promise.all([
+        supabase
+          .from("quizzes")
+          .select("id,topic_id,question,options,correct_option,explanation")
+          .in("topic_id", topicIds)
+          .order("created_at"),
+        supabase
+          .from("assignments")
+          .select("id,topic_id,title,description,starter_code,reference_links")
+          .in("topic_id", topicIds)
+          .order("created_at"),
+      ])
+    : [{ data: [] as Quiz[] }, { data: [] as Assignment[] }];
+
+  const quizzesByTopic = new Map<string, Quiz[]>();
+  for (const q of (quizzesRes.data ?? []) as Quiz[]) {
+    const list = quizzesByTopic.get(q.topic_id) ?? [];
+    list.push(q);
+    quizzesByTopic.set(q.topic_id, list);
+  }
+  const assignmentsByTopic = new Map<string, Assignment[]>();
+  for (const a of (assignmentsRes.data ?? []) as Assignment[]) {
+    const list = assignmentsByTopic.get(a.topic_id) ?? [];
+    list.push(a);
+    assignmentsByTopic.set(a.topic_id, list);
+  }
+  const topicsByChapter = new Map<string, Topic[]>();
+  for (const t of topicList) {
+    const list = topicsByChapter.get(t.chapter_id) ?? [];
+    list.push(t);
+    topicsByChapter.set(t.chapter_id, list);
+  }
+
+  return (chapters as Chapter[]).map((chapter) => ({
+    ...chapter,
+    topics: (topicsByChapter.get(chapter.id) ?? []).map((topic) => ({
+      ...topic,
+      quizzes: quizzesByTopic.get(topic.id) ?? [],
+      assignments: assignmentsByTopic.get(topic.id) ?? [],
+    })),
+  }));
 }
 
 export async function getCourseBySlug(slug: string): Promise<Course | null> {

@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { createClient, hasSessionCookie } from "./server";
 
 export type UserRole = "hr" | "intern";
@@ -5,7 +7,7 @@ export type UserRole = "hr" | "intern";
 /**
  * HR allowlist: these emails are always treated as HR admins.
  * Set via `HR_ADMIN_EMAILS` (comma-separated) in `.env.local`; falls back
- * to the project owner so the portal works with zero manual SQL.
+ * to the project owners so the portal works with zero manual SQL.
  */
 function getHrEmails(): string[] {
   const raw =
@@ -18,40 +20,47 @@ function getHrEmails(): string[] {
 
 /**
  * Returns the signed-in user's role, or `null` when signed out /
- * unconfigured. HR-allowlisted emails are auto-promoted: their `profiles`
- * row is created/repaired to `role = 'hr'` so RLS write policies pass and
- * no dashboard SQL is ever needed for them.
+ * unconfigured. Cached per request.
+ *
+ * SPEED DESIGN: identity comes from the local session (zero Auth API calls).
+ * Cost per call: exactly ONE database roundtrip — a single
+ * `UPDATE…RETURNING role` for allowlisted HR emails (self-repair + read in
+ * one shot, INSERT fallback only when the row predates the signup trigger),
+ * or a single `profiles` SELECT for everyone else.
  */
-export async function getUserRole(): Promise<UserRole | null> {
+export const getUserRole = cache(async (): Promise<UserRole | null> => {
   if (!(await hasSessionCookie())) return null;
   const supabase = await createClient();
 
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user;
   if (!user) return null;
 
   const email = user.email?.toLowerCase() ?? "";
   if (email && getHrEmails().includes(email)) {
-    // Best-effort self-repair: the signup trigger may have created this row
-    // as 'intern' (or never, if the user predates the trigger). Own-row
-    // UPDATE is allowed by RLS; INSERT has no policy, so it is attempted
-    // only as a fallback and may fail gracefully.
-    const meta = {
-      email: user.email,
-      full_name:
-        user.user_metadata?.name ?? user.user_metadata?.full_name ?? null,
-      avatar_url: user.user_metadata?.avatar_url ?? null,
-      role: "hr",
-    };
-    await supabase.from("profiles").update(meta).eq("id", user.id);
     const { data: repaired } = await supabase
       .from("profiles")
-      .select("role")
+      .update({
+        email: user.email,
+        full_name: user.user_metadata?.name ?? user.user_metadata?.full_name ?? null,
+        avatar_url: user.user_metadata?.avatar_url ?? null,
+        role: "hr",
+      })
       .eq("id", user.id)
+      .select("role")
       .single();
-    if (repaired?.role !== "hr") {
-      await supabase.from("profiles").insert({ id: user.id, ...meta });
+    if (!repaired) {
+      // Row predates the signup trigger — INSERT has no RLS policy, so this
+      // may fail gracefully; routing still returns 'hr' below.
+      await supabase.from("profiles").insert({
+        id: user.id,
+        email: user.email,
+        full_name: user.user_metadata?.name ?? user.user_metadata?.full_name ?? null,
+        avatar_url: user.user_metadata?.avatar_url ?? null,
+        role: "hr",
+      });
     }
     return "hr";
   }
@@ -63,7 +72,7 @@ export async function getUserRole(): Promise<UserRole | null> {
     .single();
 
   return data?.role === "hr" ? "hr" : data?.role === "intern" ? "intern" : null;
-}
+});
 
 /** True when the current session belongs to an HR / admin user. */
 export async function isHr(): Promise<boolean> {

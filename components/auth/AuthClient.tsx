@@ -118,7 +118,11 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
         signedOutRef.current = false;
         setError(null);
         setNotice("Signed in successfully. Welcome to LearnHub.");
-        router.refresh();
+        // Instant UI (no router.refresh() — the portal push below renders
+        // fresh anyway, saving a full server roundtrip).
+        void getCurrentUser().then((current) => {
+          if (current) setUser(current);
+        });
         // Role-based landing (explicit roles only — never default to intern).
         void fetchRole(true).then((next) => {
           if (!next || signedOutRef.current) return;
@@ -144,9 +148,10 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
   }) => {
     setPendingAction(state.loading ? action : null);
     setError(state.error);
+    // No router.refresh() here — the SIGNED_IN subscription above updates the
+    // UI instantly and pushes to the portal (saves a full server render).
     if (!state.loading && !state.error) {
       setNotice(null);
-      router.refresh();
     }
   };
 

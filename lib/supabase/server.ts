@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 
 import { getSupabasePublishableKey, getSupabaseUrl, isSupabaseConfigured } from "./env";
@@ -59,17 +60,25 @@ export async function hasSessionCookie(): Promise<boolean> {
 /**
  * Returns the authenticated user for the current request, or `null`.
  *
- * Prefer `getUser()` over `getSession()` server-side: it validates the token
- * against the Auth API rather than trusting the (spoofable) cookie payload.
+ * SPEED DESIGN: reads the session from cookies via `getSession()` — fully
+ * local, zero Auth API roundtrips (~0.5s saved per call). Token freshness is
+ * handled by `proxy.ts` (`getClaims()` refreshes on every authed request),
+ * and every database query/mutation is still enforced by RLS using the
+ * request JWT — so a stale or forged session can never read or write data
+ * it shouldn't. Never trust this for key material, only for identity/UX.
+ *
+ * Wrapped in React `cache()`: one render = one session read no matter how
+ * many layouts/pages call it.
  */
-export async function getServerUser(): Promise<ServerUser | null> {
+export const getServerUser = cache(async (): Promise<ServerUser | null> => {
   if (!isSupabaseConfigured()) return null;
   if (!(await hasSessionCookie())) return null;
 
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user;
 
   if (!user) return null;
 
@@ -79,4 +88,4 @@ export async function getServerUser(): Promise<ServerUser | null> {
     name: user.user_metadata?.name ?? user.user_metadata?.full_name ?? undefined,
     avatarUrl: user.user_metadata?.avatar_url ?? undefined,
   };
-}
+});

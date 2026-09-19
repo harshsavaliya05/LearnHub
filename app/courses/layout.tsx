@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { internNav, PortalShell } from "@/components/portal";
-import { createClient, hasSessionCookie } from "@/lib/supabase/server";
+import { getServerUser } from "@/lib/supabase/server";
 
 /**
  * Intern shell: every `/courses/*` route needs a signed-in session.
@@ -10,11 +10,8 @@ import { createClient, hasSessionCookie } from "@/lib/supabase/server";
  * both interns and HR can read (writes stay blocked by RLS + no admin UI).
  */
 export default async function CoursesLayout({ children }: { children: ReactNode }) {
-  if (!(await hasSessionCookie())) redirect("/");
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Cached + session-local: zero Auth API roundtrips (see server.ts).
+  const user = await getServerUser();
   if (!user) redirect("/");
 
   return (
