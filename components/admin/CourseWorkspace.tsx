@@ -12,6 +12,8 @@ import {
   deleteChapter,
   deleteQuiz,
   deleteTopic,
+  updateAssignment,
+  updateQuiz,
   updateTopicContent,
   type Assignment,
   type Chapter,
@@ -28,8 +30,8 @@ type Dialog =
   | { name: "none" }
   | { name: "chapter" }
   | { name: "topic"; chapterId: string }
-  | { name: "quiz"; courseId: string; topicId: string }
-  | { name: "assignment"; courseId: string; topicId: string };
+  | { name: "quiz"; courseId: string; topicId: string; quiz?: Quiz }
+  | { name: "assignment"; courseId: string; topicId: string; assignment?: Assignment };
 
 /**
  * HR course workspace: chapter → topic hierarchy with quiz + code-assignment
@@ -87,6 +89,62 @@ export function CourseWorkspace({
     resetDialog();
     setEditingTopicId(null);
     return true;
+  };
+
+  const openEditQuiz = (courseId: string, topicId: string, quiz: Quiz) => {
+    const texts = quiz.options.map((o) => o.text);
+    const correctText =
+      quiz.options.find((o) => o.id === quiz.correct_option)?.text ?? texts[0] ?? "";
+    const padded = [...texts, "", "", "", ""].slice(0, 4);
+    setQuizQuestion(quiz.question);
+    setQuizOptions(padded);
+    setQuizCorrect(Math.max(0, padded.indexOf(correctText)));
+    setQuizExplanation(quiz.explanation ?? "");
+    setError(null);
+    setDialog({ name: "quiz", courseId, topicId, quiz });
+  };
+
+  const openEditAssignment = (courseId: string, topicId: string, assignment: Assignment) => {
+    setAssignTitle(assignment.title);
+    setAssignDesc(assignment.description);
+    setAssignStarter(assignment.starter_code ?? "");
+    setAssignLinks(assignment.reference_links ?? "");
+    setError(null);
+    setDialog({ name: "assignment", courseId, topicId, assignment });
+  };
+
+  /**
+   * Normalizes the 4 option inputs into the stored shape: drops empties and
+   * re-points the correct answer at the surviving text (indexes shift when a
+   * middle choice is cleared). Returns null + surfaces an error when the
+   * marked answer itself is empty.
+   */
+  const buildQuizPayload = () => {
+    const trimmed = quizOptions.map((o) => o.trim());
+    const correctText = trimmed[quizCorrect] ?? "";
+    if (!correctText) {
+      setError("Select the correct answer before saving.");
+      return null;
+    }
+    const filtered = trimmed.filter(Boolean);
+    if (filtered.length < 2) {
+      setError("At least 2 options are required.");
+      return null;
+    }
+    return {
+      question: quizQuestion,
+      options: quizOptions,
+      correct_option: filtered.indexOf(correctText),
+      explanation: quizExplanation,
+    };
+  };
+
+  const saveQuiz = (courseId: string, topicId: string, quiz?: Quiz) => {
+    const payload = buildQuizPayload();
+    if (!payload) return;
+    void run(() =>
+      quiz ? updateQuiz(courseId, quiz.id, payload) : createQuiz(courseId, topicId, payload),
+    );
   };
 
   return (
@@ -278,13 +336,22 @@ export function CourseWorkspace({
                           {quiz.explanation ? (
                             <p className="mt-1 text-xs text-[#6e7681]">{quiz.explanation}</p>
                           ) : null}
-                          <button
-                            type="button"
-                            onClick={() => void run(() => deleteQuiz(course.id, quiz.id))}
-                            className="mt-2 text-xs font-semibold text-[#ff7b72] hover:underline"
-                          >
-                            Delete quiz
-                          </button>
+                          <div className="mt-2 flex gap-3">
+                            <button
+                              type="button"
+                              onClick={() => openEditQuiz(course.id, topic.id, quiz)}
+                              className="text-xs font-semibold text-[#58a6ff] hover:underline"
+                            >
+                              Edit quiz
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void run(() => deleteQuiz(course.id, quiz.id))}
+                              className="text-xs font-semibold text-[#ff7b72] hover:underline"
+                            >
+                              Delete quiz
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -309,13 +376,22 @@ export function CourseWorkspace({
                           {a.reference_links ? (
                             <p className="mt-1 font-mono text-xs text-[#58a6ff]">{a.reference_links}</p>
                           ) : null}
-                          <button
-                            type="button"
-                            onClick={() => void run(() => deleteAssignment(course.id, a.id))}
-                            className="mt-2 text-xs font-semibold text-[#ff7b72] hover:underline"
-                          >
-                            Delete assignment
-                          </button>
+                          <div className="mt-2 flex gap-3">
+                            <button
+                              type="button"
+                              onClick={() => openEditAssignment(course.id, topic.id, a)}
+                              className="text-xs font-semibold text-[#58a6ff] hover:underline"
+                            >
+                              Edit assignment
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void run(() => deleteAssignment(course.id, a.id))}
+                              className="text-xs font-semibold text-[#ff7b72] hover:underline"
+                            >
+                              Delete assignment
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -406,7 +482,9 @@ export function CourseWorkspace({
 
             {dialog.name === "quiz" ? (
               <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto">
-                <h2 className="text-lg font-bold text-[#f0f6fc]">Add Quiz Task</h2>
+                <h2 className="text-lg font-bold text-[#f0f6fc]">
+                  {dialog.quiz ? "Edit Quiz Task" : "Add Quiz Task"}
+                </h2>
                 <input
                   value={quizQuestion}
                   onChange={(e) => setQuizQuestion(e.target.value)}
@@ -447,19 +525,10 @@ export function CourseWorkspace({
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() =>
-                      void run(() =>
-                        createQuiz(dialog.courseId, dialog.topicId, {
-                          question: quizQuestion,
-                          options: quizOptions,
-                          correct_option: quizCorrect,
-                          explanation: quizExplanation,
-                        }),
-                      )
-                    }
+                    onClick={() => saveQuiz(dialog.courseId, dialog.topicId, dialog.quiz)}
                     className="btn-primer-primary flex-1"
                   >
-                    {busy ? "Saving…" : "Create"}
+                    {busy ? "Saving…" : dialog.quiz ? "Save" : "Create"}
                   </button>
                 </div>
               </div>
@@ -467,7 +536,9 @@ export function CourseWorkspace({
 
             {dialog.name === "assignment" ? (
               <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto">
-                <h2 className="text-lg font-bold text-[#f0f6fc]">Add Code Assignment</h2>
+                <h2 className="text-lg font-bold text-[#f0f6fc]">
+                  {dialog.assignment ? "Edit Code Assignment" : "Add Code Assignment"}
+                </h2>
                 <input
                   value={assignTitle}
                   onChange={(e) => setAssignTitle(e.target.value)}
@@ -504,17 +575,24 @@ export function CourseWorkspace({
                     disabled={busy}
                     onClick={() =>
                       void run(() =>
-                        createAssignment(dialog.courseId, dialog.topicId, {
-                          title: assignTitle,
-                          description: assignDesc,
-                          starter_code: assignStarter,
-                          reference_links: assignLinks,
-                        }),
+                        dialog.assignment
+                          ? updateAssignment(dialog.courseId, dialog.assignment.id, {
+                              title: assignTitle,
+                              description: assignDesc,
+                              starter_code: assignStarter,
+                              reference_links: assignLinks,
+                            })
+                          : createAssignment(dialog.courseId, dialog.topicId, {
+                              title: assignTitle,
+                              description: assignDesc,
+                              starter_code: assignStarter,
+                              reference_links: assignLinks,
+                            }),
                       )
                     }
                     className="btn-primer-primary flex-1"
                   >
-                    {busy ? "Saving…" : "Create"}
+                    {busy ? "Saving…" : dialog.assignment ? "Save" : "Create"}
                   </button>
                 </div>
               </div>

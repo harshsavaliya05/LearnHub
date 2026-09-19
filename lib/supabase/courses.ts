@@ -309,6 +309,36 @@ export async function deleteQuiz(courseId: string, quizId: string): Promise<Acti
   return { ok: true };
 }
 
+export async function updateQuiz(
+  courseId: string,
+  quizId: string,
+  input: { question: string; options: string[]; correct_option: number; explanation?: string },
+): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const question = input.question.trim();
+  const options = input.options.map((o) => o.trim()).filter(Boolean);
+  if (!question) return { ok: false, message: "Question is required." };
+  if (options.length < 2) return { ok: false, message: "At least 2 options are required." };
+  if (input.correct_option < 0 || input.correct_option >= options.length) {
+    return { ok: false, message: "Pick the correct answer." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("quizzes")
+    .update({
+      question,
+      options: options.map((text, id) => ({ id, text })),
+      correct_option: input.correct_option,
+      explanation: input.explanation?.trim() || null,
+    })
+    .eq("id", quizId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
 /* ---------- Assignments ---------- */
 
 export async function listAssignments(topicId: string): Promise<Assignment[]> {
@@ -355,6 +385,34 @@ export async function deleteAssignment(
   if (denied) return denied;
   const supabase = await createClient();
   const { error } = await supabase.from("assignments").delete().eq("id", assignmentId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+export async function updateAssignment(
+  courseId: string,
+  assignmentId: string,
+  input: { title: string; description: string; starter_code?: string; reference_links?: string },
+): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const title = input.title.trim();
+  const description = input.description.trim();
+  if (!title || !description) {
+    return { ok: false, message: "Title and problem statement are required." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("assignments")
+    .update({
+      title,
+      description,
+      starter_code: input.starter_code?.trim() || null,
+      reference_links: input.reference_links?.trim() || null,
+    })
+    .eq("id", assignmentId);
   if (error) return { ok: false, message: friendlyError(error.message) };
   revalidatePath(`/admin/courses/${courseId}`);
   return { ok: true };
