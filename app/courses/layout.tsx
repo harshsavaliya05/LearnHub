@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { createClient } from "@/lib/supabase/server";
+import { SignOutButton } from "@/components/auth/SignOutButton";
+import { createClient, hasSessionCookie } from "@/lib/supabase/server";
 
 /**
  * Intern shell: every `/courses/*` route needs a signed-in session.
@@ -10,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
  * both interns and HR can read (writes stay blocked by RLS + no admin UI).
  */
 export default async function CoursesLayout({ children }: { children: ReactNode }) {
+  if (!(await hasSessionCookie())) redirect("/");
   const supabase = await createClient();
   const {
     data: { user },
@@ -27,12 +29,7 @@ export default async function CoursesLayout({ children }: { children: ReactNode 
             <span className="text-base font-semibold tracking-tight text-white">LearnHub</span>
             <span className="primer-label mt-0.5 hidden sm:inline-flex">LEARN</span>
           </Link>
-          <Link
-            href="/"
-            className="text-xs font-semibold text-[#58a6ff] hover:underline"
-          >
-            Account
-          </Link>
+          <SignOutButton />
         </div>
       </header>
       <main className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-6">{children}</main>

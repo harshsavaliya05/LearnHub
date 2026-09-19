@@ -8,16 +8,18 @@ import { LearnHubMark, SpinnerIcon } from "./icons";
 
 type SessionBarProps = {
   user: SignedInUser;
+  /** Resolved via `/api/role`; portal button waits for it so interns never see admin. */
+  role: "hr" | "intern" | null;
   signingOut: boolean;
   signOutError: string | null;
   onSignOut: () => void;
 };
 
 /**
- * Minimal signed-in panel shown after a successful login (no dashboards yet):
- * Primer success flash confirming the session handoff, with sign-out.
+ * Signed-in panel: Primer success flash with sign-out plus ONE role-based
+ * portal button (interns → courses, HR → admin). Redirecting… while resolving.
  */
-export function SessionBar({ user, signingOut, signOutError, onSignOut }: SessionBarProps) {
+export function SessionBar({ user, role, signingOut, signOutError, onSignOut }: SessionBarProps) {
   return (
     <div role="status" className="flash flash-success">
       <div className="flex flex-col gap-3">
@@ -59,18 +61,19 @@ export function SessionBar({ user, signingOut, signOutError, onSignOut }: Sessio
         </button>
         </div>
         <div className="flex gap-2">
-          <Link
-            href="/courses"
-            className="btn-primer-primary flex-1 !h-9 text-[13px]"
-          >
-            Continue learning →
-          </Link>
-          <Link
-            href="/admin/courses"
-            className="btn-primer-secondary flex-1 !h-9 text-[13px]"
-          >
-            HR admin
-          </Link>
+          {role === "hr" ? (
+            <Link href="/admin/courses" className="btn-primer-primary flex-1 !h-9 text-[13px]">
+              Open HR admin →
+            </Link>
+          ) : role === "intern" ? (
+            <Link href="/courses" className="btn-primer-primary flex-1 !h-9 text-[13px]">
+              Continue learning →
+            </Link>
+          ) : (
+            <span className="flex h-9 flex-1 items-center justify-center text-xs text-[#6e7681]">
+              Redirecting…
+            </span>
+          )}
         </div>
       </div>
     </div>

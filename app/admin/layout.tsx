@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import { isHr } from "@/lib/supabase/roles";
 
 /**
@@ -25,9 +25,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               HR ADMIN
             </span>
           </div>
-          <Link href="/" className="text-xs font-semibold text-[#58a6ff] hover:underline">
-            ← Back to sign-in
-          </Link>
+          <SignOutButton />
         </div>
       </header>
       <main className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-6">{children}</main>

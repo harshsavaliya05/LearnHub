@@ -44,6 +44,19 @@ export type ServerUser = {
 };
 
 /**
+ * Fast-path check: Supabase SSR stores the session in `sb-*-auth-token`
+ * cookies. When none exist there is no session to validate — callers return
+ * early and skip the Auth API roundtrip entirely (saves ~0.5–2s for
+ * logged-out visitors on every page load).
+ */
+export async function hasSessionCookie(): Promise<boolean> {
+  const cookieStore = await cookies();
+  return cookieStore
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+}
+
+/**
  * Returns the authenticated user for the current request, or `null`.
  *
  * Prefer `getUser()` over `getSession()` server-side: it validates the token
@@ -51,6 +64,7 @@ export type ServerUser = {
  */
 export async function getServerUser(): Promise<ServerUser | null> {
   if (!isSupabaseConfigured()) return null;
+  if (!(await hasSessionCookie())) return null;
 
   const supabase = await createClient();
   const {

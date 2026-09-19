@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   getCurrentUser,
@@ -51,22 +51,35 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
   );
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [role, setRole] = useState<"hr" | "intern" | null>(null);
+  // Set on sign-out so the redirect effect below never fires mid-signout.
+  const signedOutRef = useRef(false);
 
   // NEXT_PUBLIC_ values are inlined at build time, so this is identical on
   // the server and the client — safe to read during render.
   const supabaseConfigured = isSupabaseConfigured();
 
-  // OAuth landing (?status=signed_in): bounce to the role portal once.
+  // Signed-in visitors don't stay on the login page: bounce to the role
+  // portal (intern → /courses, HR → /admin/courses). Covers fresh OAuth
+  // landings (?status=signed_in) and already-signed-in visits.
   useEffect(() => {
-    if (status !== "signed_in" || !initialUser) return;
+    const signedIn = initialUser ?? user;
+    if (!signedIn || signedOutRef.current) return;
+    let cancelled = false;
     void fetch("/api/role")
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { role?: string } | null) => {
-        router.push(data?.role === "hr" ? "/admin/courses" : "/courses");
+        if (cancelled || signedOutRef.current) return;
+        const next = data?.role === "hr" ? "hr" : "intern";
+        setRole((prev) => (prev === next ? prev : next));
+        router.push(next === "hr" ? "/admin/courses" : "/courses");
       })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [user, initialUser]);
 
   // Keep the client in sync with the live session (covers client-side
   // sign-ins/outs that the server snapshot can't see yet).
@@ -86,6 +99,7 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN") {
+        signedOutRef.current = false;
         setError(null);
         setNotice("Signed in successfully. Welcome to LearnHub.");
         router.refresh();
@@ -97,7 +111,9 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
           })
           .catch(() => undefined);
       } else if (event === "SIGNED_OUT") {
+        signedOutRef.current = true;
         setUser(null);
+        setRole(null);
         setNotice("You've been signed out.");
       }
     });
@@ -128,7 +144,9 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
     if (!result.ok) {
       setSignOutError(result.message);
     } else {
+      signedOutRef.current = true;
       setUser(null);
+      setRole(null);
       setNotice("You've been signed out.");
       router.refresh();
     }
@@ -142,6 +160,7 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
       {user ? (
         <SessionBar
           user={user}
+          role={role}
           signingOut={signingOut}
           signOutError={signOutError}
           onSignOut={handleSignOut}

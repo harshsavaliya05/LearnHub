@@ -1,4 +1,4 @@
-import { createClient } from "./server";
+import { createClient, hasSessionCookie } from "./server";
 
 export type UserRole = "hr" | "intern";
 
@@ -22,6 +22,7 @@ function getHrEmails(): string[] {
  * no dashboard SQL is ever needed for them.
  */
 export async function getUserRole(): Promise<UserRole | null> {
+  if (!(await hasSessionCookie())) return null;
   const supabase = await createClient();
 
   const {
