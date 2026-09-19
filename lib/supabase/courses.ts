@@ -472,9 +472,14 @@ export async function getAdminStats(): Promise<{
 }
 
 function friendlyError(message: string): string {
+  // Server log me asli wajah (dev terminal me dikhega, user ko safe text).
+  console.error(`[learnhub] database write failed: ${message}`);
   if (/duplicate key|unique/i.test(message)) return "This slug already exists. Use a different title or slug.";
   if (/row-level security|policy/i.test(message)) {
-    return "Database blocked this write. Run schema.sql in Supabase and make sure your user has the HR role.";
+    return "Database blocked this write. Run lib/supabase/rls_patch.sql in Supabase SQL Editor, then sign out and sign in again.";
+  }
+  if (/relation .* does not exist|Could not find the table/i.test(message)) {
+    return "Table missing in this Supabase project. Run lib/supabase/schema.sql in SQL Editor (same project as .env.local).";
   }
   return "Something went wrong saving. Please try again.";
 }

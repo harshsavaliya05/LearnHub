@@ -54,13 +54,16 @@ export const getUserRole = cache(async (): Promise<UserRole | null> => {
     if (!repaired) {
       // Row predates the signup trigger — INSERT has no RLS policy, so this
       // may fail gracefully; routing still returns 'hr' below.
-      await supabase.from("profiles").insert({
+      const { error: insertError } = await supabase.from("profiles").insert({
         id: user.id,
         email: user.email,
         full_name: user.user_metadata?.name ?? user.user_metadata?.full_name ?? null,
         avatar_url: user.user_metadata?.avatar_url ?? null,
         role: "hr",
       });
+      if (insertError) {
+        console.warn(`[learnhub] HR profile repair failed: ${insertError.message}`);
+      }
     }
     return "hr";
   }
