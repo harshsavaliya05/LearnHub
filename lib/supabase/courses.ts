@@ -590,13 +590,13 @@ export async function getCourseTree(courseId: string): Promise<
 }
 
 /**
- * INSTANT shell for the View page — sirf header ke liye halka data.
- * Quizzes/assignments/materials isme NAHI aate (wo `getAdminTopicExtras`
- * se background me load hote hain), isliye first paint ~1 round me hota hai
- * aur page turant khulta hai.
+ * INSTANT shell for the View page — light data for just the header.
+ * Quizzes/assignments/materials are NOT included here (they load in the
+ * background via `getAdminTopicExtras`), so the first paint happens in
+ * ~1 round and the page opens instantly.
  *
  * Round 1: course + topic + chapters (parallel, PK/light queries).
- * Round 2: prev/next ke liye sirf id/title wali halki sibling list.
+ * Round 2: light sibling list with only id/title for prev/next.
  */
 export type AdminTopicShell = {
   course: Course;
@@ -647,7 +647,7 @@ export async function getAdminTopicShell(
     )
     .order("order_index");
 
-  // Prev/next + numbering ke liye sirf id/title wali halki list.
+  // Light list with only id/title, for prev/next navigation.
   const chapterOrder = new Map(chapters.map((c, i) => [c.id, i]));
   const flat = ((siblings ?? []) as Array<Topic>).sort(
     (a, b) =>
@@ -673,8 +673,8 @@ export async function getAdminTopicShell(
 }
 
 /**
- * Heavy lists (quiz/assignment/material) — shell paint ke BAAD background
- * me load hota hai, isliye View click block nahi hota. Single parallel round.
+ * Heavy lists (quiz/assignment/material) — load in the background AFTER the
+ * shell paint, so clicking View never blocks. Single parallel round.
  */
 export async function getAdminTopicExtras(topicId: string): Promise<{
   quizzes: Quiz[];
@@ -707,9 +707,9 @@ export async function getAdminTopicExtras(topicId: string): Promise<{
 }
 
 /**
- * FAST single-topic admin view — View button ke liye.
- * Full tree (saare topics + quizzes) ki jagah sirf 1 topic ka data,
- * saari queries ek hi round me parallel. Isliye page instant khulta hai.
+ * FAST single-topic admin view — for the View button.
+ * Only 1 topic's data instead of the full tree (all topics + quizzes),
+ * all queries parallel in a single round. Page opens instantly.
  */
 export type AdminTopicDetail = {
   course: Course;
@@ -777,7 +777,7 @@ export async function getAdminTopicDetail(
       .order("order_index"),
   ]);
 
-  // Prev/next + numbering ke liye sirf id/title wali halki list.
+  // Light list with only id/title, for prev/next navigation.
   const chapterOrder = new Map(chapters.map((c, i) => [c.id, i]));
   const flat = ((siblingsRes.data ?? []) as Array<Topic>).sort(
     (a, b) =>
@@ -828,9 +828,9 @@ export async function getCourseTreeBySlug(
 }
 
 /**
- * LIGHT course outline for the intern course browser — sirf chapters +
- * topic titles (koi quizzes/assignments/materials nahi). Isliye course
- * page ab full-tree fetch ke bajaye 2 halki queries me instant khulta hai.
+ * LIGHT course outline for the intern course browser — only chapters +
+ * topic titles (no quizzes/assignments/materials). So the course page opens
+ * instantly with 2 light queries instead of the full-tree fetch.
  */
 export type CourseOutline = Array<
   Chapter & {
@@ -883,10 +883,10 @@ export async function getCourseOutlineBySlug(
 }
 
 /**
- * FAST intern single-topic page — View / Next / Previous ke liye.
- * Full course tree (saare topics + quizzes + assignments + materials) ki
- * jagah sirf is topic ka data + prev/next ke liye halke titles. 3 chhote
- * sequential rounds, har ek parallel — isliye navigation instant hota hai.
+ * FAST intern single-topic page — for View / Next / Previous.
+ * Only this topic's data + light title pairs for prev/next, instead of the
+ * full course tree (all topics + quizzes + assignments + materials). 3 small
+ * sequential rounds, each parallel — so navigation is instant.
  */
 export type InternTopicDetail = {
   course: Course;
@@ -946,7 +946,7 @@ export async function getInternTopicDetail(
   const chapter = chapters.find((c) => c.id === topicRow.chapter_id);
   if (!chapter || chapter.course_id !== course.id) return null;
 
-  // Prev/next + numbering ke liye sirf id/title wali halki sibling list.
+  // Light sibling list with only id/title, for prev/next navigation.
   const { data: siblings } = await supabase
     .from("topics")
     .select("id,chapter_id,title,order_index")

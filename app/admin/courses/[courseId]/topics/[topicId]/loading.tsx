@@ -1,4 +1,4 @@
-/** Instant skeleton — View click par turant dikhta hai, data aate hi replace. */
+/** Instant skeleton — shows on View click, replaced as soon as data arrives. */
 export default function AdminTopicLoading() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading topic">

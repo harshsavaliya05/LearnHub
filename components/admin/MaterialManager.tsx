@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { createClient } from "@/lib/supabase/client";
+import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
 import {
   createMaterial,
   deleteMaterial,
@@ -53,6 +54,7 @@ export function MaterialManager({
   const [linkUrl, setLinkUrl] = useState("");
   const [linkTitle, setLinkTitle] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -143,6 +145,7 @@ export function MaterialManager({
     setError(null);
     const result = await deleteMaterial(courseId, id);
     setBusy(false);
+    setPendingDelete(null);
     if (!result.ok) {
       setError(result.message);
       return;
@@ -261,7 +264,7 @@ export function MaterialManager({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => handleDelete(m.id)}
+                onClick={() => setPendingDelete({ id: m.id, title: m.title })}
                 className="btn-mini btn-mini-danger shrink-0"
               >
                 Delete
@@ -270,6 +273,15 @@ export function MaterialManager({
           ))}
         </ul>
       )}
+      {pendingDelete ? (
+        <ConfirmDialog
+          title={`Delete “${pendingDelete.title}”?`}
+          message="This removes this study material (and its stored file, if any). This cannot be undone."
+          busy={busy}
+          onCancel={() => !busy && setPendingDelete(null)}
+          onConfirm={() => handleDelete(pendingDelete.id)}
+        />
+      ) : null}
     </div>
   );
 }

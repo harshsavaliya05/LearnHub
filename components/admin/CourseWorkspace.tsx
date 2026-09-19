@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { BackButton } from "@/components/portal/BackButton";
+import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
 import {
   createChapter,
   createTopic,
@@ -26,7 +27,8 @@ export type TreeChapter = Chapter & {
 type Dialog =
   | { name: "none" }
   | { name: "chapter" }
-  | { name: "topic"; chapterId: string };
+  | { name: "topic"; chapterId: string }
+  | { name: "confirm"; title: string; chapterId: string };
 
 /**
  * HR course workspace: GitHub-style chapter file browser (accordion). Each
@@ -177,7 +179,9 @@ export function CourseWorkspace({
                     </button>
                     <button
                       type="button"
-                      onClick={() => void run(() => deleteChapter(course.id, chapter.id))}
+                      onClick={() =>
+                        openDialog({ name: "confirm", title: chapter.title, chapterId: chapter.id })
+                      }
                       className="btn-mini btn-mini-danger"
                     >
                       Delete
@@ -222,7 +226,7 @@ export function CourseWorkspace({
         </div>
       )}
 
-      {dialog.name !== "none" ? (
+      {(dialog.name === "chapter" || dialog.name === "topic") ? (
         <div
           role="dialog"
           aria-modal="true"
@@ -233,7 +237,6 @@ export function CourseWorkspace({
             className="admin-dialog-shell"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="t-hero-bar" />
             <div className="admin-dialog-body">
             {dialog.name === "chapter" ? (
               <div className="flex flex-col gap-4">
@@ -339,6 +342,16 @@ export function CourseWorkspace({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {dialog.name === "confirm" ? (
+        <ConfirmDialog
+          title={`Delete “${dialog.title}”?`}
+          message="This removes the chapter with all its topics, quizzes and assignments. This cannot be undone."
+          busy={busy}
+          onCancel={resetDialog}
+          onConfirm={() => void run(() => deleteChapter(course.id, dialog.chapterId))}
+        />
       ) : null}
     </div>
   );

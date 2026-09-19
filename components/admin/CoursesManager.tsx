@@ -171,28 +171,43 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                 ? `Edit ${modal.course.title}`
                 : `Delete ${modal.course.title}`
           }
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+          className="admin-dialog admin-dialog-backdrop"
           onClick={() => !saving && setModal({ mode: "closed" })}
         >
           <div
-            className="w-full max-w-md rounded-xl border t-border t-card p-6"
+            className="admin-dialog-shell"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="admin-dialog-body">
             {modal.mode === "delete" ? (
               <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-bold t-text">
-                  Delete “{modal.course.title}”?
-                </h2>
-                <p className="text-sm leading-6 t-muted">
-                  This removes the course with all its chapters, topics, quizzes and
-                  assignments. This cannot be undone.
-                </p>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="admin-dialog-kicker">Catalog · Course</p>
+                    <h2 className="admin-dialog-title">
+                      Delete “{modal.course.title}”?
+                    </h2>
+                    <p className="admin-dialog-subtitle">
+                      This removes the course with all its chapters, topics, quizzes and
+                      assignments. This cannot be undone.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => !saving && setModal({ mode: "closed" })}
+                    aria-label="Close dialog"
+                    className="admin-dialog-close"
+                  >
+                    ×
+                  </button>
+                </div>
                 {error ? (
-                  <p role="alert" className="text-sm t-red">
+                  <p role="alert" className="flash flash-error">
                     {error}
                   </p>
                 ) : null}
-                <div className="flex gap-2">
+                <div className="admin-dialog-actions">
                   <button
                     type="button"
                     disabled={saving}
@@ -205,7 +220,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                     type="button"
                     disabled={saving}
                     onClick={handleDelete}
-                    className="t-red flex h-11 flex-1 items-center justify-center rounded-md border border-[rgba(248,81,73,0.5)] bg-[rgba(248,81,73,0.15)] text-sm font-semibold disabled:opacity-60"
+                    className="t-red flex h-11 flex-1 items-center justify-center rounded-xl border border-[rgba(248,81,73,0.5)] bg-[rgba(248,81,73,0.15)] text-sm font-semibold disabled:opacity-60"
                   >
                     {saving ? "Deleting…" : "Delete"}
                   </button>
@@ -213,10 +228,27 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
               </div>
             ) : (
               <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-bold t-text">
-                  {modal.mode === "create" ? "Add New Language" : `Edit ${modal.course.title}`}
-                </h2>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold t-text">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="admin-dialog-kicker">Catalog · Course</p>
+                    <h2 className="admin-dialog-title">
+                      {modal.mode === "create" ? "Add New Language" : `Edit ${modal.course.title}`}
+                    </h2>
+                    <p className="admin-dialog-subtitle">
+                      Keep the catalog entry sharp, searchable and on-brand.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => !saving && setModal({ mode: "closed" })}
+                    aria-label="Close dialog"
+                    className="admin-dialog-close"
+                  >
+                    ×
+                  </button>
+                </div>
+                <label className="admin-dialog-field">
                   Title
                   <input
                     value={title}
@@ -225,7 +257,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                     className="primer-input font-normal"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold t-text">
+                <label className="admin-dialog-field">
                   Slug
                   <input
                     value={slug}
@@ -234,7 +266,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                     className="primer-input font-mono font-normal"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold t-text">
+                <label className="admin-dialog-field">
                   Description
                   <textarea
                     value={description}
@@ -244,7 +276,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                     className="primer-input h-auto py-2 font-normal"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold t-text">
+                <label className="admin-dialog-field">
                   Icon <span className="font-normal t-faint">(short label, e.g. go)</span>
                   <input
                     value={icon}
@@ -255,11 +287,11 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                   />
                 </label>
                 {error ? (
-                  <p role="alert" className="text-sm t-red">
+                  <p role="alert" className="flash flash-error">
                     {error}
                   </p>
                 ) : null}
-                <div className="flex gap-2">
+                <div className="admin-dialog-actions">
                   <button
                     type="button"
                     disabled={saving}
@@ -279,6 +311,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                 </div>
               </div>
             )}
+            </div>
           </div>
         </div>
       ) : null}

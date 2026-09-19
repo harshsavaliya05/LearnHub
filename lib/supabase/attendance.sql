@@ -1,0 +1,120 @@
+-- LearnHub Attendance system (Supabase PostgreSQL)
+-- Run this in Supabase SQL Editor (project linked via .env.local), after schema.sql.
+--
+-- Tables: attendance_logs, leave_requests, attendance_settings
+-- Roles: 'hr' (manage all) vs 'intern' (own punches + leave requests).
+-- Late cutoff = start_time (09:00) + late_grace_minutes (15) => 09:15.
+-- status is auto-derived in the app layer (attendance.ts), not by trigger.
+
+-- 1. Attendance logs (one row per user per date)
+CREATE TABLE IF NOT EXISTS public.attendance_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  date DATE NOT NULL DEFAULT CURRENT_DATE,
+  check_in_time TIMESTAMPTZ,
+  check_out_time TIMESTAMPTZ,
+  total_minutes INT NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'present'
+    CHECK (status IN ('present', 'late', 'half_day', 'absent', 'leave')),
+  work_notes TEXT,
+  rating TEXT CHECK (rating IN ('productive', 'normal', 'blocked')),
+  is_regularized BOOLEAN NOT NULL DEFAULT FALSE,
+  regularize_reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, date)
+);
+
+-- 2. Leave requests (intern applies, HR approves / cancels)
+CREATE TABLE IF NOT EXISTS public.leave_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  leave_type TEXT NOT NULL CHECK (leave_type IN ('casual', 'sick', 'academic', 'other')),
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'approved', 'rejected')),
+  reviewed_by UUID REFERENCES public.profiles(id),
+  review_comment TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3. Attendance rules (singleton — HR editable)
+CREATE TABLE IF NOT EXISTS public.attendance_settings (
+  id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  start_time TIME NOT NULL DEFAULT '09:00:00',
+  late_grace_minutes INT NOT NULL DEFAULT 15,
+  min_half_day_hours NUMERIC(3,1) NOT NULL DEFAULT 4.5,
+  min_full_day_hours NUMERIC(3,1) NOT NULL DEFAULT 8.0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO public.attendance_settings (id) VALUES (1)
+ON CONFLICT (id) DO NOTHING;
+
+-- Indexes
+CREATE INDEX IF NOT EXISTS attendance_logs_user_date_idx ON public.attendance_logs (user_id, date);
+CREATE INDEX IF NOT EXISTS attendance_logs_date_status_idx ON public.attendance_logs (date, status);
+CREATE INDEX IF NOT EXISTS leave_requests_user_idx ON public.leave_requests (user_id);
+CREATE INDEX IF NOT EXISTS leave_requests_status_idx ON public.leave_requests (status);
+
+-- RLS
+ALTER TABLE public.attendance_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.leave_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.attendance_settings ENABLE ROW LEVEL SECURITY;
+
+-- attendance_logs: everyone authenticated reads all (HR board needs cross-user
+-- reads; interns see only attendance page filtered in the app layer).
+DROP POLICY IF EXISTS "Authenticated users can read attendance" ON public.attendance_logs;
+CREATE POLICY "Authenticated users can read attendance" ON public.attendance_logs
+  FOR SELECT TO authenticated USING (true);
+
+-- Intern punch-in: insert own log
+DROP POLICY IF EXISTS "Interns can punch in" ON public.attendance_logs;
+CREATE POLICY "Interns can punch in" ON public.attendance_logs
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+
+-- Intern punch-out / EOD notes: update own log
+DROP POLICY IF EXISTS "Interns can update own attendance" ON public.attendance_logs;
+CREATE POLICY "Interns can update own attendance" ON public.attendance_logs
+  FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- Intern can delete own log (self-undo same day)
+DROP POLICY IF EXISTS "Interns can delete own attendance" ON public.attendance_logs;
+CREATE POLICY "Interns can delete own attendance" ON public.attendance_logs
+  FOR DELETE TO authenticated USING (auth.uid() = user_id);
+
+-- HR manages everything (override, fix, manual entries)
+DROP POLICY IF EXISTS "HR can manage attendance" ON public.attendance_logs;
+CREATE POLICY "HR can manage attendance" ON public.attendance_logs
+  FOR ALL TO authenticated USING (public.is_hr()) WITH CHECK (public.is_hr());
+
+-- leave_requests: read own + HR reads all
+DROP POLICY IF EXISTS "Users read own leave" ON public.leave_requests;
+CREATE POLICY "Users read own leave" ON public.leave_requests
+  FOR SELECT TO authenticated USING (auth.uid() = user_id OR public.is_hr());
+
+-- Intern applies leave (own)
+DROP POLICY IF EXISTS "Interns can apply leave" ON public.leave_requests;
+CREATE POLICY "Interns can apply leave" ON public.leave_requests
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+
+-- Intern can cancel own pending leave
+DROP POLICY IF EXISTS "Interns can cancel own leave" ON public.leave_requests;
+CREATE POLICY "Interns can cancel own leave" ON public.leave_requests
+  FOR DELETE TO authenticated USING (auth.uid() = user_id AND status = 'pending');
+
+-- HR approves / rejects / comments
+DROP POLICY IF EXISTS "HR reviews leave" ON public.leave_requests;
+CREATE POLICY "HR reviews leave" ON public.leave_requests
+  FOR UPDATE TO authenticated USING (public.is_hr()) WITH CHECK (public.is_hr());
+
+-- attendance_settings: read for all authenticated
+DROP POLICY IF EXISTS "Authenticated users can read settings" ON public.attendance_settings;
+CREATE POLICY "Authenticated users can read settings" ON public.attendance_settings
+  FOR SELECT TO authenticated USING (true);
+
+DROP POLICY IF EXISTS "HR can update settings" ON public.attendance_settings;
+CREATE POLICY "HR can update settings" ON public.attendance_settings
+  FOR UPDATE TO authenticated USING (public.is_hr()) WITH CHECK (public.is_hr());

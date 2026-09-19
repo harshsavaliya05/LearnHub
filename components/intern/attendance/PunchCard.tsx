@@ -1,0 +1,373 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+
+import { ConfirmDialog } from "@/components/portal";
+import { formatMinutes } from "@/lib/supabase/attendance-utils";
+import {
+  deleteTodayLog,
+  punchIn,
+  punchOut,
+  type AttendanceLog,
+  type AttendanceSettings,
+} from "@/lib/supabase/attendance";
+
+type PunchCardProps = {
+  today: AttendanceLog | null;
+  settings: AttendanceSettings | null;
+};
+
+export function PunchCard({ today, settings }: PunchCardProps) {
+  const router = useRouter();
+  const [now, setNow] = useState(() => new Date());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showNotes, setShowNotes] = useState(false);
+  const [showUndo, setShowUndo] = useState(false);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const activeMinutes = useMemo(() => {
+    if (!today?.check_in_time || today.check_out_time) return 0;
+    return Math.max(
+      0,
+      Math.round((now.getTime() - new Date(today.check_in_time).getTime()) / 60000),
+    );
+  }, [today, now]);
+
+  const cutoffLabel = useMemo(() => {
+    if (!settings) return "09:15 AM";
+    const [h, m] = settings.start_time.split(":").map(Number);
+    const d = new Date();
+    d.setHours(h, m + settings.late_grace_minutes, 0, 0);
+    return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+  }, [settings]);
+
+  const indianDate = now.toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+  const indianTime = now.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
+
+  const statusText = today?.status ?? "not_punched";
+  const checkedIn = Boolean(today?.check_in_time && !today.check_out_time);
+  const completed = Boolean(today?.check_in_time && today.check_out_time);
+
+  const handlePunchIn = async () => {
+    setBusy(true);
+    setError(null);
+    const res = await punchIn();
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    router.refresh();
+  };
+
+  const handlePunchOut = async (notes: string, rating: "productive" | "normal" | "blocked") => {
+    setBusy(true);
+    setError(null);
+    const res = await punchOut({ work_notes: notes, rating });
+    setBusy(false);
+    setShowNotes(false);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    router.refresh();
+  };
+
+  const handleUndo = async () => {
+    setBusy(true);
+    setError(null);
+    const res = await deleteTodayLog();
+    setBusy(false);
+    setShowUndo(false);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    router.refresh();
+  };
+
+  return (
+    <section className="att-glass">
+      <div className="relative flex flex-col items-center gap-6 px-6 py-10 sm:px-10">
+        <div className="flex flex-col items-center gap-1 text-center">
+          <p className="att-monitor text-xs font-semibold tracking-[0.18em] t-muted uppercase">
+            {indianDate}
+          </p>
+          <p className="att-stat-num text-5xl font-extrabold tracking-tight tabular-nums sm:text-6xl">
+            {indianTime}
+          </p>
+        </div>
+
+        {error ? (
+          <p className="flash flash-error w-full max-w-md">{error}</p>
+        ) : null}
+
+        <div className="flex flex-col items-center gap-4">
+          {completed ? (
+            <>
+              <span className="att-pill att-pill-green">
+                <span className="dot" /> Completed Today
+              </span>
+              <p className="att-monitor text-sm t-muted">
+                {today?.check_in_time && today.check_out_time ? (
+                  <>
+                    <span className="t-text font-bold">
+                      {new Date(today.check_in_time).toLocaleTimeString("en-IN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: true,
+                      })}
+                    </span>
+                    {" – "}
+                    <span className="t-text font-bold">
+                      {new Date(today.check_out_time).toLocaleTimeString("en-IN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: true,
+                      })}
+                    </span>
+                    <span className="t-faint"> · {formatMinutes(today.total_minutes ?? 0)} logged</span>
+                  </>
+                ) : null}
+              </p>
+            </>
+          ) : checkedIn ? (
+            <>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`att-pill ${
+                    statusText === "late" ? "att-pill-amber" : "att-pill-green"
+                  }`}
+                >
+                  <span className="dot" /> {statusText === "late" ? "Late Arrival" : "On Time"}
+                </span>
+                <span className={`att-pill ${statusText === "late" ? "att-pill-amber" : "att-pill-green"}`}>
+                  <span className="dot" /> Active now
+                </span>
+              </div>
+              <p className="att-monitor text-sm t-muted">
+                Working for{" "}
+                <span className="t-text text-base font-extrabold tabular-nums">
+                  {formatMinutes(activeMinutes)}
+                </span>
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2">
+                <span className="att-pill att-pill-muted">
+                  <span className="dot" /> Not punched in yet
+                </span>
+              </div>
+              <p className="att-monitor text-sm t-muted">
+                On time before <span className="t-text font-extrabold">{cutoffLabel}</span>. Punch
+                in after that marks you late.
+              </p>
+            </>
+          )}
+
+          <div className={checkedIn ? "att-punch-ring ring-amber" : "att-punch-ring"}>
+            <button
+              type="button"
+              disabled={busy || completed}
+              onClick={() => (checkedIn ? setShowNotes(true) : handlePunchIn())}
+              className={`att-punch ${checkedIn ? "att-punch-out" : ""}`}
+            >
+              {completed
+                ? "Punch Complete"
+                : checkedIn
+                  ? "Punch Out"
+                  : "Punch In"}
+            </button>
+          </div>
+
+          {checkedIn || completed ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setShowUndo(true)}
+              className="att-pill-btn att-pill-btn-danger"
+            >
+              <span aria-hidden="true">↺</span> Undo today&apos;s punch
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {showNotes ? (
+        <WorkNotesModal
+          busy={busy}
+          today={today}
+          onCancel={() => setShowNotes(false)}
+          onConfirm={handlePunchOut}
+        />
+      ) : null}
+
+      {showUndo ? (
+        <ConfirmDialog
+          title="Undo today's punch?"
+          message="This will remove today's attendance record. You have to punch in again."
+          confirmLabel="Undo"
+          busy={busy}
+          onCancel={() => setShowUndo(false)}
+          onConfirm={handleUndo}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function WorkNotesModal({
+  busy,
+  today,
+  onCancel,
+  onConfirm,
+}: {
+  busy: boolean;
+  today: AttendanceLog | null;
+  onCancel: () => void;
+  onConfirm: (notes: string, rating: "productive" | "normal" | "blocked") => void;
+}) {
+  const [notes, setNotes] = useState(today?.work_notes ?? "");
+  const [rating, setRating] = useState<"productive" | "normal" | "blocked">(
+    (today?.rating as "productive" | "normal" | "blocked") ?? "normal",
+  );
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [busy, onCancel]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mounted]);
+
+  // Portaled to document.body: the punch card is a glass panel with
+  // backdrop-filter + overflow hidden, which traps position:fixed children
+  // inside the card. The portal keeps this popup fullscreen-centered.
+  if (!mounted) return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Daily work summary"
+      className="admin-dialog admin-dialog-backdrop"
+      onClick={() => !busy && onCancel()}
+    >
+      <div className="admin-dialog-shell" onClick={(e) => e.stopPropagation()}>
+        <div className="admin-dialog-body">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="admin-dialog-kicker">EOD Standup · Punch Out</p>
+              <h2 className="admin-dialog-title">What did you learn or build today?</h2>
+              <p className="admin-dialog-subtitle">
+                Drop a short daily summary — HR gets the report automatically, no email needed.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => !busy && onCancel()}
+              aria-label="Close dialog"
+              className="admin-dialog-close"
+            >
+              ×
+            </button>
+          </div>
+
+          <label className="admin-dialog-field">
+            Today&apos;s work notes
+            <textarea
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Completed JavaScript Promise quiz, built Assignment 2…"
+              className="primer-input"
+              disabled={busy}
+            />
+          </label>
+
+          <div className="flex flex-col gap-2">
+            <p className="admin-dialog-field">How was your day?</p>
+            <div className="flex flex-col gap-2">
+              {([
+                ["productive", "Productive ⭐"],
+                ["normal", "Normal"],
+                ["blocked", "Need Help"],
+              ] as const).map(([value, label]) => (
+                <label
+                  key={value}
+                  className={`admin-dialog-option ${
+                    rating === value ? "!border-[rgba(88,166,255,0.55)]" : ""
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="rating"
+                    value={value}
+                    checked={rating === value}
+                    onChange={() => setRating(value)}
+                  />
+                  <span className="text-sm font-semibold t-text">{label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="admin-dialog-actions">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onCancel}
+              className="btn-primer-secondary flex-1"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onConfirm(notes, rating)}
+              className="btn-primer-primary flex-1"
+            >
+              {busy ? "Saving…" : "Punch Out"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

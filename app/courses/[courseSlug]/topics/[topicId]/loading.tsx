@@ -1,8 +1,8 @@
 /**
- * Instant skeleton — View / Next / Previous click par turant dikhta hai,
- * data aate hi replace. Loading boundary hona hi dynamic route ko
- * prefetch-able banata hai (Next 16: dynamic routes bina loading.js prefetch
- * nahi hote), isliye navigation ab instant mehta-sa lagta hai.
+ * Instant skeleton — shows on View / Next / Previous click, replaced as soon
+ * as data arrives. A loading boundary is what makes a dynamic route
+ * prefetch-able (Next 16: dynamic routes don't prefetch without loading.js),
+ * so navigation now feels instant.
  */
 export default function CourseTopicLoading() {
   return (

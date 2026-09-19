@@ -4,7 +4,7 @@ import { getAdminStats, listCourses } from "@/lib/supabase/courses";
 
 /**
  * HR overview (CRM home): stat cards, quick actions and recent tracks.
- * Baad me naye pages (interns, reports…) yahan cards/links bankar judenge.
+ * More sections (interns, reports…) will show up here as cards/links later.
  */
 export default async function AdminOverviewPage() {
   const [stats, courses] = await Promise.all([getAdminStats(), listCourses()]);
@@ -76,7 +76,8 @@ export default async function AdminOverviewPage() {
                   </div>
                   <Link
                     href={`/admin/courses/${course.id}`}
-                    className="shrink-0 text-xs font-semibold t-accent hover:underline"
+                    className="att-pill-btn att-pill-btn-accent shrink-0"
+                    style={{ height: 30, padding: "0 12px", fontSize: 12 }}
                   >
                     Open →
                   </Link>
@@ -86,7 +87,8 @@ export default async function AdminOverviewPage() {
           )}
           <Link
             href="/admin/courses"
-            className="mt-4 inline-block text-sm font-semibold t-accent hover:underline"
+            className="att-pill-btn mt-4"
+            style={{ height: 36, width: "auto", alignSelf: "flex-start" }}
           >
             View all courses →
           </Link>

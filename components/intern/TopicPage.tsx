@@ -14,7 +14,7 @@ import { QuizSection } from "./QuizSection";
  * study materials, quiz and assignment, with prev/next navigation across the
  * whole course. No sidebar, no sticky topic jumper.
  *
- * FAST: sirf is topic ka data props me aata hai (full course tree nahi) —
+ * FAST: only this topic's data comes in via props (not the full course tree) —
  * View / Next / Previous par page instant khulta hai.
  */
 export function TopicPage({

@@ -22,6 +22,7 @@ import {
   type Topic,
 } from "@/lib/supabase/courses";
 import { MaterialManager } from "./MaterialManager";
+import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
 
 export type TreeChapter = Chapter & {
   topics: Array<
@@ -32,14 +33,15 @@ export type TreeChapter = Chapter & {
 type Dialog =
   | { name: "none" }
   | { name: "quiz"; courseId: string; topicId: string; quiz?: Quiz }
-  | { name: "assignment"; courseId: string; topicId: string; assignment?: Assignment };
+  | { name: "assignment"; courseId: string; topicId: string; assignment?: Assignment }
+  | { name: "confirm"; kind: "topic" | "quiz" | "assignment"; id: string; title: string };
 
 /**
  * HR single-topic editor page: only this topic's theory, study materials,
  * quizzes and assignments. Opens instead of the inline panels — the course
  * workspace is now just a chapter/topic browser.
  *
- * FAST: sirf 1 topic ka data props me aata hai (full tree nahi),
+ * FAST: only 1 topic's data comes in via props (not the full tree),
  * isliye View click par page instant khulta hai.
  */
 export function AdminTopicPage({
@@ -156,7 +158,19 @@ export function AdminTopicPage({
   };
 
   const handleDeleteTopic = () => {
-    void run(() => deleteTopic(course.id, topic.id));
+    setError(null);
+    setDialog({ name: "confirm", kind: "topic", id: topic.id, title: topic.title });
+  };
+
+  const confirmDelete = () => {
+    if (dialog.name !== "confirm") return;
+    if (dialog.kind === "topic") {
+      void run(() => deleteTopic(course.id, topic.id));
+    } else if (dialog.kind === "quiz") {
+      void run(() => deleteQuiz(course.id, dialog.id));
+    } else {
+      void run(() => deleteAssignment(course.id, dialog.id));
+    }
   };
 
   const pdfs = topic.materials.filter((m) => m.kind === "pdf").length;
@@ -321,7 +335,9 @@ export function AdminTopicPage({
                 </button>
                 <button
                   type="button"
-                  onClick={() => void run(() => deleteQuiz(course.id, quiz.id))}
+                  onClick={() =>
+                    setDialog({ name: "confirm", kind: "quiz", id: quiz.id, title: quiz.question })
+                  }
                   className="btn-mini btn-mini-danger"
                 >
                   Delete quiz
@@ -369,7 +385,9 @@ export function AdminTopicPage({
                 </button>
                 <button
                   type="button"
-                  onClick={() => void run(() => deleteAssignment(course.id, a.id))}
+                  onClick={() =>
+                    setDialog({ name: "confirm", kind: "assignment", id: a.id, title: a.title })
+                  }
                   className="btn-mini btn-mini-danger"
                 >
                   Delete assignment
@@ -420,7 +438,7 @@ export function AdminTopicPage({
         ) : null}
       </div>
 
-      {dialog.name !== "none" ? (
+      {(dialog.name === "quiz" || dialog.name === "assignment") ? (
         <div
           role="dialog"
           aria-modal="true"
@@ -431,7 +449,6 @@ export function AdminTopicPage({
             className="admin-dialog-shell"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="t-hero-bar" />
             <div className="admin-dialog-body">
             {dialog.name === "quiz" ? (
               <div className="flex flex-col gap-4">
@@ -608,6 +625,22 @@ export function AdminTopicPage({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {dialog.name === "confirm" ? (
+        <ConfirmDialog
+          title={`Delete “${dialog.title}”?`}
+          message={
+            dialog.kind === "topic"
+              ? "This removes the topic with all its study materials, quizzes and assignments. This cannot be undone."
+              : dialog.kind === "quiz"
+                ? "This removes this quiz task. This cannot be undone."
+                : "This removes this code assignment. This cannot be undone."
+          }
+          busy={busy}
+          onCancel={resetDialog}
+          onConfirm={confirmDelete}
+        />
       ) : null}
     </div>
   );

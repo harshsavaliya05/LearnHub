@@ -7,7 +7,7 @@ type PageProps = {
   params: Promise<{ courseId: string; topicId: string }>;
 };
 
-/** HR single-topic editor (server): sirf 1 topic ka data — instant open. */
+/** HR single-topic editor (server): only 1 topic's data — instant open. */
 export default async function AdminCourseTopicPage({ params }: PageProps) {
   const { courseId, topicId } = await params;
   const detail = await getAdminTopicDetail(courseId, topicId);

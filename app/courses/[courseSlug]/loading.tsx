@@ -1,7 +1,8 @@
 /**
- * Instant skeleton for a single course room — click par turant dikhta hai,
- * data aate hi replace. Loading boundary hona hi dynamic route ko prefetch-
- * able banata hai (Next 16: dynamic routes bina loading.js prefetch nahi hote).
+ * Instant skeleton for a single course room — shows immediately on click,
+ * replaced as soon as data arrives. A loading boundary is what makes the
+ * dynamic route prefetch-able (Next 16: dynamic routes don't prefetch
+ * without loading.js).
  */
 export default function CourseRoomLoading() {
   return (
