@@ -192,17 +192,25 @@ export function CourseWorkspace({
                     ) : (
                       chapter.topics.map((topic, ti) => (
                           <li key={topic.id}>
-                            <Link
-                              href={`/admin/courses/${course.id}/topics/${topic.id}`}
-                              className="group flex w-full items-center gap-3 border-b t-border-muted bg-[var(--gh-panel)] px-4 py-3 pl-12 text-left transition-colors last:border-b-0 hover:bg-[var(--gh-active)]"
-                            >
+                            <div className="group flex w-full items-center gap-3 border-b t-border-muted bg-[var(--gh-panel)] px-4 py-2.5 pl-12 transition-colors last:border-b-0 hover:bg-[var(--gh-active)]">
                               <span className="t-faint shrink-0 font-mono text-xs">
                                 {ci + 1}.{ti + 1}
                               </span>
-                              <span className="min-w-0 flex-1 truncate text-sm font-semibold t-text group-hover:text-[var(--gh-accent-strong)]">
+                              <Link
+                                href={`/admin/courses/${course.id}/topics/${topic.id}`}
+                                prefetch
+                                className="min-w-0 flex-1 truncate text-sm font-semibold t-text group-hover:text-[var(--gh-accent-strong)]"
+                              >
                                 {topic.title}
-                              </span>
-                            </Link>
+                              </Link>
+                              <Link
+                                href={`/admin/courses/${course.id}/topics/${topic.id}`}
+                                prefetch
+                                className="btn-mini shrink-0"
+                              >
+                                View
+                              </Link>
+                            </div>
                           </li>
                         ))
                     )}
@@ -218,24 +226,46 @@ export function CourseWorkspace({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/70 p-4 sm:items-center"
+          className="admin-dialog admin-dialog-backdrop"
           onClick={() => !busy && resetDialog()}
         >
           <div
-            className="w-full max-w-md rounded-xl border t-border t-card p-6"
+            className="admin-dialog-shell"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="t-hero-bar" />
+            <div className="admin-dialog-body">
             {dialog.name === "chapter" ? (
               <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-bold t-text">Add Chapter</h2>
-                <input
-                  value={chapterTitle}
-                  onChange={(e) => setChapterTitle(e.target.value)}
-                  placeholder="e.g. Asynchronous JS"
-                  className="primer-input"
-                />
-                {error ? <p role="alert" className="text-sm t-red">{error}</p> : null}
-                <div className="flex gap-2">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="admin-dialog-kicker">Content · Chapter</p>
+                    <h2 className="admin-dialog-title">Add Chapter</h2>
+                    <p className="admin-dialog-subtitle">
+                      Group related topics under one clean chapter.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => !busy && resetDialog()}
+                    aria-label="Close dialog"
+                    className="admin-dialog-close"
+                  >
+                    ×
+                  </button>
+                </div>
+                <label className="admin-dialog-field">
+                  Chapter title
+                  <input
+                    value={chapterTitle}
+                    onChange={(e) => setChapterTitle(e.target.value)}
+                    placeholder="e.g. Asynchronous JS"
+                    className="primer-input"
+                  />
+                </label>
+                {error ? <p role="alert" className="flash flash-error">{error}</p> : null}
+                <div className="admin-dialog-actions">
                   <button type="button" onClick={resetDialog} className="btn-primer-secondary flex-1">
                     Cancel
                   </button>
@@ -253,22 +283,45 @@ export function CourseWorkspace({
 
             {dialog.name === "topic" ? (
               <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-bold t-text">Add Topic</h2>
-                <input
-                  value={topicTitle}
-                  onChange={(e) => setTopicTitle(e.target.value)}
-                  placeholder="e.g. Promises"
-                  className="primer-input"
-                />
-                <textarea
-                  value={topicContent}
-                  onChange={(e) => setTopicContent(e.target.value)}
-                  placeholder="Theory / markdown notes (optional)"
-                  rows={4}
-                  className="primer-input h-auto py-2 font-mono font-normal"
-                />
-                {error ? <p role="alert" className="text-sm t-red">{error}</p> : null}
-                <div className="flex gap-2">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="admin-dialog-kicker">Content · Topic</p>
+                    <h2 className="admin-dialog-title">Add Topic</h2>
+                    <p className="admin-dialog-subtitle">
+                      Give the topic a sharp title and optional theory notes.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => !busy && resetDialog()}
+                    aria-label="Close dialog"
+                    className="admin-dialog-close"
+                  >
+                    ×
+                  </button>
+                </div>
+                <label className="admin-dialog-field">
+                  Topic title
+                  <input
+                    value={topicTitle}
+                    onChange={(e) => setTopicTitle(e.target.value)}
+                    placeholder="e.g. Promises"
+                    className="primer-input"
+                  />
+                </label>
+                <label className="admin-dialog-field">
+                  Theory notes
+                  <textarea
+                    value={topicContent}
+                    onChange={(e) => setTopicContent(e.target.value)}
+                    placeholder="Theory / markdown notes (optional)"
+                    rows={4}
+                    className="primer-input h-auto py-2 font-mono font-normal"
+                  />
+                </label>
+                {error ? <p role="alert" className="flash flash-error">{error}</p> : null}
+                <div className="admin-dialog-actions">
                   <button type="button" onClick={resetDialog} className="btn-primer-secondary flex-1">
                     Cancel
                   </button>
@@ -283,6 +336,7 @@ export function CourseWorkspace({
                 </div>
               </div>
             ) : null}
+            </div>
           </div>
         </div>
       ) : null}

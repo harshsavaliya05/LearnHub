@@ -3,44 +3,37 @@
 import Link from "next/link";
 
 import { BackButton } from "@/components/portal/BackButton";
-import type { Course } from "@/lib/supabase/courses";
-import type { getCourseTree } from "@/lib/supabase/courses";
+import type { Assignment, Chapter, Course, Material, Quiz, Topic } from "@/lib/supabase/courses";
 
 import { AssignmentSection } from "./AssignmentSection";
 import { MaterialSection } from "./MaterialSection";
 import { QuizSection } from "./QuizSection";
 
-type Tree = Awaited<ReturnType<typeof getCourseTree>>;
-type Chunk = Tree[number];
-type TopicCard = Chunk["topics"][number];
-
 /**
  * Single-topic detail page (intern). Shows only the selected topic's theory,
  * study materials, quiz and assignment, with prev/next navigation across the
  * whole course. No sidebar, no sticky topic jumper.
+ *
+ * FAST: sirf is topic ka data props me aata hai (full course tree nahi) —
+ * View / Next / Previous par page instant khulta hai.
  */
 export function TopicPage({
   course,
-  tree,
-  topicId,
+  chapter,
+  topic,
+  prev,
+  next,
+  ci,
+  ti,
 }: {
   course: Course;
-  tree: Tree;
-  topicId: string;
+  chapter: Chapter;
+  topic: Topic & { quizzes: Quiz[]; assignments: Assignment[]; materials: Material[] };
+  prev: { id: string; title: string } | null;
+  next: { id: string; title: string } | null;
+  ci: number;
+  ti: number;
 }) {
-  let active: { chapter: Chunk; topic: TopicCard; ci: number } | null = null;
-  const flat: Array<{ chapter: Chunk; topic: TopicCard; ci: number }> = [];
-  tree.forEach((chapter, ci) =>
-    chapter.topics.forEach((topic) => flat.push({ chapter, topic, ci })),
-  );
-  const index = flat.findIndex((f) => f.topic.id === topicId);
-  if (index >= 0) active = flat[index];
-  const prev = index > 0 ? flat[index - 1] : null;
-  const next = index >= 0 && index < flat.length - 1 ? flat[index + 1] : null;
-
-  if (!active) return null;
-
-  const { chapter, topic, ci } = active;
   const pdfs = topic.materials.filter((m) => m.kind === "pdf").length;
   const videos = topic.materials.filter((m) => m.kind === "video").length;
   const media = topic.materials.filter((m) => m.kind === "youtube" || m.kind === "link").length;
@@ -53,13 +46,13 @@ export function TopicPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <BackButton href={`/courses/${course.slug}`} label={`${course.title} outline`} />
             <span className="t-faint font-mono text-xs">
-              {course.slug} / {ci + 1}.{topic.title}
+              {course.slug} / {ci}.{topic.title}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="primer-label primer-label-blue">
-              Chapter {ci + 1} · {chapter.title}
+              Chapter {ci} · {chapter.title}
             </span>
             {pdfs > 0 ? (
               <span className="primer-label primer-label-green">{pdfs} PDF</span>
@@ -118,7 +111,8 @@ export function TopicPage({
       <div className="grid gap-3 sm:grid-cols-2">
         {prev ? (
           <Link
-            href={`/courses/${course.slug}/topics/${prev.topic.id}`}
+            href={`/courses/${course.slug}/topics/${prev.id}`}
+            prefetch
             className="t-card group flex items-center justify-between gap-3 rounded-xl border t-border px-4 py-4 transition-colors hover:border-[var(--gh-accent-strong)] hover:bg-[var(--gh-active)]"
           >
             <span className="t-accent text-lg leading-none transition-transform group-hover:-translate-x-0.5">
@@ -127,7 +121,7 @@ export function TopicPage({
             <span className="min-w-0 flex-1 text-right">
               <span className="t-faint block text-xs">Previous topic</span>
               <span className="t-text block truncate text-sm font-bold">
-                {prev.topic.title}
+                {prev.title}
               </span>
             </span>
           </Link>
@@ -136,13 +130,14 @@ export function TopicPage({
         )}
         {next ? (
           <Link
-            href={`/courses/${course.slug}/topics/${next.topic.id}`}
+            href={`/courses/${course.slug}/topics/${next.id}`}
+            prefetch
             className="t-card group flex items-center justify-between gap-3 rounded-xl border t-border px-4 py-4 transition-colors hover:border-[var(--gh-accent-strong)] hover:bg-[var(--gh-active)]"
           >
             <span className="min-w-0 flex-1 text-left">
               <span className="t-faint block text-xs">Next topic</span>
               <span className="t-text block truncate text-sm font-bold">
-                {next.topic.title}
+                {next.title}
               </span>
             </span>
             <span className="t-accent text-lg leading-none transition-transform group-hover:translate-x-0.5">

@@ -38,15 +38,26 @@ type Dialog =
  * HR single-topic editor page: only this topic's theory, study materials,
  * quizzes and assignments. Opens instead of the inline panels — the course
  * workspace is now just a chapter/topic browser.
+ *
+ * FAST: sirf 1 topic ka data props me aata hai (full tree nahi),
+ * isliye View click par page instant khulta hai.
  */
 export function AdminTopicPage({
   course,
-  tree,
-  topicId,
+  chapter,
+  topic,
+  prev,
+  next,
+  ci,
+  ti,
 }: {
   course: Course;
-  tree: TreeChapter[];
-  topicId: string;
+  chapter: Chapter;
+  topic: Topic & { quizzes: Quiz[]; assignments: Assignment[]; materials: Material[] };
+  prev: { id: string; title: string } | null;
+  next: { id: string; title: string } | null;
+  ci: number;
+  ti: number;
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<Dialog>({ name: "none" });
@@ -62,15 +73,6 @@ export function AdminTopicPage({
   const [assignLinks, setAssignLinks] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const flat: Array<{ chapter: TreeChapter; topic: TreeChapter["topics"][number] }> = [];
-  tree.forEach((chapter) => chapter.topics.forEach((topic) => flat.push({ chapter, topic })));
-  const index = flat.findIndex((f) => f.topic.id === topicId);
-  const active = index >= 0 ? flat[index] : null;
-  const prev = index > 0 ? flat[index - 1] : null;
-  const next = index >= 0 && index < flat.length - 1 ? flat[index + 1] : null;
-  const ci = active ? tree.findIndex((c) => c.id === active.chapter.id) + 1 : 0;
-  const ti = active ? active.chapter.topics.findIndex((t) => t.id === topicId) + 1 : 0;
 
   const resetDialog = () => {
     setDialog({ name: "none" });
@@ -150,17 +152,13 @@ export function AdminTopicPage({
   };
 
   const saveNotes = () => {
-    if (!active) return;
-    void run(() => updateTopicContent(course.id, active.topic.id, editingContent));
+    void run(() => updateTopicContent(course.id, topic.id, editingContent));
   };
 
   const handleDeleteTopic = () => {
-    if (!active) return;
-    void run(() => deleteTopic(course.id, active.topic.id));
+    void run(() => deleteTopic(course.id, topic.id));
   };
 
-  if (!active) return null;
-  const { chapter, topic } = active;
   const pdfs = topic.materials.filter((m) => m.kind === "pdf").length;
   const videos = topic.materials.filter((m) => m.kind === "video").length;
   const media = topic.materials.filter((m) => m.kind === "youtube" || m.kind === "link").length;
@@ -386,7 +384,8 @@ export function AdminTopicPage({
       <div className="grid gap-3 sm:grid-cols-2">
         {prev ? (
           <Link
-            href={`/admin/courses/${course.id}/topics/${prev.topic.id}`}
+            href={`/admin/courses/${course.id}/topics/${prev.id}`}
+            prefetch
             className="t-card group flex items-center justify-between gap-3 rounded-xl border t-border px-4 py-4 transition-colors hover:border-[var(--gh-accent-strong)] hover:bg-[var(--gh-active)]"
           >
             <span className="t-accent text-lg leading-none transition-transform group-hover:-translate-x-0.5">
@@ -395,7 +394,7 @@ export function AdminTopicPage({
             <span className="min-w-0 flex-1 text-right">
               <span className="t-faint block text-xs">Previous topic</span>
               <span className="t-text block truncate text-sm font-bold">
-                {prev.topic.title}
+                {prev.title}
               </span>
             </span>
           </Link>
@@ -404,13 +403,14 @@ export function AdminTopicPage({
         )}
         {next ? (
           <Link
-            href={`/admin/courses/${course.id}/topics/${next.topic.id}`}
+            href={`/admin/courses/${course.id}/topics/${next.id}`}
+            prefetch
             className="t-card group flex items-center justify-between gap-3 rounded-xl border t-border px-4 py-4 transition-colors hover:border-[var(--gh-accent-strong)] hover:bg-[var(--gh-active)]"
           >
             <span className="min-w-0 flex-1 text-left">
               <span className="t-faint block text-xs">Next topic</span>
               <span className="t-text block truncate text-sm font-bold">
-                {next.topic.title}
+                {next.title}
               </span>
             </span>
             <span className="t-accent text-lg leading-none transition-transform group-hover:translate-x-0.5">
@@ -424,52 +424,80 @@ export function AdminTopicPage({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/70 p-4 sm:items-center"
+          className="admin-dialog admin-dialog-backdrop"
           onClick={() => !busy && resetDialog()}
         >
           <div
-            className="w-full max-w-md rounded-xl border t-border t-card p-6"
+            className="admin-dialog-shell"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="t-hero-bar" />
+            <div className="admin-dialog-body">
             {dialog.name === "quiz" ? (
-              <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto">
-                <h2 className="text-lg font-bold t-text">
-                  {dialog.quiz ? "Edit Quiz Task" : "Add Quiz Task"}
-                </h2>
-                <input
-                  value={quizQuestion}
-                  onChange={(e) => setQuizQuestion(e.target.value)}
-                  placeholder="Question"
-                  className="primer-input"
-                />
-                {quizOptions.map((opt, i) => (
-                  <label key={i} className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="correct"
-                      checked={quizCorrect === i}
-                      onChange={() => setQuizCorrect(i)}
-                      aria-label={`Mark option ${i + 1} correct`}
-                    />
-                    <input
-                      value={opt}
-                      onChange={(e) =>
-                        setQuizOptions((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))
-                      }
-                      placeholder={`Choice ${i + 1}`}
-                      className="primer-input"
-                    />
-                  </label>
-                ))}
-                <textarea
-                  value={quizExplanation}
-                  onChange={(e) => setQuizExplanation(e.target.value)}
-                  placeholder="Explanation (optional)"
-                  rows={2}
-                  className="primer-input h-auto py-2 font-normal"
-                />
-                {error ? <p role="alert" className="text-sm t-red">{error}</p> : null}
-                <div className="flex gap-2">
+              <div className="flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="admin-dialog-kicker">Assessment · Quiz</p>
+                    <h2 className="admin-dialog-title">
+                      {dialog.quiz ? "Edit Quiz Task" : "Add Quiz Task"}
+                    </h2>
+                    <p className="admin-dialog-subtitle">
+                      Ask one focused question and mark the correct answer.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => !busy && resetDialog()}
+                    aria-label="Close dialog"
+                    className="admin-dialog-close"
+                  >
+                    ×
+                  </button>
+                </div>
+                <label className="admin-dialog-field">
+                  Question
+                  <input
+                    value={quizQuestion}
+                    onChange={(e) => setQuizQuestion(e.target.value)}
+                    placeholder="Question"
+                    className="primer-input"
+                  />
+                </label>
+                <div className="flex flex-col gap-2">
+                  <p className="admin-dialog-field">Answer choices</p>
+                  {quizOptions.map((opt, i) => (
+                    <label key={i} className="admin-dialog-option">
+                      <input
+                        type="radio"
+                        name="correct"
+                        checked={quizCorrect === i}
+                        onChange={() => setQuizCorrect(i)}
+                        aria-label={`Mark option ${i + 1} correct`}
+                      />
+                      <input
+                        value={opt}
+                        onChange={(e) =>
+                          setQuizOptions((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))
+                        }
+                        placeholder={`Choice ${i + 1}`}
+                        className="primer-input"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <label className="admin-dialog-field">
+                  Explanation
+                  <textarea
+                    value={quizExplanation}
+                    onChange={(e) => setQuizExplanation(e.target.value)}
+                    placeholder="Explanation (optional)"
+                    rows={2}
+                    className="primer-input h-auto py-2 font-normal"
+                  />
+                </label>
+                {error ? <p role="alert" className="flash flash-error">{error}</p> : null}
+                <div className="admin-dialog-actions">
                   <button type="button" onClick={resetDialog} className="btn-primer-secondary flex-1">
                     Cancel
                   </button>
@@ -486,38 +514,67 @@ export function AdminTopicPage({
             ) : null}
 
             {dialog.name === "assignment" ? (
-              <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto">
-                <h2 className="text-lg font-bold t-text">
-                  {dialog.assignment ? "Edit Code Assignment" : "Add Code Assignment"}
-                </h2>
-                <input
-                  value={assignTitle}
-                  onChange={(e) => setAssignTitle(e.target.value)}
-                  placeholder="Title"
-                  className="primer-input"
-                />
-                <textarea
-                  value={assignDesc}
-                  onChange={(e) => setAssignDesc(e.target.value)}
-                  placeholder="Problem statement / instructions"
-                  rows={3}
-                  className="primer-input h-auto py-2 font-normal"
-                />
-                <textarea
-                  value={assignStarter}
-                  onChange={(e) => setAssignStarter(e.target.value)}
-                  placeholder="Starter code (optional)"
-                  rows={4}
-                  className="primer-input h-auto py-2 font-mono font-normal"
-                />
-                <input
-                  value={assignLinks}
-                  onChange={(e) => setAssignLinks(e.target.value)}
-                  placeholder="Reference links (optional)"
-                  className="primer-input font-mono font-normal"
-                />
-                {error ? <p role="alert" className="text-sm t-red">{error}</p> : null}
-                <div className="flex gap-2">
+              <div className="flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="admin-dialog-kicker">Practice · Assignment</p>
+                    <h2 className="admin-dialog-title">
+                      {dialog.assignment ? "Edit Code Assignment" : "Add Code Assignment"}
+                    </h2>
+                    <p className="admin-dialog-subtitle">
+                      Set a clear coding task with starter code and references.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => !busy && resetDialog()}
+                    aria-label="Close dialog"
+                    className="admin-dialog-close"
+                  >
+                    ×
+                  </button>
+                </div>
+                <label className="admin-dialog-field">
+                  Title
+                  <input
+                    value={assignTitle}
+                    onChange={(e) => setAssignTitle(e.target.value)}
+                    placeholder="Title"
+                    className="primer-input"
+                  />
+                </label>
+                <label className="admin-dialog-field">
+                  Problem statement
+                  <textarea
+                    value={assignDesc}
+                    onChange={(e) => setAssignDesc(e.target.value)}
+                    placeholder="Problem statement / instructions"
+                    rows={3}
+                    className="primer-input h-auto py-2 font-normal"
+                  />
+                </label>
+                <label className="admin-dialog-field">
+                  Starter code
+                  <textarea
+                    value={assignStarter}
+                    onChange={(e) => setAssignStarter(e.target.value)}
+                    placeholder="Starter code (optional)"
+                    rows={4}
+                    className="primer-input h-auto py-2 font-mono font-normal"
+                  />
+                </label>
+                <label className="admin-dialog-field">
+                  Reference links
+                  <input
+                    value={assignLinks}
+                    onChange={(e) => setAssignLinks(e.target.value)}
+                    placeholder="Reference links (optional)"
+                    className="primer-input font-mono font-normal"
+                  />
+                </label>
+                {error ? <p role="alert" className="flash flash-error">{error}</p> : null}
+                <div className="admin-dialog-actions">
                   <button type="button" onClick={resetDialog} className="btn-primer-secondary flex-1">
                     Cancel
                   </button>
@@ -548,6 +605,7 @@ export function AdminTopicPage({
                 </div>
               </div>
             ) : null}
+            </div>
           </div>
         </div>
       ) : null}

@@ -466,6 +466,203 @@ body {
   color: var(--gh-blue-text);
 }
 
+/* ---------- Premium admin dialogs (Add Topic / Quiz / Assignment) ---------- */
+
+.admin-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 1rem;
+  background:
+    radial-gradient(48rem 28rem at 50% -10%, rgba(88, 166, 255, 0.12), transparent 65%),
+    rgba(1, 5, 10, 0.76);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+@media (min-width: 640px) {
+  .admin-dialog-backdrop {
+    align-items: center;
+  }
+}
+
+.admin-dialog-shell {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(240, 246, 252, 0.14);
+  background:
+    radial-gradient(26rem 12rem at 12% 0%, rgba(88, 166, 255, 0.16), transparent 64%),
+    radial-gradient(26rem 12rem at 88% 8%, rgba(46, 160, 67, 0.14), transparent 64%),
+    var(--gh-card);
+  box-shadow:
+    0 38px 110px -24px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(255, 255, 255, 0.025) inset;
+  animation: admin-dialog-in 190ms ease-out;
+}
+
+[data-theme="light"] .admin-dialog-shell {
+  border-color: var(--gh-border);
+  box-shadow:
+    0 30px 80px -28px rgba(31, 35, 40, 0.38),
+    0 0 0 1px rgba(255, 255, 255, 0.55) inset;
+}
+
+@keyframes admin-dialog-in {
+  from {
+    transform: translateY(14px) scale(0.985);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-dialog-shell {
+    animation: none;
+  }
+}
+
+.admin-dialog-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+.admin-dialog-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gh-blue-text);
+}
+
+.admin-dialog-kicker::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #2ea043, #58a6ff);
+}
+
+.admin-dialog-title {
+  margin-top: 0.55rem;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--gh-ink);
+}
+
+.admin-dialog-subtitle {
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--gh-muted);
+}
+
+.admin-dialog-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1px solid var(--gh-border);
+  background-color: var(--gh-active);
+  color: var(--gh-muted);
+  font-size: 17px;
+  line-height: 1;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease,
+    background-color 120ms ease,
+    transform 120ms ease;
+}
+
+.admin-dialog-close:hover:not(:disabled) {
+  color: var(--gh-ink);
+  border-color: var(--gh-muted);
+  background-color: var(--gh-active-hover);
+  transform: translateY(-1px);
+}
+
+.admin-dialog-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.admin-dialog .primer-input {
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+}
+
+.admin-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--gh-body);
+}
+
+.admin-dialog-option {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  border-radius: 12px;
+  border: 1px solid var(--gh-border-muted);
+  background-color: var(--gh-field);
+  padding: 0.6rem 0.7rem;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.admin-dialog-option:hover {
+  border-color: var(--gh-muted);
+}
+
+.admin-dialog-option input[type="radio"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--gh-green);
+}
+
+.admin-dialog-option .primer-input {
+  box-shadow: none;
+}
+
+.admin-dialog-actions {
+  display: flex;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
+}
+
+.admin-dialog-actions .btn-primer-primary,
+.admin-dialog-actions .btn-primer-secondary {
+  border-radius: 10px;
+  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.85);
+}
+
 /* ---------- Terminal artifact ---------- */
 
 .terminal-caret {

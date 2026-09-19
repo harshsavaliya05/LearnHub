@@ -52,8 +52,11 @@ export default async function CoursesPage() {
                   {course.description || "No description yet."}
                 </p>
               </div>
-              <span className="t-accent mt-auto pt-1 text-sm font-semibold">
-                Start learning →
+              <span className="btn-primer-secondary mt-auto">
+                Start learning
+                <span aria-hidden="true" className="t-accent leading-none">
+                  →
+                </span>
               </span>
             </Link>
           ))}

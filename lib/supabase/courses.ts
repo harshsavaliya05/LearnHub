@@ -589,6 +589,224 @@ export async function getCourseTree(courseId: string): Promise<
   }));
 }
 
+/**
+ * INSTANT shell for the View page — sirf header ke liye halka data.
+ * Quizzes/assignments/materials isme NAHI aate (wo `getAdminTopicExtras`
+ * se background me load hote hain), isliye first paint ~1 round me hota hai
+ * aur page turant khulta hai.
+ *
+ * Round 1: course + topic + chapters (parallel, PK/light queries).
+ * Round 2: prev/next ke liye sirf id/title wali halki sibling list.
+ */
+export type AdminTopicShell = {
+  course: Course;
+  chapter: Chapter;
+  topic: Topic;
+  prev: { id: string; title: string } | null;
+  next: { id: string; title: string } | null;
+  ci: number;
+  ti: number;
+};
+
+export async function getAdminTopicShell(
+  courseId: string,
+  topicId: string,
+): Promise<AdminTopicShell | null> {
+  const supabase = await createClient();
+  const [courseRes, topicRes, chaptersRes] = await Promise.all([
+    supabase
+      .from("courses")
+      .select("id,title,slug,description,icon")
+      .eq("id", courseId)
+      .single(),
+    supabase
+      .from("topics")
+      .select("id,chapter_id,title,slug,content,order_index")
+      .eq("id", topicId)
+      .single(),
+    supabase
+      .from("chapters")
+      .select("id,course_id,title,order_index")
+      .eq("course_id", courseId)
+      .order("order_index"),
+  ]);
+  const course = (courseRes.data ?? null) as Course | null;
+  const topicRow = (topicRes.data ?? null) as Topic | null;
+  const chapters = (chaptersRes.data ?? []) as Chapter[];
+  if (!course || !topicRow || chapters.length === 0) return null;
+
+  const chapter = chapters.find((c) => c.id === topicRow.chapter_id);
+  if (!chapter || chapter.course_id !== courseId) return null;
+
+  const { data: siblings } = await supabase
+    .from("topics")
+    .select("id,chapter_id,title,order_index")
+    .in(
+      "chapter_id",
+      chapters.map((c) => c.id),
+    )
+    .order("order_index");
+
+  // Prev/next + numbering ke liye sirf id/title wali halki list.
+  const chapterOrder = new Map(chapters.map((c, i) => [c.id, i]));
+  const flat = ((siblings ?? []) as Array<Topic>).sort(
+    (a, b) =>
+      (chapterOrder.get(a.chapter_id) ?? 0) - (chapterOrder.get(b.chapter_id) ?? 0) ||
+      a.order_index - b.order_index,
+  );
+  const index = flat.findIndex((t) => t.id === topicId);
+  if (index < 0) return null;
+  const prev = index > 0 ? flat[index - 1] : null;
+  const next = index < flat.length - 1 ? flat[index + 1] : null;
+  const ci = (chapterOrder.get(chapter.id) ?? 0) + 1;
+  const ti = flat.filter((t) => t.chapter_id === chapter.id).findIndex((t) => t.id === topicId) + 1;
+
+  return {
+    course,
+    chapter,
+    topic: topicRow,
+    prev: prev ? { id: prev.id, title: prev.title } : null,
+    next: next ? { id: next.id, title: next.title } : null,
+    ci,
+    ti,
+  };
+}
+
+/**
+ * Heavy lists (quiz/assignment/material) — shell paint ke BAAD background
+ * me load hota hai, isliye View click block nahi hota. Single parallel round.
+ */
+export async function getAdminTopicExtras(topicId: string): Promise<{
+  quizzes: Quiz[];
+  assignments: Assignment[];
+  materials: Material[];
+}> {
+  const supabase = await createClient();
+  const [quizzesRes, assignmentsRes, materialsRes] = await Promise.all([
+    supabase
+      .from("quizzes")
+      .select("id,topic_id,question,options,correct_option,explanation")
+      .eq("topic_id", topicId)
+      .order("created_at"),
+    supabase
+      .from("assignments")
+      .select("id,topic_id,title,description,starter_code,reference_links")
+      .eq("topic_id", topicId)
+      .order("created_at"),
+    supabase
+      .from("materials")
+      .select("id,topic_id,kind,title,url,file_path,mime,size_bytes")
+      .eq("topic_id", topicId)
+      .order("created_at"),
+  ]);
+  return {
+    quizzes: (quizzesRes.data ?? []) as Quiz[],
+    assignments: (assignmentsRes.data ?? []) as Assignment[],
+    materials: (materialsRes.data ?? []) as Material[],
+  };
+}
+
+/**
+ * FAST single-topic admin view — View button ke liye.
+ * Full tree (saare topics + quizzes) ki jagah sirf 1 topic ka data,
+ * saari queries ek hi round me parallel. Isliye page instant khulta hai.
+ */
+export type AdminTopicDetail = {
+  course: Course;
+  chapter: Chapter;
+  topic: Topic & { quizzes: Quiz[]; assignments: Assignment[]; materials: Material[] };
+  prev: { id: string; title: string } | null;
+  next: { id: string; title: string } | null;
+  ci: number;
+  ti: number;
+};
+
+export async function getAdminTopicDetail(
+  courseId: string,
+  topicId: string,
+): Promise<AdminTopicDetail | null> {
+  const supabase = await createClient();
+  const [courseRes, topicRes, chaptersRes] = await Promise.all([
+    supabase
+      .from("courses")
+      .select("id,title,slug,description,icon")
+      .eq("id", courseId)
+      .single(),
+    supabase
+      .from("topics")
+      .select("id,chapter_id,title,slug,content,order_index")
+      .eq("id", topicId)
+      .single(),
+    supabase
+      .from("chapters")
+      .select("id,course_id,title,order_index")
+      .eq("course_id", courseId)
+      .order("order_index"),
+  ]);
+  const course = (courseRes.data ?? null) as Course | null;
+  const topicRow = (topicRes.data ?? null) as Topic | null;
+  const chapters = (chaptersRes.data ?? []) as Chapter[];
+  if (!course || !topicRow || chapters.length === 0) return null;
+
+  const chapter = chapters.find((c) => c.id === topicRow.chapter_id);
+  if (!chapter || chapter.course_id !== courseId) return null;
+
+  const [quizzesRes, assignmentsRes, materialsRes, siblingsRes] = await Promise.all([
+    supabase
+      .from("quizzes")
+      .select("id,topic_id,question,options,correct_option,explanation")
+      .eq("topic_id", topicId)
+      .order("created_at"),
+    supabase
+      .from("assignments")
+      .select("id,topic_id,title,description,starter_code,reference_links")
+      .eq("topic_id", topicId)
+      .order("created_at"),
+    supabase
+      .from("materials")
+      .select("id,topic_id,kind,title,url,file_path,mime,size_bytes")
+      .eq("topic_id", topicId)
+      .order("created_at"),
+    supabase
+      .from("topics")
+      .select("id,chapter_id,title,order_index")
+      .in(
+        "chapter_id",
+        chapters.map((c) => c.id),
+      )
+      .order("order_index"),
+  ]);
+
+  // Prev/next + numbering ke liye sirf id/title wali halki list.
+  const chapterOrder = new Map(chapters.map((c, i) => [c.id, i]));
+  const flat = ((siblingsRes.data ?? []) as Array<Topic>).sort(
+    (a, b) =>
+      (chapterOrder.get(a.chapter_id) ?? 0) - (chapterOrder.get(b.chapter_id) ?? 0) ||
+      a.order_index - b.order_index,
+  );
+  const index = flat.findIndex((t) => t.id === topicId);
+  if (index < 0) return null;
+  const prev = index > 0 ? flat[index - 1] : null;
+  const next = index < flat.length - 1 ? flat[index + 1] : null;
+  const ci = (chapterOrder.get(chapter.id) ?? 0) + 1;
+  const ti = flat.filter((t) => t.chapter_id === chapter.id).findIndex((t) => t.id === topicId) + 1;
+
+  return {
+    course,
+    chapter,
+    topic: {
+      ...topicRow,
+      quizzes: ((quizzesRes.data ?? []) as Quiz[]),
+      assignments: ((assignmentsRes.data ?? []) as Assignment[]),
+      materials: ((materialsRes.data ?? []) as Material[]),
+    },
+    prev: prev ? { id: prev.id, title: prev.title } : null,
+    next: next ? { id: next.id, title: next.title } : null,
+    ci,
+    ti,
+  };
+}
+
 export async function getCourseBySlug(slug: string): Promise<Course | null> {
   const supabase = await createClient();
   const { data } = await supabase
@@ -607,6 +825,164 @@ export async function getCourseTreeBySlug(
   if (!course) return null;
   const tree = await getCourseTree(course.id);
   return { course, tree };
+}
+
+/**
+ * LIGHT course outline for the intern course browser — sirf chapters +
+ * topic titles (koi quizzes/assignments/materials nahi). Isliye course
+ * page ab full-tree fetch ke bajaye 2 halki queries me instant khulta hai.
+ */
+export type CourseOutline = Array<
+  Chapter & {
+    topics: Array<Pick<Topic, "id" | "chapter_id" | "title" | "slug" | "order_index">>;
+  }
+>;
+
+export async function getCourseOutlineBySlug(
+  slug: string,
+): Promise<{ course: Course; outline: CourseOutline } | null> {
+  const supabase = await createClient();
+  const { data: course } = await supabase
+    .from("courses")
+    .select("id,title,slug,description,icon")
+    .eq("slug", slug)
+    .single();
+  if (!course) return null;
+
+  const { data: chapters } = await supabase
+    .from("chapters")
+    .select("id,course_id,title,order_index")
+    .eq("course_id", (course as Course).id)
+    .order("order_index");
+  if (!chapters?.length) return { course: course as Course, outline: [] };
+
+  const { data: topics } = await supabase
+    .from("topics")
+    .select("id,chapter_id,title,slug,order_index")
+    .in(
+      "chapter_id",
+      chapters.map((c) => c.id),
+    )
+    .order("order_index");
+  const topicList = (topics ?? []) as Array<
+    Pick<Topic, "id" | "chapter_id" | "title" | "slug" | "order_index">
+  >;
+
+  const byChapter = new Map<string, typeof topicList>();
+  for (const t of topicList) {
+    const list = byChapter.get(t.chapter_id) ?? [];
+    list.push(t);
+    byChapter.set(t.chapter_id, list);
+  }
+
+  const outline = (chapters as Chapter[]).map((chapter) => ({
+    ...chapter,
+    topics: byChapter.get(chapter.id) ?? [],
+  }));
+  return { course: course as Course, outline };
+}
+
+/**
+ * FAST intern single-topic page — View / Next / Previous ke liye.
+ * Full course tree (saare topics + quizzes + assignments + materials) ki
+ * jagah sirf is topic ka data + prev/next ke liye halke titles. 3 chhote
+ * sequential rounds, har ek parallel — isliye navigation instant hota hai.
+ */
+export type InternTopicDetail = {
+  course: Course;
+  chapter: Chapter;
+  topic: Topic & { quizzes: Quiz[]; assignments: Assignment[]; materials: Material[] };
+  prev: { id: string; title: string } | null;
+  next: { id: string; title: string } | null;
+  ci: number;
+  ti: number;
+};
+
+export async function getInternTopicDetail(
+  courseSlug: string,
+  topicId: string,
+): Promise<InternTopicDetail | null> {
+  const supabase = await createClient();
+  const { data: courseRes } = await supabase
+    .from("courses")
+    .select("id,title,slug,description,icon")
+    .eq("slug", courseSlug)
+    .single();
+  const course = (courseRes ?? null) as Course | null;
+  if (!course) return null;
+
+  const [chaptersRes, topicRes, quizzesRes, assignmentsRes, materialsRes] = await Promise.all([
+    supabase
+      .from("chapters")
+      .select("id,course_id,title,order_index")
+      .eq("course_id", course.id)
+      .order("order_index"),
+    supabase
+      .from("topics")
+      .select("id,chapter_id,title,slug,content,order_index")
+      .eq("id", topicId)
+      .single(),
+    supabase
+      .from("quizzes")
+      .select("id,topic_id,question,options,correct_option,explanation")
+      .eq("topic_id", topicId)
+      .order("created_at"),
+    supabase
+      .from("assignments")
+      .select("id,topic_id,title,description,starter_code,reference_links")
+      .eq("topic_id", topicId)
+      .order("created_at"),
+    supabase
+      .from("materials")
+      .select("id,topic_id,kind,title,url,file_path,mime,size_bytes")
+      .eq("topic_id", topicId)
+      .order("created_at"),
+  ]);
+
+  const chapters = (chaptersRes.data ?? []) as Chapter[];
+  const topicRow = (topicRes.data ?? null) as Topic | null;
+  if (!topicRow || chapters.length === 0) return null;
+
+  const chapter = chapters.find((c) => c.id === topicRow.chapter_id);
+  if (!chapter || chapter.course_id !== course.id) return null;
+
+  // Prev/next + numbering ke liye sirf id/title wali halki sibling list.
+  const { data: siblings } = await supabase
+    .from("topics")
+    .select("id,chapter_id,title,order_index")
+    .in(
+      "chapter_id",
+      chapters.map((c) => c.id),
+    )
+    .order("order_index");
+
+  const chapterOrder = new Map(chapters.map((c, i) => [c.id, i]));
+  const flat = ((siblings ?? []) as Array<Topic>).sort(
+    (a, b) =>
+      (chapterOrder.get(a.chapter_id) ?? 0) - (chapterOrder.get(b.chapter_id) ?? 0) ||
+      a.order_index - b.order_index,
+  );
+  const index = flat.findIndex((t) => t.id === topicId);
+  if (index < 0) return null;
+  const prev = index > 0 ? flat[index - 1] : null;
+  const next = index < flat.length - 1 ? flat[index + 1] : null;
+  const ci = (chapterOrder.get(chapter.id) ?? 0) + 1;
+  const ti = flat.filter((t) => t.chapter_id === chapter.id).findIndex((t) => t.id === topicId) + 1;
+
+  return {
+    course,
+    chapter,
+    topic: {
+      ...topicRow,
+      quizzes: (quizzesRes.data ?? []) as Quiz[],
+      assignments: (assignmentsRes.data ?? []) as Assignment[],
+      materials: (materialsRes.data ?? []) as Material[],
+    },
+    prev: prev ? { id: prev.id, title: prev.title } : null,
+    next: next ? { id: next.id, title: next.title } : null,
+    ci,
+    ti,
+  };
 }
 
 /** CRM overview counts for the HR dashboard (single round of count queries). */

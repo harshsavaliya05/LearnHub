@@ -4,26 +4,16 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { BackButton } from "@/components/portal/BackButton";
-import type { Course } from "@/lib/supabase/courses";
-import type { getCourseTree } from "@/lib/supabase/courses";
-
-type Tree = Awaited<ReturnType<typeof getCourseTree>>;
-
-function moduleCount(topic: Tree[number]["topics"][number]) {
-  const materials = topic.materials.length;
-  const quizzes = topic.quizzes.length;
-  const assignments = topic.assignments.length;
-  return { materials, quizzes, assignments };
-}
+import type { Course, CourseOutline } from "@/lib/supabase/courses";
 
 /**
  * Intern course page: GitHub-style chapter file browser. Each chapter is a
- * folder row; expanding it reveals topic rows. Clicking a topic opens its own
- * detail page — no sidebar, no sticky topic jumper.
+ * folder row; expanding it reveals topic rows with a View button. Clicking a
+ * topic opens its own detail page — no sidebar, no sticky topic jumper.
  */
-export function CourseMap({ course, tree }: { course: Course; tree: Tree }) {
+export function CourseMap({ course, outline }: { course: Course; outline: CourseOutline }) {
   const [openChapterId, setOpenChapterId] = useState<string | null>(
-    tree[0]?.id ?? null,
+    outline[0]?.id ?? null,
   );
 
   const toggle = (id: string) =>
@@ -44,7 +34,7 @@ export function CourseMap({ course, tree }: { course: Course; tree: Tree }) {
         </p>
       </div>
 
-      {tree.length === 0 ? (
+      {outline.length === 0 ? (
         <div className="t-card rounded-xl border t-border p-8 text-center">
           <p className="t-text text-sm font-semibold">Content coming soon</p>
           <p className="t-muted mt-1 text-sm">
@@ -53,16 +43,8 @@ export function CourseMap({ course, tree }: { course: Course; tree: Tree }) {
         </div>
       ) : (
         <div className="t-card overflow-hidden rounded-xl border t-border">
-          {tree.map((chapter, ci) => {
+          {outline.map((chapter, ci) => {
             const open = chapter.id === openChapterId;
-            const totals = chapter.topics.reduce(
-              (acc, t) => ({
-                materials: acc.materials + t.materials.length,
-                quizzes: acc.quizzes + t.quizzes.length,
-                assignments: acc.assignments + t.assignments.length,
-              }),
-              { materials: 0, quizzes: 0, assignments: 0 },
-            );
             return (
               <div
                 key={chapter.id}
@@ -88,20 +70,8 @@ export function CourseMap({ course, tree }: { course: Course; tree: Tree }) {
                   <span className="min-w-0 flex-1 truncate text-sm font-bold">
                     {chapter.title}
                   </span>
-                  {totals.materials > 0 ? (
-                    <span className="primer-label hidden sm:inline-flex">
-                      {totals.materials} item
-                      {totals.materials === 1 ? "" : "s"}
-                    </span>
-                  ) : null}
-                  {totals.quizzes > 0 ? (
-                    <span className="primer-label hidden sm:inline-flex">
-                      {totals.quizzes} quiz
-                      {totals.quizzes === 1 ? "" : "zes"}
-                    </span>
-                  ) : null}
                   <span className="t-faint font-mono text-sm">
-                    {chapter.topics.length}
+                    {chapter.topics.length} topic{chapter.topics.length === 1 ? "" : "s"}
                   </span>
                 </button>
 
@@ -112,40 +82,27 @@ export function CourseMap({ course, tree }: { course: Course; tree: Tree }) {
                         No topics yet.
                       </li>
                     ) : (
-                      chapter.topics.map((topic, ti) => {
-                        const counts = moduleCount(topic);
-                        return (
-                          <li key={topic.id}>
+                      chapter.topics.map((topic, ti) => (
+                        <li key={topic.id}>
+                          <div className="group flex w-full items-center gap-3 border-b t-border-muted bg-[var(--gh-panel)] px-4 py-2.5 pl-12 transition-colors last:border-b-0 hover:bg-[var(--gh-active)]">
+                            <span className="t-faint font-mono text-xs">
+                              {ci + 1}.{ti + 1}
+                            </span>
                             <Link
                               href={`/courses/${course.slug}/topics/${topic.id}`}
-                              className="group flex w-full items-center gap-3 bg-[var(--gh-panel)] px-4 py-3 pl-12 text-left transition-colors border-b t-border-muted last:border-b-0 hover:bg-[var(--gh-active)]"
+                              className="min-w-0 flex-1 truncate text-sm font-semibold t-text group-hover:text-[var(--gh-accent-strong)]"
                             >
-                              <span className="t-faint font-mono text-xs">
-                                {ci + 1}.{ti + 1}
-                              </span>
-                              <span className="min-w-0 flex-1 truncate text-sm font-semibold t-text">
-                                {topic.title}
-                              </span>
-                              {counts.materials > 0 ? (
-                                <span className="t-faint shrink-0 font-mono text-xs">
-                                  {counts.materials} item
-                                  {counts.materials === 1 ? "" : "s"}
-                                </span>
-                              ) : null}
-                              {counts.quizzes > 0 ? (
-                                <span className="t-faint shrink-0 font-mono text-xs">
-                                  {counts.quizzes} quiz
-                                </span>
-                              ) : null}
-                              {counts.assignments > 0 ? (
-                                <span className="t-faint shrink-0 font-mono text-xs">
-                                  {counts.assignments} code
-                                </span>
-                              ) : null}
+                              {topic.title}
                             </Link>
-                          </li>
-                        );
-                      })
+                            <Link
+                              href={`/courses/${course.slug}/topics/${topic.id}`}
+                              className="btn-mini shrink-0"
+                            >
+                              View
+                            </Link>
+                          </div>
+                        </li>
+                      ))
                     )}
                   </ul>
                 ) : null}

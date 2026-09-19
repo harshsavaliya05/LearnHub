@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { CourseMap } from "@/components/intern/CourseMap";
-import { getCourseTreeBySlug } from "@/lib/supabase/courses";
+import { getCourseOutlineBySlug } from "@/lib/supabase/courses";
 
 type PageProps = {
   params: Promise<{ courseSlug: string }>;
@@ -11,8 +11,8 @@ type PageProps = {
 export default async function CourseRoomPage({ params }: PageProps) {
   const { courseSlug } = await params;
 
-  const result = await getCourseTreeBySlug(courseSlug);
+  const result = await getCourseOutlineBySlug(courseSlug);
   if (!result) notFound();
 
-  return <CourseMap course={result.course} tree={result.tree} />;
+  return <CourseMap course={result.course} outline={result.outline} />;
 }

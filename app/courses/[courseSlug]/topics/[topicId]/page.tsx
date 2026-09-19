@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { TopicPage } from "@/components/intern/TopicPage";
-import { getCourseTreeBySlug } from "@/lib/supabase/courses";
+import { getInternTopicDetail } from "@/lib/supabase/courses";
 
 type PageProps = {
   params: Promise<{ courseSlug: string; topicId: string }>;
@@ -11,13 +11,18 @@ type PageProps = {
 export default async function CourseTopicPage({ params }: PageProps) {
   const { courseSlug, topicId } = await params;
 
-  const result = await getCourseTreeBySlug(courseSlug);
-  if (!result) notFound();
+  const detail = await getInternTopicDetail(courseSlug, topicId);
+  if (!detail) notFound();
 
-  const exists = result.tree.some((chapter) =>
-    chapter.topics.some((topic) => topic.id === topicId),
+  return (
+    <TopicPage
+      course={detail.course}
+      chapter={detail.chapter}
+      topic={detail.topic}
+      prev={detail.prev}
+      next={detail.next}
+      ci={detail.ci}
+      ti={detail.ti}
+    />
   );
-  if (!exists) notFound();
-
-  return <TopicPage course={result.course} tree={result.tree} topicId={topicId} />;
 }
