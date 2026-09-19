@@ -1,0 +1,389 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { isHr } from "./roles";
+import { createClient } from "./server";
+
+export type Course = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  icon: string | null;
+};
+
+export type Chapter = {
+  id: string;
+  course_id: string;
+  title: string;
+  order_index: number;
+};
+
+export type Topic = {
+  id: string;
+  chapter_id: string;
+  title: string;
+  slug: string;
+  content: string | null;
+  order_index: number;
+};
+
+export type Quiz = {
+  id: string;
+  topic_id: string;
+  question: string;
+  options: Array<{ id: number; text: string }>;
+  correct_option: number;
+  explanation: string | null;
+};
+
+export type Assignment = {
+  id: string;
+  topic_id: string;
+  title: string;
+  description: string;
+  starter_code: string | null;
+  reference_links: string | null;
+};
+
+export type ActionResult = { ok: true } | { ok: false; message: string };
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+async function requireHr() {
+  if (!(await isHr())) return { ok: false, message: "Only HR admins can do this." } as const;
+  return null;
+}
+
+/* ---------- Courses ---------- */
+
+export async function listCourses(): Promise<Course[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("courses")
+    .select("id,title,slug,description,icon")
+    .order("title");
+  return (data ?? []) as Course[];
+}
+
+export async function getCourse(courseId: string): Promise<Course | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("courses")
+    .select("id,title,slug,description,icon")
+    .eq("id", courseId)
+    .single();
+  return (data ?? null) as Course | null;
+}
+
+export async function createCourse(input: {
+  title: string;
+  slug?: string;
+  description?: string;
+  icon?: string;
+}): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const title = input.title.trim();
+  if (!title) return { ok: false, message: "Title is required." };
+  const slug = slugify(input.slug?.trim() || title);
+  if (!slug) return { ok: false, message: "Slug is required." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("courses").insert({
+    title,
+    slug,
+    description: input.description?.trim() || null,
+    icon: input.icon?.trim() || null,
+  });
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath("/admin/courses");
+  return { ok: true };
+}
+
+export async function updateCourse(
+  courseId: string,
+  input: { title: string; slug: string; description?: string; icon?: string },
+): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const title = input.title.trim();
+  const slug = slugify(input.slug.trim());
+  if (!title || !slug) return { ok: false, message: "Title and slug are required." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("courses")
+    .update({
+      title,
+      slug,
+      description: input.description?.trim() || null,
+      icon: input.icon?.trim() || null,
+    })
+    .eq("id", courseId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath("/admin/courses");
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+export async function deleteCourse(courseId: string): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const supabase = await createClient();
+  const { error } = await supabase.from("courses").delete().eq("id", courseId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath("/admin/courses");
+  return { ok: true };
+}
+
+/* ---------- Chapters ---------- */
+
+export async function listChapters(courseId: string): Promise<Chapter[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("chapters")
+    .select("id,course_id,title,order_index")
+    .eq("course_id", courseId)
+    .order("order_index");
+  return (data ?? []) as Chapter[];
+}
+
+export async function createChapter(courseId: string, title: string): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const clean = title.trim();
+  if (!clean) return { ok: false, message: "Chapter title is required." };
+
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("chapters")
+    .select("order_index")
+    .eq("course_id", courseId)
+    .order("order_index", { ascending: false })
+    .limit(1)
+    .single();
+  const next = (existing?.order_index ?? -1) + 1;
+
+  const { error } = await supabase
+    .from("chapters")
+    .insert({ course_id: courseId, title: clean, order_index: next });
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+export async function deleteChapter(courseId: string, chapterId: string): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const supabase = await createClient();
+  const { error } = await supabase.from("chapters").delete().eq("id", chapterId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+/* ---------- Topics ---------- */
+
+export async function listTopics(chapterId: string): Promise<Topic[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("topics")
+    .select("id,chapter_id,title,slug,content,order_index")
+    .eq("chapter_id", chapterId)
+    .order("order_index");
+  return (data ?? []) as Topic[];
+}
+
+export async function createTopic(
+  courseId: string,
+  chapterId: string,
+  input: { title: string; content?: string },
+): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const title = input.title.trim();
+  if (!title) return { ok: false, message: "Topic title is required." };
+  const slug = `${slugify(title)}-${Date.now().toString(36)}`;
+
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("topics")
+    .select("order_index")
+    .eq("chapter_id", chapterId)
+    .order("order_index", { ascending: false })
+    .limit(1)
+    .single();
+  const next = (existing?.order_index ?? -1) + 1;
+
+  const { error } = await supabase.from("topics").insert({
+    chapter_id: chapterId,
+    title,
+    slug,
+    content: input.content?.trim() || null,
+    order_index: next,
+  });
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+export async function updateTopicContent(
+  courseId: string,
+  topicId: string,
+  content: string,
+): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const supabase = await createClient();
+  const { error } = await supabase.from("topics").update({ content }).eq("id", topicId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+export async function deleteTopic(courseId: string, topicId: string): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const supabase = await createClient();
+  const { error } = await supabase.from("topics").delete().eq("id", topicId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+/* ---------- Quizzes ---------- */
+
+export async function listQuizzes(topicId: string): Promise<Quiz[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("quizzes")
+    .select("id,topic_id,question,options,correct_option,explanation")
+    .eq("topic_id", topicId)
+    .order("created_at");
+  return (data ?? []) as Quiz[];
+}
+
+export async function createQuiz(
+  courseId: string,
+  topicId: string,
+  input: { question: string; options: string[]; correct_option: number; explanation?: string },
+): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const question = input.question.trim();
+  const options = input.options.map((o) => o.trim()).filter(Boolean);
+  if (!question) return { ok: false, message: "Question is required." };
+  if (options.length < 2) return { ok: false, message: "At least 2 options are required." };
+  if (input.correct_option < 0 || input.correct_option >= options.length) {
+    return { ok: false, message: "Pick the correct answer." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("quizzes").insert({
+    topic_id: topicId,
+    question,
+    options: options.map((text, id) => ({ id, text })),
+    correct_option: input.correct_option,
+    explanation: input.explanation?.trim() || null,
+  });
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+export async function deleteQuiz(courseId: string, quizId: string): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const supabase = await createClient();
+  const { error } = await supabase.from("quizzes").delete().eq("id", quizId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+/* ---------- Assignments ---------- */
+
+export async function listAssignments(topicId: string): Promise<Assignment[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("assignments")
+    .select("id,topic_id,title,description,starter_code,reference_links")
+    .eq("topic_id", topicId)
+    .order("created_at");
+  return (data ?? []) as Assignment[];
+}
+
+export async function createAssignment(
+  courseId: string,
+  topicId: string,
+  input: { title: string; description: string; starter_code?: string; reference_links?: string },
+): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const title = input.title.trim();
+  const description = input.description.trim();
+  if (!title || !description) {
+    return { ok: false, message: "Title and problem statement are required." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("assignments").insert({
+    topic_id: topicId,
+    title,
+    description,
+    starter_code: input.starter_code?.trim() || null,
+    reference_links: input.reference_links?.trim() || null,
+  });
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+export async function deleteAssignment(
+  courseId: string,
+  assignmentId: string,
+): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const supabase = await createClient();
+  const { error } = await supabase.from("assignments").delete().eq("id", assignmentId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+/** Full course tree for the HR workspace (chapters → topics → quizzes/assignments). */
+export async function getCourseTree(courseId: string): Promise<
+  Array<Chapter & { topics: Array<Topic & { quizzes: Quiz[]; assignments: Assignment[] }> }>
+> {
+  const chapters = await listChapters(courseId);
+  return Promise.all(
+    chapters.map(async (chapter) => {
+      const topics = await listTopics(chapter.id);
+      const withTasks = await Promise.all(
+        topics.map(async (topic) => ({
+          ...topic,
+          quizzes: await listQuizzes(topic.id),
+          assignments: await listAssignments(topic.id),
+        })),
+      );
+      return { ...chapter, topics: withTasks };
+    }),
+  );
+}
+
+function friendlyError(message: string): string {
+  if (/duplicate key|unique/i.test(message)) return "This slug already exists. Use a different title or slug.";
+  if (/row-level security|policy/i.test(message)) {
+    return "Database blocked this write. Run schema.sql in Supabase and make sure your user has the HR role.";
+  }
+  return "Something went wrong saving. Please try again.";
+}
