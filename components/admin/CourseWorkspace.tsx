@@ -189,15 +189,11 @@ export function CourseWorkspace({
                     {topics === 0 ? (
                       <li className="t-faint px-4 py-3 pl-12 text-xs">No topics yet.</li>
                     ) : (
-                      chapter.topics.map((topic, ti) => {
-                        const items = topic.materials.length;
-                        const quizzes = topic.quizzes.length;
-                        const assignments = topic.assignments.length;
-                        return (
+                      chapter.topics.map((topic, ti) => (
                           <li key={topic.id}>
                             <Link
                               href={`/admin/courses/${course.id}/topics/${topic.id}`}
-                              className="group flex w-full flex-wrap items-center gap-3 border-b t-border-muted bg-[var(--gh-panel)] px-4 py-3 pl-12 text-left transition-colors last:border-b-0 hover:bg-[var(--gh-active)]"
+                              className="group flex w-full items-center gap-3 border-b t-border-muted bg-[var(--gh-panel)] px-4 py-3 pl-12 text-left transition-colors last:border-b-0 hover:bg-[var(--gh-active)]"
                             >
                               <span className="t-faint shrink-0 font-mono text-xs">
                                 {ci + 1}.{ti + 1}
@@ -205,28 +201,9 @@ export function CourseWorkspace({
                               <span className="min-w-0 flex-1 truncate text-sm font-semibold t-text group-hover:text-[var(--gh-accent-strong)]">
                                 {topic.title}
                               </span>
-                              {items > 0 ? (
-                                <span className="t-faint shrink-0 font-mono text-xs">
-                                  {items} item{items === 1 ? "" : "s"}
-                                </span>
-                              ) : null}
-                              {quizzes > 0 ? (
-                                <span className="t-faint shrink-0 font-mono text-xs">
-                                  {quizzes} quiz{quizzes === 1 ? "" : "zes"}
-                                </span>
-                              ) : null}
-                              {assignments > 0 ? (
-                                <span className="t-faint shrink-0 font-mono text-xs">
-                                  {assignments} code
-                                </span>
-                              ) : null}
-                              <span className="t-accent shrink-0 text-xs font-semibold group-hover:underline">
-                                Edit →
-                              </span>
                             </Link>
                           </li>
-                        );
-                      })
+                        ))
                     )}
                   </ul>
                 ) : null}

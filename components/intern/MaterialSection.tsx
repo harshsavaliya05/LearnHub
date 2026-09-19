@@ -85,7 +85,9 @@ export function MaterialSection({ materials }: { materials: Material[] }) {
               {m.title}
             </span>
             {m.size_bytes ? (
-              <span className="t-faint shrink-0 font-mono text-xs">{formatSize(m.size_bytes)}</span>
+              <span className="primer-label primer-label-blue rounded-md px-2 font-mono">
+                {formatSize(m.size_bytes)}
+              </span>
             ) : null}
             <a
               href={m.url}

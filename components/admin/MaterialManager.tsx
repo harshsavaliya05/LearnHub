@@ -246,13 +246,15 @@ export function MaterialManager({
                 {m.title}
               </span>
               {m.size_bytes ? (
-                <span className="t-faint shrink-0 font-mono text-xs">{formatSize(m.size_bytes)}</span>
+                <span className="primer-label primer-label-blue shrink-0 rounded-md px-2 font-mono">
+                  {formatSize(m.size_bytes)}
+                </span>
               ) : null}
               <a
                 href={m.url}
                 target="_blank"
                 rel="noreferrer"
-                className="t-accent shrink-0 text-xs font-semibold hover:underline"
+                className="btn-mini shrink-0"
               >
                 Open
               </a>
