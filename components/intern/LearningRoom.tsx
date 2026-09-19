@@ -39,6 +39,14 @@ export function LearningRoom({
     return null;
   })();
 
+  const chapterIndex = active ? tree.findIndex((c) => c.id === active.chapter.id) + 1 : 0;
+  const materialCounts = (topic: NonNullable<typeof active>["topic"]) => {
+    const pdfs = topic.materials.filter((m) => m.kind === "pdf").length;
+    const videos = topic.materials.filter((m) => m.kind === "video").length;
+    const media = topic.materials.filter((m) => m.kind === "youtube" || m.kind === "link").length;
+    return { pdfs, videos, media };
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -106,21 +114,45 @@ export function LearningRoom({
               </div>
             ) : (
               <>
-                <section className="t-card rounded-xl border t-border p-5 sm:p-6">
-                  <p className="t-faint text-xs font-semibold tracking-wider uppercase">
-                    {active.chapter.title}
-                  </p>
-                  <h2 className="t-text mt-1 text-2xl font-extrabold tracking-[-0.02em]">
-                    {active.topic.title}
-                  </h2>
-                  <div className="t-panel mt-4 rounded-lg p-4">
-                    {active.topic.content ? (
-                      <p className="t-text-2 text-sm leading-7 whitespace-pre-wrap">
-                        {active.topic.content}
-                      </p>
-                    ) : (
-                      <p className="t-faint text-sm">No theory notes for this topic yet.</p>
-                    )}
+                <section className="t-card overflow-hidden rounded-xl border t-border">
+                  <div className="flex flex-wrap items-center gap-2 border-b t-border-muted bg-[var(--gh-active)]/50 px-4 py-3 sm:px-6">
+                    <span className="primer-label primer-label-blue">
+                      Chapter {chapterIndex} · {active.chapter.title}
+                    </span>
+                    {materialCounts(active.topic).pdfs > 0 ? (
+                      <span className="primer-label primer-label-green">
+                        {materialCounts(active.topic).pdfs} PDF
+                      </span>
+                    ) : null}
+                    {materialCounts(active.topic).videos > 0 ? (
+                      <span className="primer-label primer-label-green">
+                        {materialCounts(active.topic).videos} Video
+                      </span>
+                    ) : null}
+                    {materialCounts(active.topic).media > 0 ? (
+                      <span className="primer-label">{materialCounts(active.topic).media} Link</span>
+                    ) : null}
+                    {active.topic.quizzes.length > 0 ? (
+                      <span className="primer-label">{active.topic.quizzes.length} Quiz</span>
+                    ) : null}
+                    {active.topic.assignments.length > 0 ? (
+                      <span className="primer-label">{active.topic.assignments.length} Assignment</span>
+                    ) : null}
+                  </div>
+
+                  <div className="p-5 sm:p-6">
+                    <h2 className="t-text text-2xl font-extrabold tracking-[-0.02em]">
+                      {active.topic.title}
+                    </h2>
+                    <div className="t-panel mt-4 rounded-lg p-4">
+                      {active.topic.content ? (
+                        <p className="t-text-2 text-sm leading-7 whitespace-pre-wrap">
+                          {active.topic.content}
+                        </p>
+                      ) : (
+                        <p className="t-faint text-sm">No theory notes for this topic yet.</p>
+                      )}
+                    </div>
                   </div>
                 </section>
 
