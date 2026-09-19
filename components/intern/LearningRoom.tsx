@@ -11,23 +11,6 @@ import { QuizSection } from "./QuizSection";
 
 type Tree = Awaited<ReturnType<typeof getCourseTree>>;
 
-/** 1 → I, 2 → II, 3 → III … (topic numbering inside a chapter). */
-function toRoman(n: number): string {
-  const table: Array<[number, string]> = [
-    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"],
-    [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
-    [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
-  ];
-  let out = "";
-  for (const [value, symbol] of table) {
-    while (n >= value) {
-      out += symbol;
-      n -= value;
-    }
-  }
-  return out;
-}
-
 /**
  * Intern learning room: chapter → topic sidebar + theory reader + quiz
  * solver + assignment viewer. Strictly read-only — zero admin controls.
@@ -86,7 +69,7 @@ export function LearningRoom({
             {tree.map((chapter, ci) => (
               <div key={chapter.id} className="flex flex-col gap-1">
                 <p className="px-1 text-xs font-bold tracking-wider text-[#6e7681] uppercase">
-                  {ci + 1}. {chapter.title}
+                  <span className="mr-1 font-mono text-sm">{ci + 1}.</span> {chapter.title}
                 </p>
                 {chapter.topics.length === 0 ? (
                   <p className="px-1 py-1 text-xs text-[#6e7681]">No topics yet.</p>
@@ -105,8 +88,8 @@ export function LearningRoom({
                             : "text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]"
                         }`}
                       >
-                        <span className="mr-2 font-mono text-xs text-[#6e7681]">
-                          {toRoman(ti + 1)}
+                        <span className="mr-2 font-mono text-sm text-[#6e7681]">
+                          {ti + 1}
                         </span>
                         {topic.title}
                       </button>

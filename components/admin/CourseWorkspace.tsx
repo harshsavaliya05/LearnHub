@@ -33,23 +33,6 @@ type Dialog =
   | { name: "quiz"; courseId: string; topicId: string; quiz?: Quiz }
   | { name: "assignment"; courseId: string; topicId: string; assignment?: Assignment };
 
-/** 1 → I, 2 → II, 3 → III … (topic numbering inside a chapter). */
-function toRoman(n: number): string {
-  const table: Array<[number, string]> = [
-    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"],
-    [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
-    [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
-  ];
-  let out = "";
-  for (const [value, symbol] of table) {
-    while (n >= value) {
-      out += symbol;
-      n -= value;
-    }
-  }
-  return out;
-}
-
 /**
  * HR course workspace: chapter → topic hierarchy with quiz + code-assignment
  * management. Primer dark cards, mono code surfaces, green primary CTAs.
@@ -213,7 +196,7 @@ export function CourseWorkspace({
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-[#f0f6fc]">
-                <span className="mr-2 font-mono text-xs text-[#6e7681]">
+                <span className="mr-2 font-mono text-sm text-[#6e7681]">
                   {String(ci + 1).padStart(2, "0")}
                 </span>
                 {chapter.title}
@@ -251,8 +234,8 @@ export function CourseWorkspace({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-sm font-bold text-[#f0f6fc]">
-                        <span className="mr-2 font-mono text-xs text-[#6e7681]">
-                          {toRoman(ti + 1)}
+                        <span className="mr-2 font-mono text-sm text-[#6e7681]">
+                          {ti + 1}
                         </span>
                         {topic.title}
                       </h3>
@@ -341,7 +324,7 @@ export function CourseWorkspace({
                           className="rounded-md border border-[#21262d] bg-[#161b22] p-3"
                         >
                           <p className="text-sm text-[#f0f6fc]">
-                            <span className="mr-2 font-mono text-xs text-[#6e7681]">Q{qi + 1}</span>
+                            <span className="mr-2 font-mono text-sm text-[#6e7681]">Q{qi + 1}</span>
                             {quiz.question}
                           </p>
                           <ul className="mt-2 flex flex-col gap-1">

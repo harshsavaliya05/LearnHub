@@ -23,7 +23,7 @@ export function QuizSection({ quizzes }: { quizzes: Quiz[] }) {
         return (
           <div key={quiz.id} className="rounded-lg border border-[#21262d] bg-[#161b22] p-4">
             <p className="text-sm leading-6 text-[#f0f6fc]">
-              <span className="mr-2 font-mono text-xs text-[#6e7681]">Q{qi + 1}</span>
+              <span className="mr-2 font-mono text-sm text-[#6e7681]">Q{qi + 1}</span>
               {quiz.question}
             </p>
             <div className="mt-3 flex flex-col gap-2" role="radiogroup" aria-label={quiz.question}>
