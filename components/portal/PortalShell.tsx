@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
 import type { NavItem } from "./nav";
+import { ThemeToggle } from "./ThemeToggle";
 
 type PortalShellProps = {
   /** Small pill next to the wordmark, e.g. "HR ADMIN" / "LEARN". */
@@ -23,10 +24,9 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 /**
- * CRM shell for the inside pages (admin + intern): dark sidebar with
- * section nav on desktop, compact top bar + horizontal nav on mobile.
- * GitHub DESIGN.md: flat `#0d1117`/`#161b22` surfaces, 1px `#21262d`
- * keylines, blue active link, pill badge.
+ * CRM shell for the inside pages (admin + intern): sidebar with section nav
+ * on desktop, compact top bar + horizontal nav on mobile. Theme-aware
+ * (dark/light) via semantic `t-*` utilities; GitHub DESIGN.md density.
  */
 export function PortalShell({
   badge,
@@ -38,14 +38,14 @@ export function PortalShell({
   const pathname = usePathname();
 
   return (
-    <div className="min-h-dvh bg-[#0d1117] lg:flex">
+    <div className="t-page min-h-dvh lg:flex">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-[#21262d] bg-[#0d1117] lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-[#21262d] px-5">
+      <aside className="t-page sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r t-border-muted lg:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b t-border-muted px-5">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#f0f6fc] text-sm font-extrabold text-black">
             L
           </span>
-          <span className="text-base font-semibold tracking-tight text-white">LearnHub</span>
+          <span className="t-text text-base font-semibold tracking-tight">LearnHub</span>
           <span className={`${badgeClassName} mt-0.5`}>{badge}</span>
         </div>
 
@@ -58,14 +58,12 @@ export function PortalShell({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors ${
-                  active
-                    ? "bg-[#21262d] font-semibold text-[#f0f6fc]"
-                    : "text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]"
+                  active ? "t-navlink-active" : "t-navlink"
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`h-2 w-2 shrink-0 rounded-full ${active ? "bg-[#3fb950]" : "bg-[#3d444d]"}`}
+                  className={`h-2 w-2 shrink-0 rounded-full ${active ? "bg-[#3fb950]" : "bg-[var(--gh-border-strong)]"}`}
                 />
                 {item.label}
               </Link>
@@ -73,35 +71,43 @@ export function PortalShell({
           })}
         </nav>
 
-        <div className="flex flex-col gap-2 border-t border-[#21262d] p-4">
+        <div className="flex flex-col gap-2 border-t t-border-muted p-4">
           {email ? (
-            <p className="truncate text-xs text-[#6e7681]" title={email}>
+            <p className="t-faint truncate text-xs" title={email}>
               {email}
             </p>
           ) : null}
-          <SignOutButton />
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <SignOutButton />
+            </div>
+            <ThemeToggle />
+          </div>
         </div>
       </aside>
 
       {/* Main column */}
       <div className="min-w-0 flex-1">
         {/* Mobile top bar */}
-        <header className="border-b border-[#21262d] bg-black lg:hidden">
+        <header className="t-page border-b t-border-muted lg:hidden">
           <div className="flex h-16 items-center justify-between gap-3 px-4">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#f0f6fc] text-sm font-extrabold text-black">
                 L
               </span>
-              <span className="truncate text-base font-semibold tracking-tight text-white">
+              <span className="t-text truncate text-base font-semibold tracking-tight">
                 LearnHub
               </span>
               <span className={`${badgeClassName} mt-0.5 hidden sm:inline-flex`}>{badge}</span>
             </div>
-            <SignOutButton />
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle />
+              <SignOutButton />
+            </div>
           </div>
           <nav
             aria-label="Portal"
-            className="flex gap-1 overflow-x-auto border-t border-[#21262d] px-3 py-2"
+            className="flex gap-1 overflow-x-auto border-t t-border-muted px-3 py-2"
           >
             {nav.map((item) => {
               const active = isActive(pathname, item.href);
@@ -111,9 +117,7 @@ export function PortalShell({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={`shrink-0 rounded-md px-3 py-2 text-sm whitespace-nowrap ${
-                    active
-                      ? "bg-[#21262d] font-semibold text-[#f0f6fc]"
-                      : "text-[#8b949e] hover:text-[#f0f6fc]"
+                    active ? "t-navlink-active" : "t-navlink"
                   }`}
                 >
                   {item.label}

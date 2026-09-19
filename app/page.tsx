@@ -35,13 +35,14 @@ export default async function Home({ searchParams }: HomeProps) {
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-[#0d1117]">
+    <div className="t-page relative flex min-h-dvh flex-col overflow-x-clip">
       {/*
         Ambient 3D layer (WebGL with CSS fallback), kept quiet under Primer
-        surfaces. Clicks on empty areas reach it for the ripple effect; the
-        header, card and footer sit above it.
+        surfaces. Dark theme only — hidden in light mode. Clicks on empty
+        areas reach it for the ripple effect; the header, card and footer
+        sit above it.
       */}
-      <div aria-hidden="true" className="absolute inset-0 opacity-60">
+      <div aria-hidden="true" className="bg3d-layer absolute inset-0 opacity-60">
         <Background3D />
       </div>
 
@@ -51,13 +52,13 @@ export default async function Home({ searchParams }: HomeProps) {
         <div className="grid items-start gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
           {/* Hero copy */}
           <div className="flex min-w-0 flex-col gap-4">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#3fb950] uppercase">
+            <p className="t-green text-xs font-semibold tracking-[0.14em] uppercase">
               Technology internship platform
             </p>
-            <h1 className="max-w-xl text-4xl leading-[1.05] font-extrabold tracking-[-0.03em] text-white sm:text-5xl">
+            <h1 className="t-text max-w-xl text-4xl leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-5xl">
               Learn. Build. Grow.
             </h1>
-            <p className="max-w-xl text-base leading-7 text-[#8b949e] sm:text-lg sm:leading-8">
+            <p className="t-muted max-w-xl text-base leading-7 sm:text-lg sm:leading-8">
               Courses, training, assignments and projects — one place where interns
               ship real software and teams follow every step.
             </p>
@@ -76,8 +77,8 @@ export default async function Home({ searchParams }: HomeProps) {
         </div>
       </main>
 
-      <footer className="relative z-10 border-t border-[#21262d] bg-[#0d1117]">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-1 px-4 py-6 text-xs text-[#6e7681] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="t-page relative z-10 border-t t-border-muted">
+        <div className="t-faint mx-auto flex w-full max-w-[1280px] flex-col gap-1 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>© {new Date().getFullYear()} LearnHub</p>
           <p>Learn. Build. Grow.</p>
         </div>

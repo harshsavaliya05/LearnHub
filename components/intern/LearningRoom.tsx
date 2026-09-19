@@ -41,22 +41,22 @@ export function LearningRoom({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-1.5">
-        <Link href="/courses" className="text-xs font-semibold text-[#58a6ff] hover:underline">
+        <Link href="/courses" className="t-accent text-xs font-semibold hover:underline">
           ← All courses
         </Link>
-        <h1 className="text-3xl font-extrabold tracking-[-0.02em] text-white">
+        <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">
           {course.title}
         </h1>
-        <p className="text-sm text-[#8b949e]">
+        <p className="t-muted text-sm">
           <span className="primer-label mr-2">{course.slug}</span>
           {course.description || "No description yet."}
         </p>
       </div>
 
       {tree.length === 0 ? (
-        <div className="rounded-xl border border-[#30363d] bg-[#161b22] p-8 text-center">
-          <p className="text-sm font-semibold text-[#f0f6fc]">Content coming soon</p>
-          <p className="mt-1 text-sm text-[#8b949e]">
+        <div className="t-card rounded-xl border t-border p-8 text-center">
+          <p className="t-text text-sm font-semibold">Content coming soon</p>
+          <p className="t-muted mt-1 text-sm">
             Your HR admin hasn&apos;t published chapters for this track yet.
           </p>
         </div>
@@ -64,15 +64,15 @@ export function LearningRoom({
         <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
           <nav
             aria-label="Chapters and topics"
-            className="flex flex-col gap-4 rounded-xl border border-[#30363d] bg-[#161b22] p-4 lg:sticky lg:top-6"
+            className="t-card flex flex-col gap-4 rounded-xl border t-border p-4 lg:sticky lg:top-6"
           >
             {tree.map((chapter, ci) => (
               <div key={chapter.id} className="flex flex-col gap-1">
-                <p className="px-1 text-xs font-bold tracking-wider text-[#6e7681] uppercase">
+                <p className="t-faint px-1 text-xs font-bold tracking-wider uppercase">
                   <span className="mr-1 font-mono text-sm">{ci + 1}.</span> {chapter.title}
                 </p>
                 {chapter.topics.length === 0 ? (
-                  <p className="px-1 py-1 text-xs text-[#6e7681]">No topics yet.</p>
+                  <p className="t-faint px-1 py-1 text-xs">No topics yet.</p>
                 ) : (
                   chapter.topics.map((topic, ti) => {
                     const active_ = topic.id === activeTopicId;
@@ -83,12 +83,10 @@ export function LearningRoom({
                         aria-current={active_ ? "true" : undefined}
                         onClick={() => setActiveTopicId(topic.id)}
                         className={`min-h-11 rounded-md px-3 py-2 text-left text-sm transition-colors ${
-                          active_
-                            ? "bg-[#21262d] font-semibold text-[#f0f6fc]"
-                            : "text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]"
+                          active_ ? "t-active t-text font-semibold" : "t-muted t-hover-bg t-hover-text"
                         }`}
                       >
-                        <span className="mr-2 font-mono text-sm text-[#6e7681]">
+                        <span className="t-faint mr-2 font-mono text-sm">
                           {ti + 1}
                         </span>
                         {topic.title}
@@ -102,38 +100,38 @@ export function LearningRoom({
 
           <div className="flex min-w-0 flex-col gap-6">
             {!active ? (
-              <div className="rounded-xl border border-[#30363d] bg-[#161b22] p-8 text-center">
-                <p className="text-sm text-[#8b949e]">Select a topic from the sidebar.</p>
+              <div className="t-card rounded-xl border t-border p-8 text-center">
+                <p className="t-muted text-sm">Select a topic from the sidebar.</p>
               </div>
             ) : (
               <>
-                <section className="rounded-xl border border-[#30363d] bg-[#161b22] p-5 sm:p-6">
-                  <p className="text-xs font-semibold tracking-wider text-[#6e7681] uppercase">
+                <section className="t-card rounded-xl border t-border p-5 sm:p-6">
+                  <p className="t-faint text-xs font-semibold tracking-wider uppercase">
                     {active.chapter.title}
                   </p>
-                  <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.02em] text-white">
+                  <h2 className="t-text mt-1 text-2xl font-extrabold tracking-[-0.02em]">
                     {active.topic.title}
                   </h2>
-                  <div className="mt-4 rounded-lg bg-[#0d1117] p-4">
+                  <div className="t-panel mt-4 rounded-lg p-4">
                     {active.topic.content ? (
-                      <p className="text-sm leading-7 whitespace-pre-wrap text-[#c9d1d9]">
+                      <p className="t-text-2 text-sm leading-7 whitespace-pre-wrap">
                         {active.topic.content}
                       </p>
                     ) : (
-                      <p className="text-sm text-[#6e7681]">No theory notes for this topic yet.</p>
+                      <p className="t-faint text-sm">No theory notes for this topic yet.</p>
                     )}
                   </div>
                 </section>
 
                 <section className="flex flex-col gap-3">
-                  <h3 className="text-sm font-bold tracking-wider text-[#f0f6fc] uppercase">
+                  <h3 className="t-text text-sm font-bold tracking-wider uppercase">
                     Quiz tasks
                   </h3>
                   <QuizSection quizzes={active.topic.quizzes} />
                 </section>
 
                 <section className="flex flex-col gap-3">
-                  <h3 className="text-sm font-bold tracking-wider text-[#f0f6fc] uppercase">
+                  <h3 className="t-text text-sm font-bold tracking-wider uppercase">
                     Code assignments
                   </h3>
                   <AssignmentSection assignments={active.topic.assignments} />

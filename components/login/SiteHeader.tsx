@@ -1,4 +1,5 @@
 import { LearnHubMark } from "@/components/auth/icons";
+import { ThemeToggle } from "@/components/portal/ThemeToggle";
 
 /**
  * Slim marketing nav: black bar, brand mark + wordmark, honest
@@ -15,7 +16,8 @@ export function SiteHeader() {
           <span className="text-base font-semibold tracking-tight text-white">LearnHub</span>
           <span className="primer-label mt-0.5 hidden sm:inline-flex">INTERNSHIPS</span>
         </div>
-        <p className="flex items-center gap-1.5 text-xs text-[#8b949e]">
+        <div className="flex items-center gap-3">
+          <p className="hidden items-center gap-1.5 text-xs text-[#8b949e] sm:flex">
           <svg
             viewBox="0 0 16 16"
             fill="none"
@@ -30,7 +32,9 @@ export function SiteHeader() {
             <path d="m5.8 7.8 1.6 1.6 2.8-3" />
           </svg>
           Secure sign-in · Supabase Auth
-        </p>
+          </p>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

@@ -203,11 +203,11 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
       />
 
       <div aria-hidden="true" className="flex items-center gap-3">
-        <span className="h-px flex-1 bg-[#21262d]" />
-        <span className="text-xs font-medium tracking-wider text-[#6e7681] uppercase">
+        <span className="t-border-muted h-px flex-1 border-t" />
+        <span className="t-faint text-xs font-medium tracking-wider uppercase">
           or continue with
         </span>
-        <span className="h-px flex-1 bg-[#21262d]" />
+        <span className="t-border-muted h-px flex-1 border-t" />
       </div>
 
       <HrSignInForm

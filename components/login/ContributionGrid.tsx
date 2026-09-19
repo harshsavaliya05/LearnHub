@@ -21,8 +21,14 @@ function buildLevels(): number[] {
 
 const LEVELS = buildLevels();
 
-/** GitHub dark-mode contribution ramp. */
-const CELL_COLORS = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"];
+/** Theme-aware contribution ramp (CSS vars flip with dark/light mode). */
+const CELL_COLORS = [
+  "var(--contrib-0)",
+  "var(--contrib-1)",
+  "var(--contrib-2)",
+  "var(--contrib-3)",
+  "var(--contrib-4)",
+];
 
 /**
  * Contribution-grid artifact: authentic activity cells with the GitHub green
@@ -30,7 +36,7 @@ const CELL_COLORS = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"];
  */
 export function ContributionGrid() {
   return (
-    <figure className="rounded-lg border border-[#30363d] bg-[#0d1117] p-4">
+    <figure className="t-panel rounded-lg border t-border p-4">
       <div
         aria-hidden="true"
         className="grid gap-[3px]"
@@ -44,9 +50,9 @@ export function ContributionGrid() {
           />
         ))}
       </div>
-      <figcaption className="mt-3 flex items-center justify-between gap-3 text-xs text-[#8b949e]">
+      <figcaption className="t-muted mt-3 flex items-center justify-between gap-3 text-xs">
         <span>
-          <strong className="font-semibold text-[#f0f6fc]">1,248</strong> contributions in
+          <strong className="t-text font-semibold">1,248</strong> contributions in
           the last year
         </span>
         <span className="flex items-center gap-1">

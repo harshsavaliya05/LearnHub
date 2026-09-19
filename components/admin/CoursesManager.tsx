@@ -78,13 +78,13 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#3fb950] uppercase">
+          <p className="t-green text-xs font-semibold tracking-[0.14em] uppercase">
             HR workspace
           </p>
-          <h1 className="text-3xl font-extrabold tracking-[-0.02em] text-white sm:text-4xl">
+          <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">
             Courses
           </h1>
-          <p className="max-w-xl text-sm leading-6 text-[#8b949e]">
+          <p className="t-muted max-w-xl text-sm leading-6">
             Language tracks interns will browse. Click a card to manage its chapters,
             topics, quizzes and code assignments.
           </p>
@@ -100,10 +100,10 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
       </div>
 
       {initialCourses.length === 0 ? (
-        <div className="rounded-xl border border-[#30363d] bg-[#161b22] p-8 text-center">
-          <p className="text-sm font-semibold text-[#f0f6fc]">No courses yet</p>
-          <p className="mt-1 text-sm text-[#8b949e]">
-            Run <code className="font-mono text-[13px] text-[#c9d1d9]">lib/supabase/schema.sql</code>{" "}
+        <div className="rounded-xl border t-border t-card p-8 text-center">
+          <p className="text-sm font-semibold t-text">No courses yet</p>
+          <p className="mt-1 text-sm t-muted">
+            Run <code className="t-text-2 font-mono text-[13px]">lib/supabase/schema.sql</code>{" "}
             in Supabase to seed HTML, CSS, JavaScript and more — or add your first language
             above.
           </p>
@@ -113,17 +113,17 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
           {initialCourses.map((course) => (
             <article
               key={course.id}
-              className="flex min-w-0 flex-col gap-3 rounded-xl border border-[#30363d] bg-[#161b22] p-5"
+              className="flex min-w-0 flex-col gap-3 rounded-xl border t-border t-card p-5"
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#21262d] text-base font-extrabold text-[#58a6ff]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg t-active text-base font-extrabold t-accent">
                   {(course.icon || course.title).slice(0, 2).toUpperCase()}
                 </span>
                 <span className="primer-label">{course.slug}</span>
               </div>
               <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="truncate text-lg font-bold text-[#f0f6fc]">{course.title}</h2>
-                <p className="line-clamp-2 min-h-10 text-sm leading-6 text-[#8b949e]">
+                <h2 className="truncate text-lg font-bold t-text">{course.title}</h2>
+                <p className="line-clamp-2 min-h-10 text-sm leading-6 t-muted">
                   {course.description || "No description yet."}
                 </p>
               </div>
@@ -138,7 +138,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                   type="button"
                   onClick={() => openEdit(course)}
                   aria-label={`Edit ${course.title}`}
-                  className="flex h-9 items-center rounded-md border border-[#3d444d] bg-[#21262d] px-3 text-[13px] font-semibold text-[#f0f6fc] transition-colors hover:border-[#8b949e]"
+                  className="btn-mini"
                 >
                   Edit
                 </button>
@@ -146,7 +146,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                   type="button"
                   onClick={() => openDelete(course)}
                   aria-label={`Delete ${course.title}`}
-                  className="flex h-9 items-center rounded-md border border-[rgba(248,81,73,0.4)] bg-transparent px-3 text-[13px] font-semibold text-[#ff7b72] transition-colors hover:bg-[rgba(248,81,73,0.1)]"
+                  className="btn-mini btn-mini-danger"
                 >
                   Delete
                 </button>
@@ -171,20 +171,20 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
           onClick={() => !saving && setModal({ mode: "closed" })}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#30363d] bg-[#161b22] p-6"
+            className="w-full max-w-md rounded-xl border t-border t-card p-6"
             onClick={(e) => e.stopPropagation()}
           >
             {modal.mode === "delete" ? (
               <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-bold text-[#f0f6fc]">
+                <h2 className="text-lg font-bold t-text">
                   Delete “{modal.course.title}”?
                 </h2>
-                <p className="text-sm leading-6 text-[#8b949e]">
+                <p className="text-sm leading-6 t-muted">
                   This removes the course with all its chapters, topics, quizzes and
                   assignments. This cannot be undone.
                 </p>
                 {error ? (
-                  <p role="alert" className="text-sm text-[#ff7b72]">
+                  <p role="alert" className="text-sm t-red">
                     {error}
                   </p>
                 ) : null}
@@ -201,7 +201,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                     type="button"
                     disabled={saving}
                     onClick={handleDelete}
-                    className="flex h-11 flex-1 items-center justify-center rounded-md border border-[rgba(248,81,73,0.5)] bg-[rgba(248,81,73,0.15)] text-sm font-semibold text-[#ff7b72] disabled:opacity-60"
+                    className="t-red flex h-11 flex-1 items-center justify-center rounded-md border border-[rgba(248,81,73,0.5)] bg-[rgba(248,81,73,0.15)] text-sm font-semibold disabled:opacity-60"
                   >
                     {saving ? "Deleting…" : "Delete"}
                   </button>
@@ -209,10 +209,10 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
               </div>
             ) : (
               <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-bold text-[#f0f6fc]">
+                <h2 className="text-lg font-bold t-text">
                   {modal.mode === "create" ? "Add New Language" : `Edit ${modal.course.title}`}
                 </h2>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#f0f6fc]">
+                <label className="flex flex-col gap-1.5 text-sm font-semibold t-text">
                   Title
                   <input
                     value={title}
@@ -221,7 +221,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                     className="primer-input font-normal"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#f0f6fc]">
+                <label className="flex flex-col gap-1.5 text-sm font-semibold t-text">
                   Slug
                   <input
                     value={slug}
@@ -230,7 +230,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                     className="primer-input font-mono font-normal"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#f0f6fc]">
+                <label className="flex flex-col gap-1.5 text-sm font-semibold t-text">
                   Description
                   <textarea
                     value={description}
@@ -240,8 +240,8 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                     className="primer-input h-auto py-2 font-normal"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#f0f6fc]">
-                  Icon <span className="font-normal text-[#6e7681]">(short label, e.g. go)</span>
+                <label className="flex flex-col gap-1.5 text-sm font-semibold t-text">
+                  Icon <span className="font-normal t-faint">(short label, e.g. go)</span>
                   <input
                     value={icon}
                     onChange={(e) => setIcon(e.target.value)}
@@ -251,7 +251,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                   />
                 </label>
                 {error ? (
-                  <p role="alert" className="text-sm text-[#ff7b72]">
+                  <p role="alert" className="text-sm t-red">
                     {error}
                   </p>
                 ) : null}

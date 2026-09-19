@@ -6,19 +6,19 @@ import type { ReactNode } from "react";
  */
 export function AuthCard({ children }: { children: ReactNode }) {
   return (
-    <div className="w-full rounded-xl border border-[#30363d] bg-[#161b22]">
+    <div className="t-card w-full rounded-xl border t-border">
       <div className="flex flex-col gap-5 p-6 sm:p-8">
         {/* Heading */}
         <div className="flex flex-col gap-1.5 text-center">
-          <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#f0f6fc]">
+          <h1 className="t-text text-2xl font-bold tracking-[-0.02em]">
             Welcome to LearnHub
           </h1>
-          <p className="text-sm text-[#8b949e]">Choose how you want to continue</p>
+          <p className="t-muted text-sm">Choose how you want to continue</p>
         </div>
 
         {children}
 
-        <p className="text-center text-xs leading-5 text-[#6e7681]">
+        <p className="t-faint text-center text-xs leading-5">
           Protected by Supabase Auth. Interns sign in with GitHub; HR and admin staff
           use their work email.
         </p>

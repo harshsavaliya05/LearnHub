@@ -31,7 +31,7 @@ export function SessionBar({ user, role, signingOut, signOutError, onSignOut }: 
             alt=""
             width={32}
             height={32}
-            className="h-8 w-8 shrink-0 rounded-full border border-[#30363d] object-cover"
+            className="h-8 w-8 shrink-0 rounded-full border t-border object-cover"
           />
         ) : (
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#238636]">
@@ -39,12 +39,12 @@ export function SessionBar({ user, role, signingOut, signOutError, onSignOut }: 
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[#f0f6fc]">
+          <p className="t-text truncate text-sm font-semibold">
             Signed in{user.name ? ` as ${user.name}` : ""}
           </p>
-          {user.email ? <p className="truncate text-xs text-[#8b949e]">{user.email}</p> : null}
+          {user.email ? <p className="t-muted truncate text-xs">{user.email}</p> : null}
           {signOutError ? (
-            <p role="alert" className="mt-1 text-sm leading-5 text-[#ff7b72]">
+            <p role="alert" className="t-red mt-1 text-sm leading-5">
               {signOutError}
             </p>
           ) : null}
@@ -54,7 +54,7 @@ export function SessionBar({ user, role, signingOut, signOutError, onSignOut }: 
           onClick={onSignOut}
           disabled={signingOut}
           aria-busy={signingOut}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[#3d444d] bg-[#21262d] px-3 text-xs font-semibold text-[#f0f6fc] transition-colors hover:border-[#8b949e] hover:bg-[#292e36] focus-visible:outline-2 focus-visible:outline-[#58a6ff] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-mini w-auto"
         >
           {signingOut ? <SpinnerIcon className="h-3.5 w-3.5 animate-spin" /> : null}
           {signingOut ? "Signing out…" : "Sign out"}
@@ -70,7 +70,7 @@ export function SessionBar({ user, role, signingOut, signOutError, onSignOut }: 
               Continue learning →
             </Link>
           ) : (
-            <span className="flex h-9 flex-1 items-center justify-center text-xs text-[#6e7681]">
+            <span className="t-faint flex h-9 flex-1 items-center justify-center text-xs">
               Redirecting…
             </span>
           )}

@@ -32,13 +32,13 @@ export function InternSignIn({ loading, disabled, onStateChange }: InternSignInP
   return (
     <section aria-labelledby="intern-heading" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="intern-heading" className="text-sm font-semibold text-[#f0f6fc]">
+        <h2 id="intern-heading" className="t-text text-sm font-semibold">
           Intern
         </h2>
         <span className="primer-label primer-label-green">GITHUB SSO</span>
       </div>
 
-      <p className="text-sm leading-6 text-[#8b949e]">
+      <p className="t-muted text-sm leading-6">
         Access your courses, training, assignments and projects.
       </p>
 

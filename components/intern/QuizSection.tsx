@@ -10,7 +10,7 @@ export function QuizSection({ quizzes }: { quizzes: Quiz[] }) {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
 
   if (quizzes.length === 0) {
-    return <p className="text-sm text-[#6e7681]">No quiz tasks for this topic yet.</p>;
+    return <p className="t-faint text-sm">No quiz tasks for this topic yet.</p>;
   }
 
   return (
@@ -21,9 +21,9 @@ export function QuizSection({ quizzes }: { quizzes: Quiz[] }) {
         const correct = done && choice === quiz.correct_option;
 
         return (
-          <div key={quiz.id} className="rounded-lg border border-[#21262d] bg-[#161b22] p-4">
-            <p className="text-sm leading-6 text-[#f0f6fc]">
-              <span className="mr-2 font-mono text-sm text-[#6e7681]">Q{qi + 1}</span>
+          <div key={quiz.id} className="t-card rounded-lg border t-border-muted p-4">
+            <p className="t-text text-sm leading-6">
+              <span className="t-faint mr-2 font-mono text-sm">Q{qi + 1}</span>
               {quiz.question}
             </p>
             <div className="mt-3 flex flex-col gap-2" role="radiogroup" aria-label={quiz.question}>
@@ -41,12 +41,12 @@ export function QuizSection({ quizzes }: { quizzes: Quiz[] }) {
                     onClick={() => setPicked((p) => ({ ...p, [quiz.id]: opt.id }))}
                     className={`flex min-h-11 items-center gap-2.5 rounded-md border px-3 py-2 text-left font-mono text-[13px] transition-colors disabled:cursor-default ${
                       isAnswer
-                        ? "border-[rgba(63,185,80,0.5)] bg-[rgba(63,185,80,0.1)] text-[#3fb950]"
+                        ? "border-[rgba(63,185,80,0.5)] bg-[rgba(63,185,80,0.1)] t-green"
                         : isWrongPick
-                          ? "border-[rgba(248,81,73,0.5)] bg-[rgba(248,81,73,0.1)] text-[#ff7b72]"
+                          ? "border-[rgba(248,81,73,0.5)] bg-[rgba(248,81,73,0.1)] t-red"
                           : selected
-                            ? "border-[#58a6ff] bg-[rgba(88,166,255,0.1)] text-[#f0f6fc]"
-                            : "border-[#30363d] bg-[#0d1117] text-[#c9d1d9] hover:border-[#8b949e]"
+                            ? "t-focus-ring border-[var(--gh-blue-text)] bg-[rgba(88,166,255,0.1)] t-text"
+                            : "t-border t-panel t-text-2 t-hover-border"
                     }`}
                   >
                     <span aria-hidden="true">{selected || isAnswer ? "●" : "○"}</span>
@@ -69,7 +69,7 @@ export function QuizSection({ quizzes }: { quizzes: Quiz[] }) {
                 <>
                   <span
                     role="status"
-                    className={`text-sm font-semibold ${correct ? "text-[#3fb950]" : "text-[#ff7b72]"}`}
+                    className={`text-sm font-semibold ${correct ? "t-green" : "t-red"}`}
                   >
                     {correct ? "✓ Correct — nice!" : "✗ Not quite — review and retry."}
                   </span>
@@ -79,7 +79,7 @@ export function QuizSection({ quizzes }: { quizzes: Quiz[] }) {
                       setPicked((p) => ({ ...p, [quiz.id]: null }));
                       setChecked((c) => ({ ...c, [quiz.id]: false }));
                     }}
-                    className="text-xs font-semibold text-[#58a6ff] hover:underline"
+                    className="t-accent text-xs font-semibold hover:underline"
                   >
                     Try again
                   </button>
@@ -87,7 +87,7 @@ export function QuizSection({ quizzes }: { quizzes: Quiz[] }) {
               )}
             </div>
             {done && quiz.explanation ? (
-              <p className="mt-2 rounded-md bg-[#0d1117] p-3 text-xs leading-5 text-[#8b949e]">
+              <p className="t-panel t-muted mt-2 rounded-md p-3 text-xs leading-5">
                 {quiz.explanation}
               </p>
             ) : null}

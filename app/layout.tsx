@@ -20,10 +20,22 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+/** Applies the saved theme before first paint (no dark/light flash). */
+function ThemeInit() {
+  return (
+    <script
+      dangerouslySetInnerHTML={{
+        __html: `(function(){try{var t=localStorage.getItem('learnhub-theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t;}}catch(e){}})();`,
+      }}
+    />
+  );
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full">
-      <body className="min-h-dvh bg-[#0d1117] font-sans text-[#c9d1d9] antialiased">
+    <html lang="en" className="h-full" suppressHydrationWarning>
+      <body className="t-page t-text-2 min-h-dvh font-sans antialiased">
+        <ThemeInit />
         {children}
       </body>
     </html>

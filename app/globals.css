@@ -3,23 +3,123 @@
 :root {
   color-scheme: dark;
 
-  /* Primer dark-canvas tokens (GitHub-native identity) */
+  /* Primer dark-canvas tokens (GitHub-native identity, default theme) */
   --gh-canvas: #0d1117;
+  --gh-card: #161b22;
+  --gh-panel: #0d1117;
   --gh-surface: #161b22;
   --gh-surface-alt: #21262d;
+  --gh-active: #21262d;
+  --gh-active-hover: #292e36;
+  --gh-field: #0d1117;
   --gh-border: #30363d;
   --gh-border-muted: #21262d;
+  --gh-border-strong: #3d444d;
   --gh-ink: #f0f6fc;
   --gh-body: #c9d1d9;
   --gh-muted: #8b949e;
+  --gh-faint: #6e7681;
   --gh-green: #238636;
   --gh-green-hover: #2ea043;
   --gh-blue: #1f6feb;
   --gh-blue-text: #58a6ff;
   --gh-red: #f85149;
   --gh-red-text: #ff7b72;
+  --gh-red-wash: rgba(248, 81, 73, 0.1);
   --gh-success-text: #3fb950;
   --gh-focus-ring: rgba(31, 111, 235, 0.55);
+
+  /* Contribution ramp (dark) */
+  --contrib-0: #161b22;
+  --contrib-1: #0e4429;
+  --contrib-2: #006d32;
+  --contrib-3: #26a641;
+  --contrib-4: #39d353;
+}
+
+/* GitHub light (Primer) theme */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --gh-canvas: #f6f8fa;
+  --gh-card: #ffffff;
+  --gh-panel: #f6f8fa;
+  --gh-surface: #f6f8fa;
+  --gh-surface-alt: #f0f3f6;
+  --gh-active: #eaeef2;
+  --gh-active-hover: #e2e7ed;
+  --gh-field: #ffffff;
+  --gh-border: #d1d9e0;
+  --gh-border-muted: #e5e9ee;
+  --gh-border-strong: #d1d9e0;
+  --gh-ink: #1f2328;
+  --gh-body: #59636e;
+  --gh-muted: #818b98;
+  --gh-faint: #6e7681;
+  --gh-green: #1f883d;
+  --gh-green-hover: #1a7f37;
+  --gh-blue: #0969da;
+  --gh-blue-text: #0969da;
+  --gh-red: #d1242f;
+  --gh-red-text: #d1242f;
+  --gh-red-wash: rgba(209, 36, 47, 0.08);
+  --gh-success-text: #1a7f37;
+  --gh-focus-ring: rgba(9, 105, 218, 0.3);
+
+  /* Contribution ramp (light) */
+  --contrib-0: #ebedf0;
+  --contrib-1: #9be9a8;
+  --contrib-2: #40c463;
+  --contrib-3: #30a14e;
+  --contrib-4: #216e39;
+}
+
+/* ---------- Theme-aware semantic utilities ---------- */
+
+.t-page { background-color: var(--gh-canvas); }
+.t-card { background-color: var(--gh-card); }
+.t-panel { background-color: var(--gh-panel); }
+.t-active { background-color: var(--gh-active); }
+.t-border { border-color: var(--gh-border); }
+.t-border-muted { border-color: var(--gh-border-muted); }
+.t-text { color: var(--gh-ink); }
+.t-text-2 { color: var(--gh-body); }
+.t-muted { color: var(--gh-muted); }
+.t-faint { color: var(--gh-faint); }
+.t-accent { color: var(--gh-blue-text); }
+.t-green { color: var(--gh-success-text); }
+.t-red { color: var(--gh-red-text); }
+
+/* ---------- Portal nav links (hover needs plain CSS, not Tailwind) ---------- */
+
+.t-navlink {
+  color: var(--gh-muted);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.t-navlink:hover {
+  background-color: var(--gh-active);
+  color: var(--gh-ink);
+}
+
+.t-navlink-active {
+  background-color: var(--gh-active);
+  color: var(--gh-ink);
+  font-weight: 600;
+}
+
+/* ---------- Theme-aware interaction states ---------- */
+
+.t-hover-bg:hover { background-color: var(--gh-active); }
+.t-hover-text:hover { color: var(--gh-ink); }
+.t-hover-border:hover { border-color: var(--gh-muted); }
+.t-hover-accent:hover { border-color: var(--gh-blue-text); }
+.group:hover .t-group-accent { color: var(--gh-blue-text); }
+.t-focus-ring:focus-visible {
+  outline: 2px solid var(--gh-blue-text);
+  outline-offset: 2px;
 }
 
 @theme inline {
@@ -91,7 +191,7 @@ body {
   height: 44px;
   width: 100%;
   border-radius: 6px;
-  border: 1px solid #3d444d;
+  border: 1px solid var(--gh-border-strong);
   background-color: var(--gh-surface-alt);
   color: var(--gh-ink);
   font-size: 14px;
@@ -103,12 +203,12 @@ body {
 }
 
 .btn-primer-secondary:hover:not(:disabled) {
-  background-color: #292e36;
-  border-color: #8b949e;
+  background-color: var(--gh-active-hover);
+  border-color: var(--gh-muted);
 }
 
 .btn-primer-secondary:active:not(:disabled) {
-  background-color: #2f353d;
+  background-color: var(--gh-active);
 }
 
 .btn-primer-secondary:disabled {
@@ -132,8 +232,8 @@ body {
   height: 30px;
   padding: 0 12px;
   border-radius: 6px;
-  border: 1px solid #3d444d;
-  background-color: var(--gh-surface-alt);
+  border: 1px solid var(--gh-border-strong);
+  background-color: var(--gh-active);
   color: var(--gh-ink);
   font-size: 12px;
   font-weight: 600;
@@ -145,8 +245,8 @@ body {
 }
 
 .btn-mini:hover:not(:disabled) {
-  background-color: #292e36;
-  border-color: #8b949e;
+  background-color: var(--gh-active-hover);
+  border-color: var(--gh-muted);
 }
 
 .btn-mini-green {
@@ -167,7 +267,7 @@ body {
 }
 
 .btn-mini-danger:hover:not(:disabled) {
-  background-color: rgba(248, 81, 73, 0.1);
+  background-color: var(--gh-red-wash);
   border-color: rgba(248, 81, 73, 0.4);
 }
 
@@ -188,7 +288,7 @@ body {
   width: 100%;
   border-radius: 6px;
   border: 1px solid var(--gh-border);
-  background-color: var(--gh-canvas);
+  background-color: var(--gh-field);
   padding: 0 12px;
   font-size: 14px;
   color: var(--gh-ink);
@@ -198,11 +298,11 @@ body {
 }
 
 .primer-input::placeholder {
-  color: #6e7681;
+  color: var(--gh-faint);
 }
 
 .primer-input:hover:not(:disabled) {
-  border-color: #8b949e;
+  border-color: var(--gh-muted);
 }
 
 .primer-input:focus {
@@ -244,6 +344,21 @@ body {
   border-color: rgba(88, 166, 255, 0.4);
   background-color: rgba(88, 166, 255, 0.1);
   color: var(--gh-blue-text);
+}
+
+[data-theme="light"] .flash-error {
+  border-color: #ffb3b1;
+  background-color: #ffebe9;
+}
+
+[data-theme="light"] .flash-success {
+  border-color: #7dd3a6;
+  background-color: #dafbe1;
+}
+
+[data-theme="light"] .flash-info {
+  border-color: #96d0ff;
+  background-color: #ddf4ff;
 }
 
 /* ---------- Primer labels (badges) ---------- */
@@ -293,7 +408,13 @@ body {
   }
 }
 
-/* ---------- CSS fallback background (no WebGL) ---------- */
+/* ---------- CSS fallback background (no WebGL, dark theme only) ---------- */
+
+[data-theme="light"] .bg3d-layer,
+[data-theme="light"] .fallback-orb,
+[data-theme="light"] .fallback-dots {
+  display: none;
+}
 
 .fallback-orb {
   position: absolute;

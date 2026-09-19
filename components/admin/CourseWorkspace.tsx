@@ -151,13 +151,13 @@ export function CourseWorkspace({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <Link href="/admin/courses" className="text-xs font-semibold text-[#58a6ff] hover:underline">
+          <Link href="/admin/courses" className="text-xs font-semibold t-accent hover:underline">
             ← All courses
           </Link>
-          <h1 className="text-3xl font-extrabold tracking-[-0.02em] text-white">
+          <h1 className="text-3xl font-extrabold tracking-[-0.02em] t-text">
             {course.title}
           </h1>
-          <p className="text-sm text-[#8b949e]">
+          <p className="text-sm t-muted">
             <span className="primer-label mr-2">{course.slug}</span>
             {course.description || "No description yet."}
           </p>
@@ -179,9 +179,9 @@ export function CourseWorkspace({
       ) : null}
 
       {initialTree.length === 0 ? (
-        <div className="rounded-xl border border-[#30363d] bg-[#161b22] p-8 text-center">
-          <p className="text-sm font-semibold text-[#f0f6fc]">No chapters yet</p>
-          <p className="mt-1 text-sm text-[#8b949e]">
+        <div className="rounded-xl border t-border t-card p-8 text-center">
+          <p className="text-sm font-semibold t-text">No chapters yet</p>
+          <p className="mt-1 text-sm t-muted">
             Add your first chapter (e.g. “Core Fundamentals”), then add topics like Functions,
             Events, Promises.
           </p>
@@ -192,11 +192,11 @@ export function CourseWorkspace({
         {initialTree.map((chapter, ci) => (
           <section
             key={chapter.id}
-            className="rounded-xl border border-[#30363d] bg-[#161b22] p-5"
+            className="rounded-xl border t-border t-card p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-[#f0f6fc]">
-                <span className="mr-2 font-mono text-sm text-[#6e7681]">
+              <h2 className="text-lg font-bold t-text">
+                <span className="mr-2 font-mono text-sm t-faint">
                   {String(ci + 1).padStart(2, "0")}
                 </span>
                 {chapter.title}
@@ -224,57 +224,49 @@ export function CourseWorkspace({
             </div>
 
             {chapter.topics.length === 0 ? (
-              <p className="mt-3 text-sm text-[#6e7681]">No topics in this chapter yet.</p>
+              <p className="mt-3 text-sm t-faint">No topics in this chapter yet.</p>
             ) : (
               <div className="mt-4 flex flex-col gap-3">
                 {chapter.topics.map((topic, ti) => (
                   <article
                     key={topic.id}
-                    className="rounded-lg border border-[#21262d] bg-[#0d1117] p-4"
+                    className="t-panel overflow-hidden rounded-lg border t-border-muted"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-[#f0f6fc]">
-                        <span className="mr-2 font-mono text-sm text-[#6e7681]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b t-border-muted px-4 py-3">
+                      <h3 className="t-text text-sm font-bold">
+                        <span className="t-faint mr-2 font-mono text-sm">
                           {ti + 1}
                         </span>
                         {topic.title}
                       </h3>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingTopicId(topic.id);
-                            setEditingContent(topic.content ?? "");
-                          }}
-                          className="btn-mini"
-                        >
-                          Edit notes
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDialog({ name: "quiz", courseId: course.id, topicId: topic.id })}
-                          className="btn-mini btn-mini-green"
-                        >
-                          + Quiz
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDialog({ name: "assignment", courseId: course.id, topicId: topic.id })
-                          }
-                          className="btn-mini btn-mini-green"
-                        >
-                          + Assignment
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void run(() => deleteTopic(course.id, topic.id))}
-                          className="btn-mini btn-mini-danger"
-                        >
-                          Delete
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void run(() => deleteTopic(course.id, topic.id))}
+                        className="btn-mini btn-mini-danger"
+                      >
+                        Delete topic
+                      </button>
                     </div>
+                    <div className="flex flex-col gap-4 p-4">
+                    {/* ── Theory notes panel ── */}
+                    <section className="t-card rounded-lg border t-border-muted p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="t-faint text-xs font-semibold tracking-wider uppercase">
+                          Theory notes
+                        </p>
+                        {editingTopicId !== topic.id ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTopicId(topic.id);
+                              setEditingContent(topic.content ?? "");
+                            }}
+                            className="btn-mini"
+                          >
+                            Edit notes
+                          </button>
+                        ) : null}
+                      </div>
 
                     {editingTopicId === topic.id ? (
                       <div className="mt-3 flex flex-col gap-2">
@@ -308,30 +300,41 @@ export function CourseWorkspace({
                         </div>
                       </div>
                     ) : (
-                      <p className="mt-2 line-clamp-3 font-mono text-[13px] leading-6 text-[#8b949e]">
+                      <p className="t-muted mt-3 line-clamp-3 font-mono text-[13px] leading-6">
                         {topic.content || "No theory notes yet — click Edit notes."}
                       </p>
                     )}
+                    </section>
 
-                    {/* Quizzes */}
-                    <div className="mt-3 flex flex-col gap-2">
-                      <p className="text-xs font-semibold tracking-wider text-[#6e7681] uppercase">
-                        Quiz tasks ({topic.quizzes.length})
-                      </p>
+                    {/* ── Quiz tasks panel ── */}
+                    <section className="t-card rounded-lg border t-border-muted p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="t-faint text-xs font-semibold tracking-wider uppercase">
+                          Quiz tasks ({topic.quizzes.length})
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setDialog({ name: "quiz", courseId: course.id, topicId: topic.id })}
+                          className="btn-mini btn-mini-green"
+                        >
+                          + Quiz
+                        </button>
+                      </div>
+                      <div className="mt-3 flex flex-col gap-2">
                       {topic.quizzes.map((quiz, qi) => (
                         <div
                           key={quiz.id}
-                          className="rounded-md border border-[#21262d] bg-[#161b22] p-3"
+                          className="t-panel rounded-md border t-border-muted p-3"
                         >
-                          <p className="text-sm text-[#f0f6fc]">
-                            <span className="mr-2 font-mono text-sm text-[#6e7681]">Q{qi + 1}</span>
+                          <p className="t-text text-sm">
+                            <span className="t-faint mr-2 font-mono text-sm">Q{qi + 1}</span>
                             {quiz.question}
                           </p>
                           <ul className="mt-2 flex flex-col gap-1">
                             {quiz.options.map((opt) => (
                               <li
                                 key={opt.id}
-                                className={`font-mono text-xs ${opt.id === quiz.correct_option ? "text-[#3fb950]" : "text-[#8b949e]"}`}
+                                className={`font-mono text-xs ${opt.id === quiz.correct_option ? "t-green" : "t-muted"}`}
                               >
                                 {opt.id === quiz.correct_option ? "● " : "○ "}
                                 {opt.text}
@@ -339,7 +342,7 @@ export function CourseWorkspace({
                             ))}
                           </ul>
                           {quiz.explanation ? (
-                            <p className="mt-1 text-xs text-[#6e7681]">{quiz.explanation}</p>
+                            <p className="t-faint mt-1 text-xs">{quiz.explanation}</p>
                           ) : null}
                           <div className="mt-3 flex flex-wrap gap-2">
                             <button
@@ -359,27 +362,40 @@ export function CourseWorkspace({
                           </div>
                         </div>
                       ))}
-                    </div>
+                      </div>
+                    </section>
 
-                    {/* Assignments */}
-                    <div className="mt-3 flex flex-col gap-2">
-                      <p className="text-xs font-semibold tracking-wider text-[#6e7681] uppercase">
-                        Code assignments ({topic.assignments.length})
-                      </p>
+                    {/* ── Code assignments panel ── */}
+                    <section className="t-card rounded-lg border t-border-muted p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="t-faint text-xs font-semibold tracking-wider uppercase">
+                          Code assignments ({topic.assignments.length})
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDialog({ name: "assignment", courseId: course.id, topicId: topic.id })
+                          }
+                          className="btn-mini btn-mini-green"
+                        >
+                          + Assignment
+                        </button>
+                      </div>
+                      <div className="mt-3 flex flex-col gap-2">
                       {topic.assignments.map((a) => (
                         <div
                           key={a.id}
-                          className="rounded-md border border-[#21262d] bg-[#161b22] p-3"
+                          className="t-panel rounded-md border t-border-muted p-3"
                         >
-                          <p className="text-sm font-semibold text-[#f0f6fc]">{a.title}</p>
-                          <p className="mt-1 text-xs leading-5 text-[#8b949e]">{a.description}</p>
+                          <p className="t-text text-sm font-semibold">{a.title}</p>
+                          <p className="t-muted mt-1 text-xs leading-5">{a.description}</p>
                           {a.starter_code ? (
                             <pre className="mt-2 overflow-x-auto rounded-md bg-[#0d1117] p-3 font-mono text-xs leading-5 text-[#c9d1d9]">
                               {a.starter_code}
                             </pre>
                           ) : null}
                           {a.reference_links ? (
-                            <p className="mt-1 font-mono text-xs text-[#58a6ff]">{a.reference_links}</p>
+                            <p className="t-accent mt-1 font-mono text-xs">{a.reference_links}</p>
                           ) : null}
                           <div className="mt-3 flex flex-wrap gap-2">
                             <button
@@ -399,6 +415,8 @@ export function CourseWorkspace({
                           </div>
                         </div>
                       ))}
+                      </div>
+                    </section>
                     </div>
                   </article>
                 ))}
@@ -416,19 +434,19 @@ export function CourseWorkspace({
           onClick={() => !busy && resetDialog()}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#30363d] bg-[#161b22] p-6"
+            className="w-full max-w-md rounded-xl border t-border t-card p-6"
             onClick={(e) => e.stopPropagation()}
           >
             {dialog.name === "chapter" ? (
               <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-bold text-[#f0f6fc]">Add Chapter</h2>
+                <h2 className="text-lg font-bold t-text">Add Chapter</h2>
                 <input
                   value={chapterTitle}
                   onChange={(e) => setChapterTitle(e.target.value)}
                   placeholder="e.g. Asynchronous JS"
                   className="primer-input"
                 />
-                {error ? <p role="alert" className="text-sm text-[#ff7b72]">{error}</p> : null}
+                {error ? <p role="alert" className="text-sm t-red">{error}</p> : null}
                 <div className="flex gap-2">
                   <button type="button" onClick={resetDialog} className="btn-primer-secondary flex-1">
                     Cancel
@@ -447,7 +465,7 @@ export function CourseWorkspace({
 
             {dialog.name === "topic" ? (
               <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-bold text-[#f0f6fc]">Add Topic</h2>
+                <h2 className="text-lg font-bold t-text">Add Topic</h2>
                 <input
                   value={topicTitle}
                   onChange={(e) => setTopicTitle(e.target.value)}
@@ -461,7 +479,7 @@ export function CourseWorkspace({
                   rows={4}
                   className="primer-input h-auto py-2 font-mono font-normal"
                 />
-                {error ? <p role="alert" className="text-sm text-[#ff7b72]">{error}</p> : null}
+                {error ? <p role="alert" className="text-sm t-red">{error}</p> : null}
                 <div className="flex gap-2">
                   <button type="button" onClick={resetDialog} className="btn-primer-secondary flex-1">
                     Cancel
@@ -487,7 +505,7 @@ export function CourseWorkspace({
 
             {dialog.name === "quiz" ? (
               <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto">
-                <h2 className="text-lg font-bold text-[#f0f6fc]">
+                <h2 className="text-lg font-bold t-text">
                   {dialog.quiz ? "Edit Quiz Task" : "Add Quiz Task"}
                 </h2>
                 <input
@@ -522,7 +540,7 @@ export function CourseWorkspace({
                   rows={2}
                   className="primer-input h-auto py-2 font-normal"
                 />
-                {error ? <p role="alert" className="text-sm text-[#ff7b72]">{error}</p> : null}
+                {error ? <p role="alert" className="text-sm t-red">{error}</p> : null}
                 <div className="flex gap-2">
                   <button type="button" onClick={resetDialog} className="btn-primer-secondary flex-1">
                     Cancel
@@ -541,7 +559,7 @@ export function CourseWorkspace({
 
             {dialog.name === "assignment" ? (
               <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto">
-                <h2 className="text-lg font-bold text-[#f0f6fc]">
+                <h2 className="text-lg font-bold t-text">
                   {dialog.assignment ? "Edit Code Assignment" : "Add Code Assignment"}
                 </h2>
                 <input
@@ -570,7 +588,7 @@ export function CourseWorkspace({
                   placeholder="Reference links (optional)"
                   className="primer-input font-mono font-normal"
                 />
-                {error ? <p role="alert" className="text-sm text-[#ff7b72]">{error}</p> : null}
+                {error ? <p role="alert" className="text-sm t-red">{error}</p> : null}
                 <div className="flex gap-2">
                   <button type="button" onClick={resetDialog} className="btn-primer-secondary flex-1">
                     Cancel
