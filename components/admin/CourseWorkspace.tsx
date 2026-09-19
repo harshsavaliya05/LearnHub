@@ -179,14 +179,43 @@ export function CourseWorkspace({
       ) : null}
 
       {initialTree.length === 0 ? (
-        <div className="rounded-xl border t-border t-card p-8 text-center">
-          <p className="text-sm font-semibold t-text">No chapters yet</p>
-          <p className="mt-1 text-sm t-muted">
+        <div className="t-card rounded-xl border t-border p-8 text-center">
+          <p className="t-text text-sm font-semibold">No chapters yet</p>
+          <p className="t-muted mt-1 text-sm">
             Add your first chapter (e.g. “Core Fundamentals”), then add topics like Functions,
             Events, Promises.
           </p>
         </div>
-      ) : null}
+      ) : (
+        <nav
+          aria-label="Jump to topic"
+          className="t-card sticky top-4 z-10 rounded-xl border t-border p-3"
+        >
+          <div className="flex flex-col gap-2">
+            {initialTree.map((chapter, ci) => (
+              <div key={chapter.id} className="flex flex-wrap items-center gap-1.5">
+                <span className="t-faint mr-1 font-mono text-xs">
+                  {String(ci + 1).padStart(2, "0")}
+                </span>
+                {chapter.topics.length === 0 ? (
+                  <span className="t-faint text-xs">No topics</span>
+                ) : (
+                  chapter.topics.map((topic, ti) => (
+                    <a
+                      key={topic.id}
+                      href={`#topic-${topic.id}`}
+                      title={topic.title}
+                      className="btn-mini"
+                    >
+                      {ti + 1} · <span className="max-w-28 truncate">{topic.title}</span>
+                    </a>
+                  ))
+                )}
+              </div>
+            ))}
+          </div>
+        </nav>
+      )}
 
       <div className="flex flex-col gap-4">
         {initialTree.map((chapter, ci) => (
@@ -230,7 +259,8 @@ export function CourseWorkspace({
                 {chapter.topics.map((topic, ti) => (
                   <article
                     key={topic.id}
-                    className="t-panel overflow-hidden rounded-lg border t-border-muted"
+                    id={`topic-${topic.id}`}
+                    className="t-panel scroll-mt-24 overflow-hidden rounded-lg border t-border-muted"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b t-border-muted px-4 py-3">
                       <h3 className="t-text text-sm font-bold">
@@ -390,7 +420,7 @@ export function CourseWorkspace({
                           <p className="t-text text-sm font-semibold">{a.title}</p>
                           <p className="t-muted mt-1 text-xs leading-5">{a.description}</p>
                           {a.starter_code ? (
-                            <pre className="mt-2 overflow-x-auto rounded-md bg-[#0d1117] p-3 font-mono text-xs leading-5 text-[#c9d1d9]">
+                            <pre className="code-block mt-2 overflow-x-auto rounded-md p-3 font-mono text-xs leading-5">
                               {a.starter_code}
                             </pre>
                           ) : null}

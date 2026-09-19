@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type Theme = "dark" | "light";
 
+/** Reads the live theme (set pre-paint by the layout init script). */
+function currentTheme(): Theme {
+  if (typeof document === "undefined") return "dark";
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
 /** Sun/moon toggle: persists to localStorage, flips `data-theme` on <html>. */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("dark");
-
-  useEffect(() => {
-    const current = document.documentElement.dataset.theme;
-    if (current === "light" || current === "dark") setTheme(current);
-  }, []);
+  const [theme, setTheme] = useState<Theme>(currentTheme);
 
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";

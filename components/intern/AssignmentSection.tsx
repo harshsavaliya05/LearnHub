@@ -15,7 +15,7 @@ export function AssignmentSection({ assignments }: { assignments: Assignment[] }
             {a.description}
           </p>
           {a.starter_code ? (
-            <pre className="mt-3 overflow-x-auto rounded-lg bg-[#0d1117] p-4 font-mono text-[13px] leading-6 text-[#c9d1d9]">
+            <pre className="code-block mt-3 overflow-x-auto rounded-lg p-4 font-mono text-[13px] leading-6">
               {a.starter_code}
             </pre>
           ) : null}

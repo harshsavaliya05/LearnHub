@@ -74,6 +74,28 @@
   --contrib-4: #216e39;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------- Code blocks: dark console in dark theme, Primer gray in light ---------- */
+
+.code-block {
+  background-color: #0d1117;
+  color: #c9d1d9;
+}
+
+[data-theme="light"] .code-block {
+  background-color: #f6f8fa;
+  color: #1f2328;
+}
+
 /* ---------- Theme-aware semantic utilities ---------- */
 
 .t-page { background-color: var(--gh-canvas); }
