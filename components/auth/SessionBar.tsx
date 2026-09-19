@@ -62,7 +62,7 @@ export function SessionBar({ user, role, signingOut, signOutError, onSignOut }: 
         </div>
         <div className="flex gap-2">
           {role === "hr" ? (
-            <Link href="/admin/courses" className="btn-primer-primary flex-1 !h-9 text-[13px]">
+            <Link href="/admin" className="btn-primer-primary flex-1 !h-9 text-[13px]">
               Open HR admin →
             </Link>
           ) : role === "intern" ? (

@@ -1,8 +1,11 @@
+import { redirect } from "next/navigation";
+
 import { AuthClient, type LoginStatus } from "@/components/auth/AuthClient";
 import { ContributionGrid } from "@/components/login/ContributionGrid";
 import { SiteHeader } from "@/components/login/SiteHeader";
 import { TerminalCard } from "@/components/login/TerminalCard";
 import { Background3D } from "@/components/three/Background3D";
+import { getUserRole } from "@/lib/supabase/roles";
 import { getServerUser } from "@/lib/supabase/server";
 
 type HomeProps = {
@@ -23,6 +26,13 @@ export default async function Home({ searchParams }: HomeProps) {
   const errorCode = typeof params.error === "string" ? params.error : null;
 
   const initialUser = await getServerUser();
+
+  // Signed-in visitors never stay on the login page: deterministic
+  // server-side routing (no client fetch race). HR → admin, rest → courses.
+  if (initialUser) {
+    const role = await getUserRole();
+    redirect(role === "hr" ? "/admin" : "/courses");
+  }
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-[#0d1117]">

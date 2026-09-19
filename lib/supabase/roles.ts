@@ -8,7 +8,8 @@ export type UserRole = "hr" | "intern";
  * to the project owner so the portal works with zero manual SQL.
  */
 function getHrEmails(): string[] {
-  const raw = process.env.HR_ADMIN_EMAILS ?? "harshsavaliya@gmail.com";
+  const raw =
+    process.env.HR_ADMIN_EMAILS ?? "harshsavaliya@gmail.com,uttamlikhiya@gmail.com";
   return raw
     .split(",")
     .map((e) => e.trim().toLowerCase())

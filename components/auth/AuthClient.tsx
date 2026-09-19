@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   getCurrentUser,
@@ -61,25 +61,41 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
 
   // Signed-in visitors don't stay on the login page: bounce to the role
   // portal (intern → /courses, HR → /admin/courses). Covers fresh OAuth
-  // landings (?status=signed_in) and already-signed-in visits.
+  // landings (?status=signed_in) and already-signed-in visits. Redirects
+  // only on an explicit role — never on a failed fetch (one retry first).
+  const fetchRole = useCallback(async (retry: boolean): Promise<"hr" | "intern" | null> => {
+    const attempt = async (): Promise<"hr" | "intern" | null> => {
+      try {
+        const res = await fetch("/api/role");
+        const data: { role?: string } | null = res.ok ? await res.json() : null;
+        if (data?.role === "hr" || data?.role === "intern") return data.role;
+      } catch {
+        // fall through to retry below
+      }
+      return null;
+    };
+    const first = await attempt();
+    if (first) return first;
+    if (retry) {
+      await new Promise((r) => setTimeout(r, 1500));
+      return attempt();
+    }
+    return null;
+  }, []);
+
   useEffect(() => {
     const signedIn = initialUser ?? user;
     if (!signedIn || signedOutRef.current) return;
     let cancelled = false;
-    void fetch("/api/role")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { role?: string } | null) => {
-        if (cancelled || signedOutRef.current) return;
-        const next = data?.role === "hr" ? "hr" : "intern";
-        setRole((prev) => (prev === next ? prev : next));
-        router.push(next === "hr" ? "/admin/courses" : "/courses");
-      })
-      .catch(() => undefined);
+    void fetchRole(true).then((next) => {
+      if (cancelled || signedOutRef.current || !next) return;
+      setRole((prev) => (prev === next ? prev : next));
+        router.push(next === "hr" ? "/admin" : "/courses");
+      });
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, initialUser]);
+  }, [user, initialUser, router, fetchRole]);
 
   // Keep the client in sync with the live session (covers client-side
   // sign-ins/outs that the server snapshot can't see yet).
@@ -103,13 +119,12 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
         setError(null);
         setNotice("Signed in successfully. Welcome to LearnHub.");
         router.refresh();
-        // Role-based landing: HR → admin portal, everyone else → courses.
-        void fetch("/api/role")
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data: { role?: string } | null) => {
-            router.push(data?.role === "hr" ? "/admin/courses" : "/courses");
-          })
-          .catch(() => undefined);
+        // Role-based landing (explicit roles only — never default to intern).
+        void fetchRole(true).then((next) => {
+          if (!next || signedOutRef.current) return;
+          setRole((prev) => (prev === next ? prev : next));
+          router.push(next === "hr" ? "/admin" : "/courses");
+        });
       } else if (event === "SIGNED_OUT") {
         signedOutRef.current = true;
         setUser(null);
@@ -121,7 +136,7 @@ export function AuthClient({ initialUser, status, errorCode }: AuthClientProps) 
     return () => {
       subscription.unsubscribe();
     };
-  }, [router]);
+  }, [router, fetchRole]);
 
   const handleAuthState = (action: Exclude<PendingAction, null>) => (state: {
     loading: boolean;

@@ -400,6 +400,27 @@ export async function getCourseTreeBySlug(
   return { course, tree };
 }
 
+/** CRM overview counts for the HR dashboard (single round of count queries). */
+export async function getAdminStats(): Promise<{
+  courses: number;
+  chapters: number;
+  topics: number;
+  quizzes: number;
+  assignments: number;
+}> {
+  const supabase = await createClient();
+  const tables = ["courses", "chapters", "topics", "quizzes", "assignments"] as const;
+  const results = await Promise.all(
+    tables.map((table) =>
+      supabase.from(table).select("id", { count: "exact", head: true }),
+    ),
+  );
+  const [courses, chapters, topics, quizzes, assignments] = results.map(
+    (r) => r.count ?? 0,
+  );
+  return { courses, chapters, topics, quizzes, assignments };
+}
+
 function friendlyError(message: string): string {
   if (/duplicate key|unique/i.test(message)) return "This slug already exists. Use a different title or slug.";
   if (/row-level security|policy/i.test(message)) {

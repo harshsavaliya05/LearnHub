@@ -193,5 +193,6 @@ INSERT INTO public.courses (title, slug, description, icon) VALUES
   ('Python', 'python', 'Scripting, data handling and backend basics.', 'python')
 ON CONFLICT (slug) DO NOTHING;
 
--- Promote the HR admin (run after the HR user signs up once)
-UPDATE public.profiles SET role = 'hr' WHERE email = 'harshsavaliya@gmail.com';
+-- Promote the HR admins (run after each HR user signs in once)
+UPDATE public.profiles SET role = 'hr'
+WHERE email IN ('harshsavaliya@gmail.com', 'uttamlikhiya@gmail.com');
