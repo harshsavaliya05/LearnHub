@@ -46,8 +46,10 @@ export function MaterialManager({
   initialMaterials: Material[];
 }) {
   const router = useRouter();
-  const [file, setFile] = useState<File | null>(null);
-  const [fileTitle, setFileTitle] = useState("");
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfTitle, setPdfTitle] = useState("");
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoTitle, setVideoTitle] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [linkTitle, setLinkTitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,14 +58,10 @@ export function MaterialManager({
 
   const refresh = () => router.refresh();
 
-  const handleUpload = async () => {
+  const handleUpload = async (kind: "pdf" | "video") => {
+    const file = kind === "pdf" ? pdfFile : videoFile;
+    const title = kind === "pdf" ? pdfTitle : videoTitle;
     if (!file || busy) return;
-    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-    const isVideo = file.type.startsWith("video/");
-    if (!isPdf && !isVideo) {
-      setError("Only PDF or video files can be uploaded. Use the link form for anything else.");
-      return;
-    }
     if (file.size > MAX_BYTES) {
       setError("File must be under 100 MB.");
       return;
@@ -92,8 +90,8 @@ export function MaterialManager({
 
     const { data } = supabase.storage.from("course-materials").getPublicUrl(path);
     const result = await createMaterial(courseId, topicId, {
-      kind: isPdf ? "pdf" : "video",
-      title: fileTitle.trim() || file.name,
+      kind,
+      title: title.trim() || file.name,
       url: data.publicUrl,
       file_path: path,
       mime: file.type || undefined,
@@ -105,8 +103,13 @@ export function MaterialManager({
       setError(result.message);
       return;
     }
-    setFile(null);
-    setFileTitle("");
+    if (kind === "pdf") {
+      setPdfFile(null);
+      setPdfTitle("");
+    } else {
+      setVideoFile(null);
+      setVideoTitle("");
+    }
     refresh();
   };
 
@@ -149,27 +152,50 @@ export function MaterialManager({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-3">
         <div className="t-panel flex flex-col gap-2 rounded-md border t-border-muted p-3">
-          <p className="t-text text-xs font-bold">Upload PDF / video</p>
+          <p className="t-text text-xs font-bold">Upload PDF</p>
           <input
             type="file"
-            accept="application/pdf,video/*,.pdf"
+            accept="application/pdf,.pdf"
             disabled={busy}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            aria-label="Choose a PDF or video file"
+            onChange={(e) => setPdfFile(e.target.files?.[0] ?? null)}
+            aria-label="Choose a PDF file"
             className="t-muted text-xs file:mr-2 file:rounded-md file:border file:border-[var(--gh-border-strong)] file:bg-[var(--gh-active)] file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--gh-ink)] disabled:opacity-60"
           />
           <input
-            value={fileTitle}
-            onChange={(e) => setFileTitle(e.target.value)}
+            value={pdfTitle}
+            onChange={(e) => setPdfTitle(e.target.value)}
             disabled={busy}
             placeholder="Title (optional, defaults to file name)"
-            aria-label="File title"
+            aria-label="PDF title"
             className="primer-input !h-9 text-[13px]"
           />
-          <button type="button" disabled={busy || !file} onClick={handleUpload} className="btn-mini w-auto self-start">
-            {busy ? "Working…" : "Upload"}
+          <button type="button" disabled={busy || !pdfFile} onClick={() => handleUpload("pdf")} className="btn-mini w-auto self-start">
+            {busy ? "Working…" : "Upload PDF"}
+          </button>
+        </div>
+
+        <div className="t-panel flex flex-col gap-2 rounded-md border t-border-muted p-3">
+          <p className="t-text text-xs font-bold">Upload video</p>
+          <input
+            type="file"
+            accept="video/*"
+            disabled={busy}
+            onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
+            aria-label="Choose a video file"
+            className="t-muted text-xs file:mr-2 file:rounded-md file:border file:border-[var(--gh-border-strong)] file:bg-[var(--gh-active)] file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--gh-ink)] disabled:opacity-60"
+          />
+          <input
+            value={videoTitle}
+            onChange={(e) => setVideoTitle(e.target.value)}
+            disabled={busy}
+            placeholder="Title (optional, defaults to file name)"
+            aria-label="Video title"
+            className="primer-input !h-9 text-[13px]"
+          />
+          <button type="button" disabled={busy || !videoFile} onClick={() => handleUpload("video")} className="btn-mini w-auto self-start">
+            {busy ? "Working…" : "Upload video"}
           </button>
         </div>
 
