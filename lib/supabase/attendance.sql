@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS public.attendance_logs (
   rating TEXT CHECK (rating IN ('productive', 'normal', 'blocked')),
   is_regularized BOOLEAN NOT NULL DEFAULT FALSE,
   regularize_reason TEXT,
+  is_auto_checkout BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (user_id, date)
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS public.attendance_settings (
   late_grace_minutes INT NOT NULL DEFAULT 15,
   min_half_day_hours NUMERIC(3,1) NOT NULL DEFAULT 4.5,
   min_full_day_hours NUMERIC(3,1) NOT NULL DEFAULT 8.0,
+  auto_checkout_time TIME NOT NULL DEFAULT '18:30:00',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -118,3 +120,7 @@ CREATE POLICY "Authenticated users can read settings" ON public.attendance_setti
 DROP POLICY IF EXISTS "HR can update settings" ON public.attendance_settings;
 CREATE POLICY "HR can update settings" ON public.attendance_settings
   FOR UPDATE TO authenticated USING (public.is_hr()) WITH CHECK (public.is_hr());
+
+-- Migrations for existing databases (safe to re-run)
+ALTER TABLE public.attendance_settings ADD COLUMN IF NOT EXISTS auto_checkout_time TIME NOT NULL DEFAULT '18:30:00';
+ALTER TABLE public.attendance_logs ADD COLUMN IF NOT EXISTS is_auto_checkout BOOLEAN NOT NULL DEFAULT FALSE;

@@ -15,7 +15,7 @@ export default async function CoursesLayout({ children }: { children: ReactNode 
   if (!user) redirect("/");
 
   return (
-    <PortalShell badge="LEARN" badgeClassName="primer-label" nav={internNav} email={user.email}>
+    <PortalShell badge="LEARN" badgeClassName="primer-label" nav={internNav} email={user.email} displayName={user.name} avatarUrl={user.avatarUrl} profileHref="/profile">
       {children}
     </PortalShell>
   );

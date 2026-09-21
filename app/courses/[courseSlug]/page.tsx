@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { CourseMap } from "@/components/intern/CourseMap";
-import { getCourseOutlineBySlug } from "@/lib/supabase/courses";
+import { getCourseOutlineBySlug, getTopicProgress } from "@/lib/supabase/courses";
 
 type PageProps = {
   params: Promise<{ courseSlug: string }>;
@@ -14,5 +14,9 @@ export default async function CourseRoomPage({ params }: PageProps) {
   const result = await getCourseOutlineBySlug(courseSlug);
   if (!result) notFound();
 
-  return <CourseMap course={result.course} outline={result.outline} />;
+  const progress = await getTopicProgress(result.course.id);
+
+  return (
+    <CourseMap course={result.course} outline={result.outline} progress={progress} />
+  );
 }

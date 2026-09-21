@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import { dateKey, formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import { DialogPortal } from "@/components/portal";
 import { submitRegularization, type AttendanceLog } from "@/lib/supabase/attendance";
 
 export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
@@ -43,7 +44,10 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-end">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="t-text text-base font-extrabold tracking-tight">
+          My requests <span className="t-faint font-semibold">· {requests.length}</span>
+        </h2>
         <button type="button" onClick={() => setOpen(true)} className="btn-primer-primary w-auto px-4">
           + Request
         </button>
@@ -61,29 +65,37 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
           </div>
         </div>
       ) : (
-        <section className="att-glass">
-          <div className="relative flex flex-col">
+        <section className="att-glass overflow-hidden">
+          <div className="relative">
+            <div className="t-muted flex border-b border-[rgba(255,255,255,0.10)] bg-[rgba(0,0,0,0.22)] px-4 py-2.5 text-[11px] font-bold tracking-wider uppercase sm:px-5">
+              <div className="w-52 shrink-0">Requested</div>
+              <div className="min-w-0 flex-1">Remark</div>
+              <div className="w-36 shrink-0 text-right">Status</div>
+            </div>
             {requests.map((r, i) => (
               <div
                 key={r.id}
-                className={`flex flex-wrap items-center justify-between gap-3 px-6 py-4 ${
-                  i > 0 ? "border-t border-[rgba(255,255,255,0.10)]" : ""
-                }`}
+                className={`flex items-center px-4 py-3.5 sm:px-5 ${
+                  i > 0 ? "border-t border-[rgba(255,255,255,0.07)]" : ""
+                } hover:bg-[rgba(255,255,255,0.03)]`}
               >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="t-text text-sm font-bold">
-                      {r.is_regularized ? "✅ Regularized" : "🕓 Pending"}
-                    </p>
-                    <span className="primer-label">{r.date}</span>
-                  </div>
-                  <p className="t-faint mt-1 text-xs">
+                <div className="w-52 shrink-0 pr-3">
+                  <p className="t-text text-[13px] font-bold">{r.date}</p>
+                  <p className="att-monitor t-faint mt-0.5 text-[11px]">
                     {formatTime(r.check_in_time)} → {formatTime(r.check_out_time)} ·{" "}
                     {formatMinutes(r.total_minutes)}
                   </p>
-                  {r.regularize_reason ? (
-                    <p className="t-muted mt-0.5 line-clamp-1 text-sm">{r.regularize_reason}</p>
-                  ) : null}
+                </div>
+                <div className="min-w-0 flex-1 pr-3">
+                  <p className="t-muted line-clamp-2 text-[13px] leading-5">
+                    {r.regularize_reason || "—"}
+                  </p>
+                </div>
+                <div className="flex w-36 shrink-0 justify-end">
+                  <span className={`att-pill ${r.is_regularized ? "att-pill-green" : "att-pill-amber"}`}>
+                    <span className="dot" />
+                    {r.is_regularized ? "Regularized" : "Pending"}
+                  </span>
                 </div>
               </div>
             ))}
@@ -92,6 +104,7 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
       )}
 
       {open ? (
+        <DialogPortal>
         <form
           className="admin-dialog admin-dialog-backdrop"
           onClick={(e) => e.target === e.currentTarget && !busy && setOpen(false)}
@@ -121,7 +134,7 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
                 Missed date
                 <input
                   type="date"
-                  max={maxDate.toISOString().slice(0, 10)}
+                  max={dateKey(maxDate)}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   className="primer-input"
@@ -185,6 +198,7 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
             </div>
           </div>
         </form>
+        </DialogPortal>
       ) : null}
     </div>
   );

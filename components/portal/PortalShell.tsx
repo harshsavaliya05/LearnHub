@@ -4,9 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { SignOutButton } from "@/components/auth/SignOutButton";
-
 import type { NavItem } from "./nav";
+import { ProfileMenu } from "./ProfileMenu";
 import { ThemeToggle } from "./ThemeToggle";
 
 type PortalShellProps = {
@@ -16,6 +15,12 @@ type PortalShellProps = {
   nav: NavItem[];
   /** Signed-in user's email for the sidebar footer. */
   email: string | null | undefined;
+  /** Display name for the profile chip (falls back to email prefix). */
+  displayName?: string | null | undefined;
+  /** Round avatar image URL (GitHub photo). Initial fallback when empty. */
+  avatarUrl?: string | null | undefined;
+  /** Where "View profile" in the account menu points. */
+  profileHref?: string;
   children: ReactNode;
 };
 
@@ -33,6 +38,9 @@ export function PortalShell({
   badgeClassName = "primer-label primer-label-green",
   nav,
   email,
+  displayName,
+  avatarUrl,
+  profileHref = "/profile",
   children,
 }: PortalShellProps) {
   const pathname = usePathname();
@@ -56,6 +64,7 @@ export function PortalShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors ${
                   active ? "t-navlink-active" : "t-navlink"
@@ -71,18 +80,16 @@ export function PortalShell({
           })}
         </nav>
 
-        <div className="flex flex-col gap-2 border-t t-border-muted p-4">
-          {email ? (
-            <p className="t-faint truncate text-xs" title={email}>
-              {email}
-            </p>
-          ) : null}
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <SignOutButton />
-            </div>
-            <ThemeToggle />
+        <div className="flex items-center gap-2 border-t t-border-muted p-3">
+          <div className="min-w-0 flex-1">
+            <ProfileMenu
+              email={email}
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              profileHref={profileHref}
+            />
           </div>
+          <ThemeToggle />
         </div>
       </aside>
 
@@ -102,7 +109,13 @@ export function PortalShell({
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <ThemeToggle />
-              <SignOutButton />
+              <ProfileMenu
+                email={email}
+                displayName={displayName}
+                avatarUrl={avatarUrl}
+                profileHref={profileHref}
+                compact
+              />
             </div>
           </div>
           <nav
@@ -115,6 +128,7 @@ export function PortalShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch
                   aria-current={active ? "page" : undefined}
                   className={`shrink-0 rounded-md px-3 py-2 text-sm whitespace-nowrap ${
                     active ? "t-navlink-active" : "t-navlink"

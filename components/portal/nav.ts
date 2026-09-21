@@ -10,8 +10,10 @@ export type NavItem = {
  */
 export const adminNav: NavItem[] = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/interns", label: "Interns" },
   { href: "/admin/courses", label: "Courses" },
   { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/submissions", label: "Submissions" },
 ];
 
 export const internNav: NavItem[] = [

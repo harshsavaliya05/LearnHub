@@ -42,6 +42,8 @@ export type ServerUser = {
   email: string | undefined;
   name: string | undefined;
   avatarUrl: string | undefined;
+  githubUsername: string | undefined;
+  githubId: string | undefined;
 };
 
 /**
@@ -82,10 +84,25 @@ export const getServerUser = cache(async (): Promise<ServerUser | null> => {
 
   if (!user) return null;
 
-  return {
+  const result: ServerUser = {
     id: user.id,
     email: user.email,
     name: user.user_metadata?.name ?? user.user_metadata?.full_name ?? undefined,
     avatarUrl: user.user_metadata?.avatar_url ?? undefined,
+    githubUsername:
+      user.user_metadata?.user_name ?? user.user_metadata?.preferred_username ?? undefined,
+    githubId:
+      user.user_metadata?.provider_id != null
+        ? String(user.user_metadata.provider_id)
+        : undefined,
   };
+
+  // Permanent self-healing (50-intern safe): every authenticated page load
+  // ensures the profiles row exists, so a login always shows up in the
+  // database — even if the signup trigger never ran. Lazy import avoids a
+  // roles<->server module cycle. Never throws (see ensureProfileRow).
+  const { ensureProfileRow } = await import("./roles");
+  await ensureProfileRow(result);
+
+  return result;
 });

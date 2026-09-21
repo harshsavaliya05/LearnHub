@@ -10,7 +10,7 @@ export default async function AttendanceLayout({ children }: { children: ReactNo
   if (!user) redirect("/");
 
   return (
-    <PortalShell badge="LEARN" badgeClassName="primer-label" nav={internNav} email={user.email}>
+    <PortalShell badge="LEARN" badgeClassName="primer-label" nav={internNav} email={user.email} displayName={user.name} avatarUrl={user.avatarUrl} profileHref="/profile">
       <div className="flex flex-col gap-6">
         <AttendanceTabs />
         {children}

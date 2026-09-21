@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { lockBodyScroll } from "./lockBodyScroll";
+
 /**
  * Shared "Are you sure?" confirmation popup (liquid-glass admin style).
  * Used before every destructive action site-wide: course / chapter / topic /
@@ -43,11 +45,7 @@ export function ConfirmDialog({
 
   useEffect(() => {
     if (!mounted) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    return lockBodyScroll();
   }, [mounted]);
 
   if (!mounted) return null;

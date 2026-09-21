@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { dateKey } from "./attendance-utils";
 import { isHr } from "./roles";
 import { createClient } from "./server";
 import { getServerUser } from "./server";
@@ -20,6 +21,7 @@ export type AttendanceLog = {
   rating: "productive" | "normal" | "blocked" | null;
   is_regularized: boolean;
   regularize_reason: string | null;
+  is_auto_checkout: boolean;
 };
 
 export type LeaveRequest = {
@@ -41,6 +43,7 @@ export type AttendanceSettings = {
   late_grace_minutes: number;
   min_half_day_hours: number;
   min_full_day_hours: number;
+  auto_checkout_time: string;
 };
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
@@ -60,6 +63,103 @@ function todayKey(): string {
   return `${y}-${m}-${day}`;
 }
 
+/** IST date key for a given Date (avoids UTC shift issues). */
+function istDateKey(d: Date): string {
+  const parts = d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  return parts;
+}
+
+/** Current IST time as Date. */
+function nowIst(): Date {
+  return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+}
+
+/**
+ * Auto punch-out: closes today's (or yesterday's) open logs at the
+ * configured auto_checkout_time. Runs on every page load — no cron needed.
+ * Silent: never throws, never blocks the page.
+ */
+async function autoCheckoutOlderLogs(): Promise<void> {
+  try {
+    const supabase = await createClient();
+    const { data: settings } = await supabase
+      .from("attendance_settings")
+      .select("auto_checkout_time")
+      .eq("id", 1)
+      .maybeSingle();
+
+    const autoTime = settings?.auto_checkout_time || "18:30:00";
+    const [acH, acM] = autoTime.split(":").map(Number);
+
+    const ist = nowIst();
+    const todayStr = istDateKey(ist);
+
+    // Build the auto-checkout datetime for today in IST, then convert to UTC
+    const checkoutToday = new Date(ist);
+    checkoutToday.setHours(acH, acM, 0, 0);
+    const checkoutUtcMs = checkoutToday.getTime() - ist.getTime() + Date.now();
+
+    // Also handle yesterday (user never came back)
+    const yesterday = new Date(ist);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = istDateKey(yesterday);
+
+    const checkoutYesterday = new Date(yesterday);
+    checkoutYesterday.setHours(acH, acM, 0, 0);
+    const checkoutYesterdayUtcMs = checkoutYesterday.getTime() - ist.getTime() + Date.now();
+
+    // Find open logs for today and yesterday
+    const { data: openLogs } = await supabase
+      .from("attendance_logs")
+      .select("id,date,check_in_time")
+      .is("check_out_time", null)
+      .not("check_in_time", "is", null)
+      .in("date", [todayStr, yesterdayStr]);
+
+    if (!openLogs || openLogs.length === 0) return;
+
+    for (const log of openLogs) {
+      const logDateStr = log.date as string;
+      const checkoutMs = logDateStr === todayStr ? checkoutUtcMs : checkoutYesterdayUtcMs;
+      const checkInMs = new Date(log.check_in_time!).getTime();
+      const totalMinutes = Math.max(0, Math.round((checkoutMs - checkInMs) / 60000));
+
+      // Only auto-checkout if we're past the auto_checkout_time
+      if (Date.now() < checkoutMs) continue;
+
+      let status: AttendanceStatus = "present";
+      const settingsData = await getAttendanceSettings();
+      if (settingsData) {
+        const halfDayMinutes = Math.round(settingsData.min_half_day_hours * 60);
+        if (totalMinutes < halfDayMinutes) status = "half_day";
+        else {
+          const [h, m] = settingsData.start_time.split(":").map(Number);
+          const cutoff = new Date(log.check_in_time!);
+          const checkInIst = new Date(
+            new Date(log.check_in_time!).toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+          );
+          checkInIst.setHours(h, m + settingsData.late_grace_minutes, 0, 0);
+          const checkInReal = new Date(log.check_in_time!);
+          status = checkInReal > cutoff ? "late" : "present";
+        }
+      }
+
+      await supabase
+        .from("attendance_logs")
+        .update({
+          check_out_time: new Date(checkoutMs).toISOString(),
+          total_minutes: totalMinutes,
+          status,
+          is_auto_checkout: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", log.id);
+    }
+  } catch {
+    // Silent — auto-checkout is best-effort, never blocks the page
+  }
+}
+
 function friendlyError(message: string): string {
   console.error(`[learnhub] attendance write failed: ${message}`);
   if (/unique|duplicate/i.test(message)) {
@@ -67,6 +167,9 @@ function friendlyError(message: string): string {
   }
   if (/row-level security|policy/i.test(message)) {
     return "Database blocked this action. Run lib/supabase/attendance.sql in Supabase SQL Editor.";
+  }
+  if (/foreign key/i.test(message)) {
+    return "Profile record missing. Ask HR to run lib/supabase/hr_role_fix.sql in Supabase SQL Editor, then try again.";
   }
   if (/relation .* does not exist|Could not find the table/i.test(message)) {
     return "Tables missing. Run lib/supabase/attendance.sql in Supabase SQL Editor.";
@@ -114,10 +217,13 @@ export async function punchIn(): Promise<ActionResult> {
 
   const { data: existing } = await supabase
     .from("attendance_logs")
-    .select("id")
+    .select("id,status")
     .eq("user_id", userId)
     .eq("date", todayKey())
     .maybeSingle();
+  if (existing?.status === "leave") {
+    return { ok: false, message: "You're on approved leave today — punch is disabled." };
+  }
   if (existing) return { ok: false, message: "You already punched in today." };
 
   const settings = await getAttendanceSettings();
@@ -151,12 +257,15 @@ export async function punchOut(input: {
   const supabase = await createClient();
   const { data: log } = await supabase
     .from("attendance_logs")
-    .select("id, check_in_time")
+    .select("id,status,check_in_time")
     .eq("user_id", userId)
     .eq("date", todayKey())
     .maybeSingle();
 
   if (!log) return { ok: false, message: "Punch in first, then punch out." };
+  if (log.status === "leave") {
+    return { ok: false, message: "You're on approved leave today — punch is disabled." };
+  }
   if (!log.check_in_time) return { ok: false, message: "Missing check-in time." };
 
   const now = new Date();
@@ -199,11 +308,14 @@ export async function deleteTodayLog(): Promise<ActionResult> {
   const supabase = await createClient();
   const { data: log } = await supabase
     .from("attendance_logs")
-    .select("id")
+    .select("id,status")
     .eq("user_id", userId)
     .eq("date", todayKey())
     .maybeSingle();
   if (!log) return { ok: false, message: "No punch to undo." };
+  if (log.status === "leave") {
+    return { ok: false, message: "Leave day can't be undone here — ask HR to review the leave." };
+  }
 
   const { error } = await supabase.from("attendance_logs").delete().eq("id", log.id);
   if (error) return { ok: false, message: friendlyError(error.message) };
@@ -234,7 +346,7 @@ export async function getMyMonth(year: number, month: number): Promise<{
   const [logsRes, leavesRes] = await Promise.all([
     supabase
       .from("attendance_logs")
-      .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason")
+      .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason,is_auto_checkout")
       .eq("user_id", userId)
       .gte("date", start)
       .lte("date", end),
@@ -289,10 +401,14 @@ export async function getMyMonth(year: number, month: number): Promise<{
 export async function getMyToday(): Promise<AttendanceLog | null> {
   const userId = await getCurrentUserId();
   if (!userId) return null;
+
+  // Auto-checkout any open logs before fetching (silent, best-effort)
+  await autoCheckoutOlderLogs();
+
   const supabase = await createClient();
   const { data } = await supabase
     .from("attendance_logs")
-    .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason")
+    .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason,is_auto_checkout")
     .eq("user_id", userId)
     .eq("date", todayKey())
     .maybeSingle();
@@ -505,6 +621,52 @@ export async function reviewLeave(
     .single();
   if (!leave) return { ok: false, message: "Leave request not found." };
 
+  // Fail-closed ordering: fix the attendance rows FIRST, flip the request
+  // status only after. Otherwise a blocked write leaves a ghost state
+  // (approved request but punch still on, or vice versa).
+  if (approve) {
+    const days: { user_id: string; date: string; status: "leave" }[] = [];
+    const cursor = new Date(`${leave.start_date}T00:00:00`);
+    const end = new Date(`${leave.end_date}T00:00:00`);
+    while (cursor <= end) {
+      days.push({
+        user_id: leave.user_id,
+        date: dateKey(cursor),
+        status: "leave",
+      });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    const wanted = days.map((d) => d.date);
+    const { data: have, error: haveError } = await supabase
+      .from("attendance_logs")
+      .select("date")
+      .eq("user_id", leave.user_id)
+      .in("date", wanted);
+    if (haveError) return { ok: false, message: friendlyError(haveError.message) };
+    const haveSet = new Set((have ?? []).map((r) => (r as { date: string }).date));
+    const missing = days.filter((d) => !haveSet.has(d.date));
+    if (missing.length > 0) {
+      const { error: logError } = await supabase.from("attendance_logs").insert(missing);
+      if (logError) return { ok: false, message: friendlyError(logError.message) };
+    }
+  } else {
+    // Remove the auto-created empty leave rows so the intern can punch again.
+    // Lower bound extends one day back: rows written before the timezone fix
+    // landed one day early and must be cleaned too. Real punches (with
+    // check-in times) are never touched.
+    const rangeStart = new Date(`${leave.start_date}T00:00:00`);
+    rangeStart.setDate(rangeStart.getDate() - 1);
+    const { error: cleanupError } = await supabase
+      .from("attendance_logs")
+      .delete()
+      .eq("user_id", leave.user_id)
+      .eq("status", "leave")
+      .is("check_in_time", null)
+      .gte("date", dateKey(rangeStart))
+      .lte("date", leave.end_date);
+    if (cleanupError) return { ok: false, message: friendlyError(cleanupError.message) };
+  }
+
   const { error } = await supabase
     .from("leave_requests")
     .update({
@@ -514,26 +676,6 @@ export async function reviewLeave(
     })
     .eq("id", id);
   if (error) return { ok: false, message: friendlyError(error.message) };
-
-  if (approve) {
-    const days: { user_id: string; date: string; status: "leave" }[] = [];
-    const cursor = new Date(`${leave.start_date}T00:00:00`);
-    const end = new Date(`${leave.end_date}T00:00:00`);
-    while (cursor <= end) {
-      days.push({
-        user_id: leave.user_id,
-        date: cursor.toISOString().slice(0, 10),
-        status: "leave",
-      });
-      cursor.setDate(cursor.getDate() + 1);
-    }
-    const { error: logError } = await supabase
-      .from("attendance_logs")
-      .upsert(days, { onConflict: "user_id,date" });
-    if (logError) {
-      console.error(`[learnhub] leave log upsert failed: ${logError.message}`);
-    }
-  }
 
   revalidatePath("/admin/attendance");
   revalidatePath("/attendance");
@@ -561,6 +703,7 @@ export async function updateAttendanceSettings(input: {
   late_grace_minutes?: number;
   min_half_day_hours?: number;
   min_full_day_hours?: number;
+  auto_checkout_time?: string;
 }): Promise<ActionResult> {
   const denied = await requireHr();
   if (denied) return denied;
@@ -667,7 +810,7 @@ export async function getMyRegularizations(): Promise<AttendanceLog[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("attendance_logs")
-    .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason")
+    .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason,is_auto_checkout")
     .eq("user_id", userId)
     .not("regularize_reason", "is", null)
     .order("date", { ascending: false })
@@ -682,7 +825,7 @@ export async function getPendingRegularizations(): Promise<
   const [logsRes, roster] = await Promise.all([
     supabase
       .from("attendance_logs")
-      .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason")
+      .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason,is_auto_checkout")
       .eq("is_regularized", false)
       .not("regularize_reason", "is", null)
       .order("date", { ascending: false })
@@ -705,7 +848,7 @@ export async function reviewRegularization(
   const supabase = await createClient();
   const { data: log } = await supabase
     .from("attendance_logs")
-    .select("id")
+    .select("id,status")
     .eq("id", id)
     .single();
   if (!log) return { ok: false, message: "Request not found." };
@@ -713,7 +856,10 @@ export async function reviewRegularization(
   if (approve) {
     const { error } = await supabase
       .from("attendance_logs")
-      .update({ is_regularized: true })
+      .update({
+        is_regularized: true,
+        ...(log.status === "late" ? { status: "present" } : {}),
+      })
       .eq("id", id);
     if (error) return { ok: false, message: friendlyError(error.message) };
   } else {

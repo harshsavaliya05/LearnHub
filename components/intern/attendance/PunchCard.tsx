@@ -5,7 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { ConfirmDialog } from "@/components/portal";
-import { formatMinutes } from "@/lib/supabase/attendance-utils";
+import { lockBodyScroll } from "@/components/portal/lockBodyScroll";
+import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import { FlipClock } from "./FlipClock";
 import {
   deleteTodayLog,
   punchIn,
@@ -55,15 +57,8 @@ export function PunchCard({ today, settings }: PunchCardProps) {
     year: "numeric",
     timeZone: "Asia/Kolkata",
   });
-  const indianTime = now.toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
-    timeZone: "Asia/Kolkata",
-  });
-
   const statusText = today?.status ?? "not_punched";
+  const onLeave = today?.status === "leave";
   const checkedIn = Boolean(today?.check_in_time && !today.check_out_time);
   const completed = Boolean(today?.check_in_time && today.check_out_time);
 
@@ -106,15 +101,14 @@ export function PunchCard({ today, settings }: PunchCardProps) {
   };
 
   return (
+    <div className="flex flex-col gap-6">
     <section className="att-glass">
       <div className="relative flex flex-col items-center gap-6 px-6 py-10 sm:px-10">
         <div className="flex flex-col items-center gap-1 text-center">
           <p className="att-monitor text-xs font-semibold tracking-[0.18em] t-muted uppercase">
             {indianDate}
           </p>
-          <p className="att-stat-num text-5xl font-extrabold tracking-tight tabular-nums sm:text-6xl">
-            {indianTime}
-          </p>
+          <FlipClock now={now} />
         </div>
 
         {error ? (
@@ -122,10 +116,20 @@ export function PunchCard({ today, settings }: PunchCardProps) {
         ) : null}
 
         <div className="flex flex-col items-center gap-4">
-          {completed ? (
+          {onLeave ? (
             <>
-              <span className="att-pill att-pill-green">
-                <span className="dot" /> Completed Today
+              <span className="att-pill att-pill-red">
+                <span className="dot" /> On Leave
+              </span>
+              <p className="att-monitor text-sm t-muted max-w-md text-center">
+                You&apos;re on approved leave today — punch is disabled. To work
+                today, ask HR to reject the leave first.
+              </p>
+            </>
+          ) : completed ? (
+            <>
+              <span className={`att-pill ${today?.is_auto_checkout ? "att-pill-amber" : "att-pill-green"}`}>
+                <span className="dot" /> {today?.is_auto_checkout ? "Auto Punch-Out" : "Completed Today"}
               </span>
               <p className="att-monitor text-sm t-muted">
                 {today?.check_in_time && today.check_out_time ? (
@@ -149,6 +153,11 @@ export function PunchCard({ today, settings }: PunchCardProps) {
                   </>
                 ) : null}
               </p>
+              {today?.is_auto_checkout ? (
+                <p className="att-monitor text-xs t-faint">
+                  Auto closed at configured time — you forgot to punch out
+                </p>
+              ) : null}
             </>
           ) : checkedIn ? (
             <>
@@ -170,6 +179,16 @@ export function PunchCard({ today, settings }: PunchCardProps) {
                   {formatMinutes(activeMinutes)}
                 </span>
               </p>
+              {settings?.auto_checkout_time && settings.auto_checkout_time !== "00:00:00" ? (
+                <p className="att-monitor text-xs t-faint">
+                  Auto punch-out at{" "}
+                  {new Date(`1970-01-01T${settings.auto_checkout_time}`).toLocaleTimeString("en-IN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: true,
+                  })}
+                </p>
+              ) : null}
             </>
           ) : (
             <>
@@ -188,15 +207,19 @@ export function PunchCard({ today, settings }: PunchCardProps) {
           <div className={checkedIn ? "att-punch-ring ring-amber" : "att-punch-ring"}>
             <button
               type="button"
-              disabled={busy || completed}
+              disabled={busy || completed || onLeave}
               onClick={() => (checkedIn ? setShowNotes(true) : handlePunchIn())}
-              className={`att-punch ${checkedIn ? "att-punch-out" : ""}`}
+              className={`att-punch-capsule ${checkedIn ? "att-punch-capsule-out" : ""}`}
             >
-              {completed
-                ? "Punch Complete"
-                : checkedIn
-                  ? "Punch Out"
-                  : "Punch In"}
+              <span className="att-punch-cap">
+                {onLeave
+                  ? "On Leave"
+                  : completed
+                    ? "Punch Complete"
+                    : checkedIn
+                      ? "Punch Out"
+                      : "Punch In"}
+              </span>
             </button>
           </div>
 
@@ -233,6 +256,42 @@ export function PunchCard({ today, settings }: PunchCardProps) {
         />
       ) : null}
     </section>
+
+      <div>
+        <h2 className="t-text text-base font-extrabold tracking-tight">Today at a glance</h2>
+        <div className="mt-3 grid grid-cols-3 gap-3">
+          <GlanceTile
+            label="Check In"
+            value={today?.check_in_time ? formatTime(today.check_in_time) : "—"}
+          />
+          <GlanceTile
+            label="Check Out"
+            value={today?.check_out_time ? formatTime(today.check_out_time) : checkedIn ? "Active" : "—"}
+          />
+          <GlanceTile
+            label="Hours"
+            value={
+              onLeave
+                ? "Leave"
+                : completed
+                  ? formatMinutes(today?.total_minutes ?? 0)
+                  : checkedIn
+                    ? formatMinutes(activeMinutes)
+                    : "—"
+            }
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GlanceTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="att-tile p-4">
+      <p className="t-text truncate text-lg font-extrabold tracking-tight tabular-nums">{value}</p>
+      <p className="t-muted mt-1 text-xs font-bold">{label}</p>
+    </div>
   );
 }
 
@@ -267,11 +326,7 @@ function WorkNotesModal({
 
   useEffect(() => {
     if (!mounted) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    return lockBodyScroll();
   }, [mounted]);
 
   // Portaled to document.body: the punch card is a glass panel with

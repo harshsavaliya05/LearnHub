@@ -1,13 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { BackButton } from "@/components/portal/BackButton";
-import type { Assignment, Chapter, Course, Material, Quiz, Topic } from "@/lib/supabase/courses";
+import type {
+  Assignment,
+  Chapter,
+  Course,
+  Material,
+  Quiz,
+  QuizLock,
+  Submission,
+  Topic,
+  TopicProgressState,
+} from "@/lib/supabase/courses";
 
 import { AssignmentSection } from "./AssignmentSection";
 import { MaterialSection } from "./MaterialSection";
 import { QuizSection } from "./QuizSection";
+import { TopicCompleteButton } from "./TopicCompleteButton";
 
 /**
  * Single-topic detail page (intern). Shows only the selected topic's theory,
@@ -25,6 +37,10 @@ export function TopicPage({
   next,
   ci,
   ti,
+  initialDone,
+  initialProgress,
+  initialLocks,
+  initialSubmissions,
 }: {
   course: Course;
   chapter: Chapter;
@@ -33,7 +49,31 @@ export function TopicPage({
   next: { id: string; title: string } | null;
   ci: number;
   ti: number;
+  initialDone: boolean;
+  initialProgress: TopicProgressState;
+  initialLocks: Record<string, QuizLock>;
+  initialSubmissions: Submission[];
 }) {
+  const [doneCount, setDoneCount] = useState(initialProgress.done);
+  const [locks, setLocks] = useState<Record<string, QuizLock>>(initialLocks);
+  const [subs, setSubs] = useState<Record<string, Submission>>(() =>
+    Object.fromEntries(initialSubmissions.map((s) => [s.assignment_id, s])),
+  );
+  const total = initialProgress.total;
+  const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+  // Gate: Mark Complete unlocks only when every quiz is attempted and every
+  // assignment has a PDF submitted. Theory-only topics stay always open.
+  const pendingQuizzes = topic.quizzes.filter((q) => !locks[q.id]).length;
+  const pendingAssignments = topic.assignments.filter((a) => !subs[a.id]).length;
+  const canComplete = pendingQuizzes === 0 && pendingAssignments === 0;
+
+  const refreshSubmissions = async () => {
+    const { getMySubmissions } = await import("@/lib/supabase/courses");
+    const fresh = await getMySubmissions(topic.id);
+    setSubs(Object.fromEntries(fresh.map((s) => [s.assignment_id, s])));
+  };
+
   const pdfs = topic.materials.filter((m) => m.kind === "pdf").length;
   const videos = topic.materials.filter((m) => m.kind === "video").length;
   const media = topic.materials.filter((m) => m.kind === "youtube" || m.kind === "link").length;
@@ -98,14 +138,68 @@ export function TopicPage({
         <h2 className="t-text text-sm font-bold tracking-wider uppercase">
           Quiz tasks
         </h2>
-        <QuizSection quizzes={topic.quizzes} />
+        <QuizSection
+          quizzes={topic.quizzes}
+          topicId={topic.id}
+          courseSlug={course.slug}
+          locks={locks}
+          onLocked={(quizId, lock) => setLocks((l) => ({ ...l, [quizId]: lock }))}
+        />
       </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="t-text text-sm font-bold tracking-wider uppercase">
           Code assignments
         </h2>
-        <AssignmentSection assignments={topic.assignments} />
+        <AssignmentSection
+          assignments={topic.assignments}
+          topicId={topic.id}
+          courseSlug={course.slug}
+          subs={subs}
+          onChanged={refreshSubmissions}
+        />
+      </section>
+
+      <section className="t-card flex flex-col gap-3 rounded-xl border t-border p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="t-text text-sm font-extrabold">
+            Course progress{" "}
+            <span className="t-faint font-mono text-xs font-semibold">
+              {doneCount}/{total} topics · {pct}%
+            </span>
+          </p>
+          {pct >= 100 ? (
+            <span className="att-pill att-pill-green">
+              <span className="dot" /> Course complete
+            </span>
+          ) : null}
+        </div>
+        <div
+          className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--gh-active)]"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Course progress"
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#1f6feb] via-[#8957e5] to-[#3fb950] transition-[width] duration-500 ease-out"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <TopicCompleteButton
+          topicId={topic.id}
+          courseId={course.id}
+          courseSlug={course.slug}
+          initialDone={initialDone}
+          disabled={!canComplete}
+          hint={
+            canComplete
+              ? null
+              : `Finish ${pendingQuizzes > 0 ? `${pendingQuizzes} quiz${pendingQuizzes === 1 ? "" : "zes"}` : ""}${pendingQuizzes > 0 && pendingAssignments > 0 ? " + " : ""}${pendingAssignments > 0 ? `${pendingAssignments} assignment PDF${pendingAssignments === 1 ? "" : "s"}` : ""} to unlock`
+          }
+          onChanged={(nowDone) => setDoneCount((c) => c + (nowDone ? 1 : -1))}
+        />
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">

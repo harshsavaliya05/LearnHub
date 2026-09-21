@@ -1,7 +1,18 @@
+import { Suspense } from "react";
+
+import { AttendanceSkeleton } from "@/components/admin/attendance/AttendanceSkeleton";
 import { LiveBoard } from "@/components/admin/attendance/LiveBoard";
 import { getAdminLiveBoard } from "@/lib/supabase/attendance";
 
 export default async function AdminAttendancePage() {
+  return (
+    <Suspense fallback={<AttendanceSkeleton />}>
+      <LiveBoardData />
+    </Suspense>
+  );
+}
+
+async function LiveBoardData() {
   const board = await getAdminLiveBoard();
 
   return (

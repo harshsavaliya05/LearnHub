@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 
-import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import { dateKey, formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import { DialogPortal } from "@/components/portal";
 import type { AttendanceLog, LeaveRequest } from "@/lib/supabase/attendance";
 
 type MonthData = {
@@ -13,10 +14,28 @@ type MonthData = {
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+const STATUS_WORD: Record<string, { word: string; cls: string }> = {
+  present: { word: "Present", cls: "mx-present" },
+  late: { word: "Late", cls: "mx-late" },
+  half_day: { word: "Half", cls: "mx-half" },
+  leave: { word: "Leave", cls: "mx-leave" },
+  none: { word: "Absent", cls: "mx-absent" },
+};
+
 function dayStatus(dateKey: string, logs: Record<string, AttendanceLog>, leaveKeys: Set<string>): string {
   if (logs[dateKey]) return logs[dateKey].status;
   if (leaveKeys.has(dateKey)) return "leave";
   return "none";
+}
+
+function hoursFor(log: AttendanceLog | undefined): string {
+  if (!log) return "–";
+  const mins = log.total_minutes ?? 0;
+  if (mins <= 0) return "–";
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}m`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
 export function AttendanceCalendar({
@@ -66,27 +85,12 @@ export function AttendanceCalendar({
       const cursor = new Date(`${l.start_date}T00:00:00`);
       const end = new Date(`${l.end_date}T00:00:00`);
       while (cursor <= end) {
-        s.add(cursor.toISOString().slice(0, 10));
+        s.add(dateKey(cursor));
         cursor.setDate(cursor.getDate() + 1);
       }
     }
     return s;
   }, [monthData.leaves]);
-
-  const dotColor = (status: string): string => {
-    switch (status) {
-      case "present":
-        return "dot-green";
-      case "late":
-        return "dot-amber";
-      case "half_day":
-        return "dot-orange";
-      case "leave":
-        return "dot-red";
-      default:
-        return "dot-muted";
-    }
-  };
 
   const selectedLog = selected ? monthData.logs[selected] : null;
   const selectedLeave = selected
@@ -99,98 +103,106 @@ export function AttendanceCalendar({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="att-tile flex flex-wrap items-center justify-between gap-3 p-3 px-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-1">
-          <LegendDot className="dot-green" label="Present" />
-          <LegendDot className="dot-amber" label="Late" />
-          <LegendDot className="dot-orange" label="Half-day" />
-          <LegendDot className="dot-red" label="Leave" />
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMonthOffset((o) => o - 1)}
-            className="att-pill-btn"
-            style={{ width: 40, padding: 0, flex: "0 0 auto" }}
-            aria-label="Previous month"
-          >
-            ←
-          </button>
-          <span className="t-text min-w-[150px] text-center text-sm font-bold tabular-nums">
-            {cur.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMonthOffset((o) => o + 1)}
-            className="att-pill-btn"
-            style={{ width: 40, padding: 0, flex: "0 0 auto" }}
-            aria-label="Next month"
-          >
-            →
-          </button>
-        </div>
-      </div>
-
-      <section className="att-glass">
-        <div className="relative p-4 sm:p-6">
-          <div className="grid grid-cols-7 gap-1.5">
-            {DAY_NAMES.map((d) => (
-              <div key={d} className="att-monitor t-faint pb-1 text-center text-[11px] font-bold uppercase">
-                {d}
-              </div>
-            ))}
-            {cells.map((cell, i) => {
-              const status = dayStatus(cell.dateKey, monthData.logs, leaveKeys);
-              const dow = new Date(`${cell.dateKey}T00:00:00`).getDay();
-              const isWeekend = dow === 0 || dow === 6;
-              const isToday = cell.dateKey === todayKeyStr;
-              const isSelected = cell.dateKey === selected;
-              const hasRecord =
-                !cell.outside &&
-                (status === "present" ||
-                  status === "late" ||
-                  status === "half_day" ||
-                  status === "leave");
-              const tint = !cell.outside
-                ? status === "present"
-                  ? "cell-present"
-                  : status === "late"
-                    ? "cell-late"
-                    : status === "half_day"
-                      ? "cell-half"
-                      : status === "leave"
-                        ? "cell-leave"
-                        : ""
-                : "";
-              if (cell.outside) {
-                return (
-                  <span key={i} className="att-cal-cell outside" aria-hidden="true">
-                    <span className="day-num">{cell.day}</span>
-                  </span>
-                );
-              }
-              return (
+      <section className="att-glass overflow-hidden">
+        <div className="relative">
+          <div className="flex items-center justify-between gap-3 border-b border-[rgba(255,255,255,0.10)] px-4 py-3 sm:px-5">
+            <h2 className="t-text text-base font-extrabold tracking-tight">Calendar</h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMonthOffset((o) => o - 1)}
+                className="att-pill-btn"
+                style={{ width: 34, height: 32, padding: 0 }}
+                aria-label="Previous month"
+              >
+                ‹
+              </button>
+              {monthOffset === 0 ? (
+                <span className="att-pill att-pill-green">Today</span>
+              ) : (
                 <button
-                  key={i}
                   type="button"
-                  onClick={() => setSelected(cell.dateKey)}
-                  className={`att-cal-cell ${tint} ${isWeekend && !hasRecord ? "weekend" : ""} ${
-                    isToday ? "is-today" : ""
-                  } ${isSelected ? "is-selected" : ""}`}
+                  onClick={() => setMonthOffset(0)}
+                  className="att-pill-btn"
+                  style={{ height: 32 }}
                 >
-                  <span className="day-num">{cell.day}</span>
-                  {hasRecord ? <span className={`day-dot ${dotColor(status)}`} /> : null}
+                  Today
                 </button>
-              );
-            })}
+              )}
+              <button
+                type="button"
+                onClick={() => setMonthOffset((o) => o + 1)}
+                className="att-pill-btn"
+                style={{ width: 34, height: 32, padding: 0 }}
+                aria-label="Next month"
+              >
+                ›
+              </button>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5">
+            <p className="t-muted mb-3 text-center text-sm font-bold tabular-nums">
+              {cur.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+            </p>
+            <div className="grid grid-cols-7 gap-1.5">
+              {DAY_NAMES.map((d) => (
+                <div key={d} className="att-monitor t-faint pb-1 text-center text-[11px] font-bold uppercase">
+                  {d}
+                </div>
+              ))}
+              {cells.map((cell, i) => {
+                const status = dayStatus(cell.dateKey, monthData.logs, leaveKeys);
+                const meta = STATUS_WORD[status] ?? STATUS_WORD.none;
+                const log = monthData.logs[cell.dateKey];
+                const dow = new Date(`${cell.dateKey}T00:00:00`).getDay();
+                const isWeekend = dow === 0 || dow === 6;
+                const isToday = cell.dateKey === todayKeyStr;
+                const isSelected = cell.dateKey === selected;
+                if (cell.outside) {
+                  return (
+                    <span key={i} className="att-cal-cell outside" aria-hidden="true">
+                      <span className="day-num">{cell.day}</span>
+                    </span>
+                  );
+                }
+                const tint =
+                  status === "present"
+                    ? "cell-present"
+                    : status === "late"
+                      ? "cell-late"
+                      : status === "half_day"
+                        ? "cell-half"
+                        : status === "leave"
+                          ? "cell-leave"
+                          : "";
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setSelected(cell.dateKey)}
+                    title={`${cell.dateKey} · ${meta.word}`}
+                    className={`att-cal-cell ${tint} ${isWeekend && status === "none" ? "weekend" : ""} ${
+                      isToday ? "is-today" : ""
+                    } ${isSelected ? "is-selected" : ""}`}
+                  >
+                    <span className="day-num">{cell.day}</span>
+                    <span className={`mx-word ${meta.cls}`}>{meta.word}</span>
+                    <span className="mx-hours">{hoursFor(log)}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <MiniStat label="On Time" value={String(monthData.stats.presentCount)} color="text-[#3fb950]" />
-        <MiniStat label="Late" value={String(monthData.stats.lateCount)} color="text-[#d29922]" />
-        <MiniStat label="Half Days" value={String(monthData.stats.halfDayCount)} color="text-[#db6d28]" />
+      <div className="flex flex-wrap gap-3">
+        <LegendSquare dot="dot-green" label="Present" />
+        <LegendSquare dot="dot-amber" label="Late" />
+        <LegendSquare dot="dot-orange" label="Half Day" />
+        <LegendSquare dot="dot-red" label="Leave" />
+        <LegendSquare dot="dot-muted" label="Absent" />
       </div>
 
       {selected ? (
@@ -205,21 +217,12 @@ export function AttendanceCalendar({
   );
 }
 
-function MiniStat({ label, value, color }: { label: string; value: string; color: string }) {
+function LegendSquare({ dot, label }: { dot: string; label: string }) {
   return (
-    <div className="att-tile p-5">
-      <p className={`text-3xl font-extrabold tracking-tight tabular-nums ${color}`}>{value}</p>
-      <p className="t-muted mt-1 text-xs font-bold">{label}</p>
+    <div className="flex items-center gap-2.5 rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-4 py-3">
+      <span className={`day-dot ${dot}`} style={{ width: 10, height: 10 }} />
+      <span className="t-muted text-xs font-semibold">{label}</span>
     </div>
-  );
-}
-
-function LegendDot({ className, label }: { className: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5 text-[11px] font-bold t-muted">
-      <span className={`day-dot legend-dot ${className}`} />
-      {label}
-    </span>
   );
 }
 
@@ -236,6 +239,7 @@ function Dialog({
 }) {
   const d = new Date(`${dateKey}T00:00:00`);
   return (
+    <DialogPortal>
     <div role="dialog" aria-modal="true" aria-label={`Day ${dateKey}`} className="admin-dialog admin-dialog-backdrop" onClick={onClose}>
       <div className="admin-dialog-shell" onClick={(e) => e.stopPropagation()}>
         <div className="admin-dialog-body">
@@ -284,6 +288,7 @@ function Dialog({
         </div>
       </div>
     </div>
+    </DialogPortal>
   );
 }
 
@@ -299,20 +304,16 @@ function Field({ label, value }: { label: string; value: string }) {
 function statusLabel(status: string): string {
   switch (status) {
     case "present":
-      return "On Time ✅";
+      return "On Time";
     case "late":
-      return "Late ⏰";
+      return "Late";
     case "half_day":
-      return "Half Day 🌗";
+      return "Half Day";
     case "leave":
-      return "On Leave 🏖️";
+      return "On Leave";
     case "absent":
-      return "Absent ❌";
+      return "Absent";
     default:
       return status;
   }
-}
-
-function dateKey(d: Date): string {
-  return d.toISOString().slice(0, 10);
 }

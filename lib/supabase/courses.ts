@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { isHr } from "./roles";
-import { createClient } from "./server";
+import { createClient, getServerUser } from "./server";
 
 export type Course = {
   id: string;
@@ -1015,7 +1015,440 @@ function friendlyError(message: string): string {
     return "Database blocked this write. Run lib/supabase/rls_patch.sql in Supabase SQL Editor, then sign out and sign in again.";
   }
   if (/relation .* does not exist|Could not find the table/i.test(message)) {
-    return "Table missing in this Supabase project. Run lib/supabase/schema.sql in SQL Editor (same project as .env.local).";
+    return "Table missing in this Supabase project. Run lib/supabase/schema.sql and lib/supabase/learning_flow.sql in SQL Editor (same project as .env.local).";
   }
   return "Something went wrong saving. Please try again.";
+}
+
+/* ================= Learning flow: progress, quizzes, submissions ================= */
+
+async function getCourseTopicIds(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  courseId: string,
+): Promise<string[]> {
+  const { data: chapters } = await supabase
+    .from("chapters")
+    .select("id")
+    .eq("course_id", courseId);
+  const chapterIds = (chapters ?? []).map((c) => (c as { id: string }).id);
+  if (chapterIds.length === 0) return [];
+  const { data: topics } = await supabase
+    .from("topics")
+    .select("id")
+    .in("chapter_id", chapterIds);
+  return (topics ?? []).map((t) => (t as { id: string }).id);
+}
+
+export type TopicProgressState = {
+  completedIds: string[];
+  done: number;
+  total: number;
+  pct: number;
+};
+
+/** Own completed topics + course % (drives ticks, bars, JourneyBar via enrollments). */
+export async function getTopicProgress(courseId: string): Promise<TopicProgressState> {
+  const empty = { completedIds: [], done: 0, total: 0, pct: 0 };
+  const me = await getServerUser();
+  if (!me) return empty;
+  const supabase = await createClient();
+  const topicIds = await getCourseTopicIds(supabase, courseId);
+  if (topicIds.length === 0) return empty;
+  const { data } = await supabase
+    .from("topic_progress")
+    .select("topic_id")
+    .eq("user_id", me.id)
+    .in("topic_id", topicIds);
+  const completedIds = (data ?? []).map((r) => (r as { topic_id: string }).topic_id);
+  const done = completedIds.length;
+  return { completedIds, done, total: topicIds.length, pct: Math.round((done / topicIds.length) * 100) };
+}
+
+/** Recompute enrollments.progress/completed from topic_progress (profile JourneyBar reads this). */
+async function syncEnrollmentProgress(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  courseId: string,
+): Promise<void> {
+  const topicIds = await getCourseTopicIds(supabase, courseId);
+  if (topicIds.length === 0) return;
+  const { count } = await supabase
+    .from("topic_progress")
+    .select("topic_id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .in("topic_id", topicIds);
+  const done = count ?? 0;
+  const pct = Math.round((done / topicIds.length) * 100);
+  const finished = pct >= 100;
+  await supabase
+    .from("enrollments")
+    .update({
+      progress: pct,
+      completed: finished,
+      completed_at: finished ? new Date().toISOString() : null,
+    })
+    .eq("user_id", userId)
+    .eq("course_id", courseId);
+}
+
+/** Intern marks one topic done → progress fills everywhere. */
+export async function markTopicDone(
+  topicId: string,
+  courseId: string,
+  courseSlug: string,
+): Promise<ActionResult> {
+  const me = await getServerUser();
+  if (!me) return { ok: false, message: "Sign in first." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("topic_progress")
+    .upsert({ user_id: me.id, topic_id: topicId }, { onConflict: "user_id,topic_id" });
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  await syncEnrollmentProgress(supabase, me.id, courseId);
+  revalidatePath(`/courses/${courseSlug}`);
+  revalidatePath(`/courses/${courseSlug}/topics/${topicId}`);
+  revalidatePath("/profile");
+  return { ok: true };
+}
+
+/** Intern unmarks a topic (progress drops back). */
+export async function unmarkTopicDone(
+  topicId: string,
+  courseId: string,
+  courseSlug: string,
+): Promise<ActionResult> {
+  const me = await getServerUser();
+  if (!me) return { ok: false, message: "Sign in first." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("topic_progress")
+    .delete()
+    .eq("user_id", me.id)
+    .eq("topic_id", topicId);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  await syncEnrollmentProgress(supabase, me.id, courseId);
+  revalidatePath(`/courses/${courseSlug}`);
+  revalidatePath(`/courses/${courseSlug}/topics/${topicId}`);
+  revalidatePath("/profile");
+  return { ok: true };
+}
+
+export type QuizLock = { selected: number; correct: boolean };
+
+/** Own submitted quiz attempts for a topic (locked answers, no retry). */
+export async function getQuizLocks(topicId: string): Promise<Record<string, QuizLock>> {
+  const me = await getServerUser();
+  if (!me) return {};
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("quiz_attempts")
+    .select("quiz_id,selected_option,is_correct")
+    .eq("user_id", me.id)
+    .eq("topic_id", topicId);
+  const locks: Record<string, QuizLock> = {};
+  for (const r of (data ?? []) as Array<{ quiz_id: string; selected_option: number; is_correct: boolean }>) {
+    locks[r.quiz_id] = { selected: r.selected_option, correct: r.is_correct };
+  }
+  return locks;
+}
+
+export type QuizSubmitResult =
+  | { ok: true; correct: boolean }
+  | { ok: false; message: string; correct?: boolean };
+
+/**
+ * Single-attempt quiz submit. Correctness is checked server-side from the
+ * quizzes table (client value is never trusted). UNIQUE(user_id, quiz_id)
+ * + no-update RLS = answer can't change, no second try.
+ */
+export async function submitQuizAttempt(
+  quizId: string,
+  topicId: string,
+  courseSlug: string,
+  selected: number,
+): Promise<QuizSubmitResult> {
+  const me = await getServerUser();
+  if (!me) return { ok: false, message: "Sign in first." };
+  const supabase = await createClient();
+  const { data: quiz } = await supabase
+    .from("quizzes")
+    .select("id,correct_option,topic_id")
+    .eq("id", quizId)
+    .single();
+  const row = (quiz ?? null) as { id: string; correct_option: number; topic_id: string } | null;
+  if (!row || row.topic_id !== topicId) return { ok: false, message: "Quiz not found." };
+  const correct = selected === row.correct_option;
+  const { error } = await supabase.from("quiz_attempts").insert({
+    user_id: me.id,
+    quiz_id: quizId,
+    topic_id: topicId,
+    selected_option: selected,
+    is_correct: correct,
+  });
+  if (error) {
+    if (/duplicate key|unique/i.test(error.message)) {
+      return { ok: false, message: "Already submitted — one attempt only.", correct };
+    }
+    return { ok: false, message: friendlyError(error.message) };
+  }
+  revalidatePath(`/courses/${courseSlug}/topics/${topicId}`);
+  return { ok: true, correct };
+}
+
+export type Submission = {
+  id: string;
+  assignment_id: string;
+  file_name: string;
+  file_path: string;
+  status: "submitted" | "reviewed" | "needs_changes";
+  feedback: string | null;
+  submitted_at: string;
+};
+
+/** Own PDF submissions for a topic's assignments. */
+export async function getMySubmissions(topicId: string): Promise<Submission[]> {
+  const me = await getServerUser();
+  if (!me) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("assignment_submissions")
+    .select("id,assignment_id,file_name,file_path,status,feedback,submitted_at")
+    .eq("user_id", me.id)
+    .eq("topic_id", topicId);
+  return (data ?? []) as Submission[];
+}
+
+const ASSIGNMENT_BUCKET = "assignment-pdfs";
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Intern uploads a completed assignment as PDF and submits it.
+ * Resubmit replaces the file until HR reviews it.
+ */
+export async function submitAssignmentPdf(
+  assignmentId: string,
+  topicId: string,
+  courseSlug: string,
+  formData: FormData,
+): Promise<ActionResult> {
+  const me = await getServerUser();
+  if (!me) return { ok: false, message: "Sign in first." };
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, message: "Choose a PDF file first." };
+  }
+  const isPdf =
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (!isPdf) return { ok: false, message: "Only PDF files are accepted." };
+  if (file.size > MAX_PDF_BYTES) return { ok: false, message: "PDF must be under 10 MB." };
+
+  const supabase = await createClient();
+  const { data: assignment } = await supabase
+    .from("assignments")
+    .select("id,topic_id")
+    .eq("id", assignmentId)
+    .single();
+  const aRow = (assignment ?? null) as { id: string; topic_id: string } | null;
+  if (!aRow || aRow.topic_id !== topicId) return { ok: false, message: "Assignment not found." };
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) || "assignment.pdf";
+  const path = `${me.id}/${assignmentId}/${Date.now()}-${safeName}`;
+  const { error: uploadError } = await supabase.storage
+    .from(ASSIGNMENT_BUCKET)
+    .upload(path, file, { contentType: "application/pdf", upsert: false });
+  if (uploadError) return { ok: false, message: friendlyError(uploadError.message) };
+
+  const { data: existing } = await supabase
+    .from("assignment_submissions")
+    .select("id,file_path")
+    .eq("user_id", me.id)
+    .eq("assignment_id", assignmentId)
+    .maybeSingle();
+  const prev = (existing ?? null) as { id: string; file_path: string } | null;
+
+  const row = {
+    user_id: me.id,
+    assignment_id: assignmentId,
+    topic_id: topicId,
+    file_path: path,
+    file_name: file.name,
+    status: "submitted",
+    feedback: null,
+    submitted_at: new Date().toISOString(),
+    reviewed_at: null,
+    reviewed_by: null,
+  };
+  const { error: dbError } = prev
+    ? await supabase.from("assignment_submissions").update(row).eq("id", prev.id)
+    : await supabase.from("assignment_submissions").insert(row);
+  if (dbError) {
+    await supabase.storage.from(ASSIGNMENT_BUCKET).remove([path]);
+    return { ok: false, message: friendlyError(dbError.message) };
+  }
+  if (prev) {
+    // Old PDF cleanup (best effort, never fails the submit).
+    await supabase.storage.from(ASSIGNMENT_BUCKET).remove([prev.file_path]);
+  }
+  revalidatePath(`/courses/${courseSlug}/topics/${topicId}`);
+  revalidatePath("/admin/submissions");
+  return { ok: true };
+}
+
+/** Short-lived private download link for a submission PDF (owner or HR). */
+export async function getSubmissionFileUrl(
+  submissionId: string,
+): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const me = await getServerUser();
+  if (!me) return { ok: false, message: "Sign in first." };
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("assignment_submissions")
+    .select("id,user_id,file_path")
+    .eq("id", submissionId)
+    .single();
+  const sub = (data ?? null) as { id: string; user_id: string; file_path: string } | null;
+  if (!sub) return { ok: false, message: "Submission not found." };
+  if (sub.user_id !== me.id && !(await isHr())) {
+    return { ok: false, message: "Not allowed." };
+  }
+  const { data: signed, error } = await supabase.storage
+    .from(ASSIGNMENT_BUCKET)
+    .createSignedUrl(sub.file_path, 3600);
+  if (error || !signed) return { ok: false, message: friendlyError(error?.message ?? "No URL") };
+  return { ok: true, url: signed.signedUrl };
+}
+
+export type SubmissionReviewRow = {
+  id: string;
+  assignment_id: string;
+  assignment_title: string;
+  topic_title: string;
+  course_title: string;
+  course_slug: string;
+  user_id: string;
+  intern_name: string;
+  intern_email: string;
+  file_name: string;
+  status: "submitted" | "reviewed" | "needs_changes";
+  feedback: string | null;
+  submitted_at: string;
+};
+
+/** HR inbox: every intern's PDF submissions, filterable by course + status. */
+export async function listAssignmentSubmissions(
+  courseId?: string,
+  status?: string,
+): Promise<SubmissionReviewRow[]> {
+  if (!(await isHr())) return [];
+  const supabase = await createClient();
+
+  const { data: chapters } = await supabase.from("chapters").select("id,course_id");
+  const chapterList = (chapters ?? []) as Array<{ id: string; course_id: string }>;
+  const wantedChapterIds = courseId
+    ? chapterList.filter((c) => c.course_id === courseId).map((c) => c.id)
+    : chapterList.map((c) => c.id);
+  if (wantedChapterIds.length === 0) return [];
+
+  const { data: topics } = await supabase
+    .from("topics")
+    .select("id,title,chapter_id")
+    .in("chapter_id", wantedChapterIds);
+  const topicList = (topics ?? []) as Array<{ id: string; title: string; chapter_id: string }>;
+  if (topicList.length === 0) return [];
+
+  const { data: assignments } = await supabase
+    .from("assignments")
+    .select("id,title,topic_id")
+    .in(
+      "topic_id",
+      topicList.map((t) => t.id),
+    );
+  const assignmentList = (assignments ?? []) as Array<{ id: string; title: string; topic_id: string }>;
+  if (assignmentList.length === 0) return [];
+  const assignmentById = new Map(assignmentList.map((a) => [a.id, a]));
+  const topicById = new Map(topicList.map((t) => [t.id, t]));
+
+  const { data: courses } = await supabase.from("courses").select("id,title,slug");
+  const courseById = new Map(
+    ((courses ?? []) as Array<{ id: string; title: string; slug: string }>).map((c) => [c.id, c]),
+  );
+  const chapterToCourse = new Map(chapterList.map((c) => [c.id, c.course_id]));
+
+  let query = supabase
+    .from("assignment_submissions")
+    .select("id,user_id,assignment_id,file_name,status,feedback,submitted_at")
+    .in(
+      "assignment_id",
+      assignmentList.map((a) => a.id),
+    )
+    .order("submitted_at", { ascending: false });
+  if (status) query = query.eq("status", status);
+  const { data: subs } = await query;
+  const subList = (subs ?? []) as Array<{
+    id: string;
+    user_id: string;
+    assignment_id: string;
+    file_name: string;
+    status: "submitted" | "reviewed" | "needs_changes";
+    feedback: string | null;
+    submitted_at: string;
+  }>;
+  if (subList.length === 0) return [];
+
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id,full_name,email")
+    .in(
+      "id",
+      [...new Set(subList.map((s) => s.user_id))],
+    );
+  const profileById = new Map(
+    ((profiles ?? []) as Array<{ id: string; full_name: string | null; email: string | null }>).map((p) => [p.id, p]),
+  );
+
+  return subList.map((s) => {
+    const a = assignmentById.get(s.assignment_id);
+    const t = a ? topicById.get(a.topic_id) : undefined;
+    const courseIdOf = t ? chapterToCourse.get(t.chapter_id) : undefined;
+    const course = courseIdOf ? courseById.get(courseIdOf) : undefined;
+    const p = profileById.get(s.user_id);
+    return {
+      id: s.id,
+      assignment_id: s.assignment_id,
+      assignment_title: a?.title ?? "Assignment",
+      topic_title: t?.title ?? "",
+      course_title: course?.title ?? "",
+      course_slug: course?.slug ?? "",
+      user_id: s.user_id,
+      intern_name: p?.full_name ?? p?.email ?? "Intern",
+      intern_email: p?.email ?? "",
+      file_name: s.file_name,
+      status: s.status,
+      feedback: s.feedback,
+      submitted_at: s.submitted_at,
+    };
+  });
+}
+
+/** HR reviews a submission: approve (reviewed) or ask for changes + feedback. */
+export async function reviewSubmission(
+  id: string,
+  status: "reviewed" | "needs_changes",
+  feedback: string,
+): Promise<ActionResult> {
+  if (!(await isHr())) return { ok: false, message: "Only HR admins can do this." };
+  const me = await getServerUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("assignment_submissions")
+    .update({
+      status,
+      feedback: feedback.trim() === "" ? null : feedback.trim(),
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: me?.id ?? null,
+    })
+    .eq("id", id);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath("/admin/submissions");
+  return { ok: true };
 }

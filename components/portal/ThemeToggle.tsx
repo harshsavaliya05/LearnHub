@@ -10,7 +10,11 @@ function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
-/** Sun/moon toggle: persists to localStorage, flips `data-theme` on <html>. */
+/**
+ * Day/Night morph toggle (dribbble style): sky pill track with twinkling
+ * stars + drifting clouds, sliding knob where the sun's rays spin out and
+ * the cratered moon spins in. Persists to localStorage, flips `data-theme`.
+ */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(currentTheme);
 
@@ -25,25 +29,39 @@ export function ThemeToggle() {
     }
   };
 
+  const light = theme === "light";
+
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-pressed={theme === "light"}
-      title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--gh-border-strong)] bg-[var(--gh-active)] text-[var(--gh-muted)] transition-colors hover:border-[var(--gh-muted)] hover:text-[var(--gh-ink)] focus-visible:outline-2 focus-visible:outline-[var(--gh-blue-text)]"
+      aria-pressed={light}
+      title={light ? "Switch to dark mode" : "Switch to light mode"}
+      aria-label={light ? "Switch to dark mode" : "Switch to light mode"}
+      className={`dl-toggle${light ? " is-light" : ""}`}
     >
-      {theme === "dark" ? (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true" className="h-4 w-4">
-          <circle cx="8" cy="8" r="3.2" />
-          <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" />
+      <span className="dl-stars" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="dl-cloud c1" aria-hidden="true" />
+      <span className="dl-cloud c2" aria-hidden="true" />
+      <span className="dl-knob" aria-hidden="true">
+        <svg className="dl-sun" viewBox="0 0 24 24">
+          <g stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+            <path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" />
+          </g>
+          <circle cx="12" cy="12" r="5" fill="currentColor" />
+          <circle cx="10.4" cy="10.6" r="1.6" fill="#fff" opacity="0.55" />
         </svg>
-      ) : (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
-          <path d="M13.5 9.5A5.8 5.8 0 0 1 6.5 2.5a5.8 5.8 0 1 0 7 7Z" />
+        <svg className="dl-moon" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.2" fill="currentColor" />
+          <circle cx="9" cy="9.5" r="2.1" fill="#b9c2d4" />
+          <circle cx="14.5" cy="13.5" r="1.5" fill="#b9c2d4" />
+          <circle cx="10.5" cy="15.5" r="1" fill="#cdd4e2" />
         </svg>
-      )}
+      </span>
     </button>
   );
 }

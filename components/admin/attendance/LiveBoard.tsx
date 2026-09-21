@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import { StatRing } from "@/components/attendance/StatRing";
+import { SlidingTabs } from "@/components/attendance/SlidingTabs";
 import type { AttendanceLog, AttendanceSettings, InternMember, LeaveRequest } from "@/lib/supabase/attendance";
 
 type LiveBoardProps = {
@@ -10,6 +12,13 @@ type LiveBoardProps = {
   todayLogs: AttendanceLog[];
   todayLeaves: LeaveRequest[];
   settings: AttendanceSettings | null;
+};
+
+const LEAVE_LABEL: Record<string, string> = {
+  casual: "Casual",
+  sick: "Sick",
+  academic: "Academic",
+  other: "Other",
 };
 
 function initials(name: string | null, email: string): string {
@@ -24,44 +33,42 @@ function initials(name: string | null, email: string): string {
   return email.slice(0, 2).toUpperCase();
 }
 
-function memberOf(log: AttendanceLog, roster: Map<string, InternMember>): InternMember | undefined {
-  return roster.get(log.user_id);
-}
-
-function statusOf(log: AttendanceLog | undefined, onLeave: boolean): { label: string; cls: string } {
-  if (onLeave) return { label: "On Leave", cls: "att-pill-red" };
-  if (!log) return { label: "Absent", cls: "att-pill-muted" };
-  if (!log.check_in_time) return { label: "Not punched", cls: "att-pill-muted" };
-  if (log.check_in_time && !log.check_out_time) return { label: "Active", cls: "att-pill-green" };
+function statusOf(log: AttendanceLog | undefined, onLeave: boolean): { label: string; cls: string; color: string } {
+  if (onLeave) return { label: "On Leave", cls: "att-pill-red", color: "#f85149" };
+  if (!log) return { label: "Absent", cls: "att-pill-muted", color: "var(--gh-muted)" };
+  if (!log.check_in_time) return { label: "Not punched", cls: "att-pill-muted", color: "var(--gh-muted)" };
+  if (log.check_in_time && !log.check_out_time) return { label: "Active", cls: "att-pill-green", color: "#3fb950" };
   switch (log.status) {
     case "present":
-      return { label: "Present ✓", cls: "att-pill-green" };
+      return { label: "Present", cls: "att-pill-green", color: "#3fb950" };
     case "late":
-      return { label: "Late", cls: "att-pill-amber" };
+      return { label: "Late", cls: "att-pill-amber", color: "#d29922" };
     case "half_day":
-      return { label: "Half Day", cls: "att-pill-orange" };
+      return { label: "Half Day", cls: "att-pill-orange", color: "#db6d28" };
     case "leave":
-      return { label: "On Leave", cls: "att-pill-red" };
+      return { label: "On Leave", cls: "att-pill-red", color: "#f85149" };
     default:
-      return { label: "Absent", cls: "att-pill-muted" };
+      return { label: "Absent", cls: "att-pill-muted", color: "var(--gh-muted)" };
   }
 }
 
 export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoardProps) {
-  const [filter, setFilter] = useState<"all" | "present" | "absent">("all");
+  const [filter, setFilter] = useState<"all" | "present" | "leave" | "absent">("all");
 
-  const roster = new Map(interns.map((i) => [i.id, i]));
   const logsByUser = new Map<string, AttendanceLog>();
   for (const log of todayLogs) logsByUser.set(log.user_id, log);
-  const leaveUserIds = new Set(todayLeaves.map((l) => l.user_id));
+  const leaveByUser = new Map<string, LeaveRequest>();
+  for (const l of todayLeaves) leaveByUser.set(l.user_id, l);
 
   const merged = interns.map((intern) => {
     const log = logsByUser.get(intern.id);
-    const onLeave = leaveUserIds.has(intern.id);
+    const leave = leaveByUser.get(intern.id);
+    const onLeave = Boolean(leave);
     const status = statusOf(log, onLeave);
-    return { intern, log, onLeave, status };
+    return { intern, log, leave, onLeave, status };
   });
 
+  const total = merged.length;
   const activeCount = merged.filter((m) => m.log?.check_in_time && !m.log.check_out_time).length;
   const onLeaveCount = merged.filter((m) => m.onLeave).length;
   const absentCount = merged.filter((m) => !m.log && !m.onLeave).length;
@@ -69,8 +76,11 @@ export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoa
     (m) => m.log?.check_in_time && m.log.check_out_time,
   ).length;
 
+  const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+
   const filtered = merged.filter((m) => {
     if (filter === "present") return Boolean(m.log);
+    if (filter === "leave") return m.onLeave;
     if (filter === "absent") return !m.log && !m.onLeave;
     return true;
   });
@@ -94,110 +104,102 @@ export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoa
             Live status — anything after the on-time cut-off <b>{cutoff}</b> counts as late.
           </p>
         </div>
-        <div className="att-tabs">
-          {(
-            [
-              ["all", `All (${merged.length})`],
-              ["present", `Present (${presentCount + activeCount})`],
-              ["absent", `Absent (${absentCount})`],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilter(key)}
-              className={`att-tab ${filter === key ? "att-tab-active" : ""}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <LiveStat label="Active now" value={String(activeCount)} pill="att-pill-green" />
-        <LiveStat label="Present / done" value={String(presentCount)} pill="att-pill-green" />
-        <LiveStat label="On leave" value={String(onLeaveCount)} pill="att-pill-red" />
-        <LiveStat label="Absent" value={String(absentCount)} pill="att-pill-muted" />
+        <SlidingTabs
+          label="Filter employees"
+          activeId={filter}
+          onSelect={(id) => setFilter(id as "all" | "present" | "leave" | "absent")}
+          tabs={[
+            { id: "all", label: `All (${merged.length})` },
+            { id: "present", label: `Present (${presentCount + activeCount})` },
+            { id: "leave", label: `On Leave (${onLeaveCount})` },
+            { id: "absent", label: `Absent (${absentCount})` },
+          ]}
+        />
       </div>
 
       <section className="att-glass">
-        <div className="relative flex flex-col">
-          {filtered.length === 0 ? (
-            <p className="t-faint p-6 text-center text-sm">No interns yet.</p>
-          ) : (
-            filtered.map(({ intern, log, onLeave, status }, i) => {
-              const member = memberOf(log as AttendanceLog, roster);
-              return (
-                <div
-                  key={intern.id}
-                  className={`flex flex-wrap items-center gap-3 px-5 py-3.5 sm:px-6 ${
-                    i > 0 ? "border-t border-[rgba(255,255,255,0.10)]" : ""
-                  }`}
-                >
-                  <span className="t-active t-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold">
-                    {initials(member?.full_name ?? null, intern.email)}
+        <div className="relative p-6 sm:p-7">
+          <h2 className="t-text text-base font-extrabold tracking-tight">Attendance Stats</h2>
+          <div className="mt-5 flex flex-wrap items-start justify-around gap-6">
+            <StatRing
+              pct={pct(presentCount + activeCount)}
+              color="#3fb950"
+              label="Present"
+              sub={`${presentCount + activeCount} punched in`}
+            />
+            <StatRing
+              pct={pct(onLeaveCount)}
+              color="#d29922"
+              label="On Leave"
+              sub={`${onLeaveCount} approved`}
+            />
+            <StatRing
+              pct={pct(absentCount)}
+              color="var(--gh-faint)"
+              label="Absent"
+              sub={`${absentCount} no punch`}
+            />
+          </div>
+        </div>
+      </section>
+
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="t-text text-base font-extrabold tracking-tight">Real-time employee status</h2>
+        <span className="att-pill att-pill-green">
+          <span className="dot" /> {activeCount} active now
+        </span>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="att-glass">
+          <div className="relative p-8 text-center">
+            <p className="t-faint text-sm">No interns match this filter.</p>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {filtered.map(({ intern, log, leave, status }) => {
+            const activity = leave
+              ? `${LEAVE_LABEL[leave.leave_type] ?? "Leave"} · till ${leave.end_date}`
+              : log?.check_in_time
+                ? log.check_out_time
+                  ? `${formatTime(log.check_in_time)} → ${formatTime(log.check_out_time)} · ${formatMinutes(log.total_minutes ?? 0)}`
+                  : `In ${formatTime(log.check_in_time)} · active`
+                : "No punch yet";
+            return (
+              <article key={intern.id} className="att-tile p-4">
+                <div className="flex items-center gap-3">
+                  <span className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold">
+                    {initials(intern.full_name ?? null, intern.email)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="t-text truncate text-sm font-bold">
                       {intern.full_name || intern.email}
                     </p>
-                    <p className="t-faint truncate text-xs">{intern.email}</p>
+                    <p className="t-faint truncate text-[11px]">Intern</p>
                   </div>
-                  {log?.check_in_time ? (
-                    <div className="hidden text-right sm:block">
-                      <p className="att-monitor t-text text-xs font-bold">
-                        In {formatTime(log.check_in_time)}
-                      </p>
-                      <p className="att-monitor t-faint text-xs">
-                        {log.check_out_time
-                          ? `Out ${formatTime(log.check_out_time)} · ${formatMinutes(log.total_minutes ?? 0)}`
-                          : "Active"}
-                      </p>
-                    </div>
-                  ) : null}
                   <span className={`att-pill ${status.cls}`}>
                     <span className="dot" />
                     {status.label}
                   </span>
                 </div>
-              );
-            })
-          )}
+                <div className="t-border-muted mt-3 flex items-center justify-between gap-3 border-t pt-3">
+                  <div className="min-w-0">
+                    <p className="t-faint text-[11px] font-semibold tracking-wider uppercase">Status</p>
+                    <p className="truncate text-[13px] font-bold" style={{ color: status.color }}>
+                      {status.label}
+                    </p>
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <p className="t-faint text-[11px] font-semibold tracking-wider uppercase">Activity Time</p>
+                    <p className="att-monitor t-text truncate text-xs font-bold">{activity}</p>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
-      </section>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <LegendRow dot="dot-green" label="On Time / Active" />
-        <LegendRow dot="dot-amber" label="Late (after cutoff)" />
-        <LegendRow dot="dot-red" label="On Leave" />
-        <LegendRow dot="dot-orange" label="Half Day" />
-        <LegendRow dot="dot-muted" label="Absent / Logged Out" />
-        <LegendRow dot="dot-green" label="Done (punched out)" />
-      </div>
-    </div>
-  );
-}
-
-function LiveStat({ label, value, pill }: { label: string; value: string; pill: string }) {
-  return (
-    <div className="att-glass">
-      <div className="relative p-5">
-        <p className={`att-stat-num text-3xl font-extrabold tracking-tight tabular-nums`}>{value}</p>
-        <p className="t-muted mt-1 text-xs font-bold">{label}</p>
-        <span className={`att-pill mt-3 ${pill}`}>
-          <span className="dot" /> live
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function LegendRow({ dot, label }: { dot: string; label: string }) {
-  return (
-    <div className="flex items-center gap-2.5 rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-4 py-3">
-      <span className={`day-dot ${dot}`} style={{ width: 10, height: 10 }} />
-      <span className="t-muted text-xs font-semibold">{label}</span>
+      )}
     </div>
   );
 }

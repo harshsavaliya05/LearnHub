@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { BackButton } from "@/components/portal/BackButton";
 import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
+import { DialogPortal } from "@/components/portal/DialogPortal";
 import {
   createChapter,
   createTopic,
@@ -227,6 +228,7 @@ export function CourseWorkspace({
       )}
 
       {(dialog.name === "chapter" || dialog.name === "topic") ? (
+        <DialogPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -342,6 +344,7 @@ export function CourseWorkspace({
             </div>
           </div>
         </div>
+        </DialogPortal>
       ) : null}
 
       {dialog.name === "confirm" ? (

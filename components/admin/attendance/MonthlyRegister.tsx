@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { formatTime } from "@/lib/supabase/attendance-utils";
+import { dateKey, formatTime } from "@/lib/supabase/attendance-utils";
+import { PremiumSelect } from "@/components/portal/PremiumSelect";
 import type { AttendanceLog, AttendanceSettings, InternMember, LeaveRequest } from "@/lib/supabase/attendance";
 
 type RegisterProps = {
@@ -14,21 +16,39 @@ type RegisterProps = {
   month: number;
 };
 
-function dateKey(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
+const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 
-const STATUS_ORDER: Record<string, number> = {
-  present: 0,
-  late: 1,
-  half_day: 2,
-  leave: 3,
-  absent: 4,
-  none: 5,
+const STATUS_WORD: Record<string, { word: string; cls: string }> = {
+  present: { word: "Present", cls: "mx-present" },
+  late: { word: "Late", cls: "mx-late" },
+  half_day: { word: "Half", cls: "mx-half" },
+  leave: { word: "Leave", cls: "mx-leave" },
+  none: { word: "Absent", cls: "mx-absent" },
 };
 
+function initials(name: string | null, email: string): string {
+  if (name) {
+    return name
+      .split(" ")
+      .map((p) => p[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
+  }
+  return email.slice(0, 2).toUpperCase();
+}
+
 export function MonthlyRegister({ interns, logs, leaves, settings, year, month }: RegisterProps) {
+  void settings;
   const [selectedIntern, setSelectedIntern] = useState<string>("all");
+
+  const now = new Date();
+  const curYear = now.getFullYear();
+  const curMonth = now.getMonth() + 1;
+  const isCurrent = year === curYear && month === curMonth;
+
+  const prev = month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 };
+  const next = month === 12 ? { y: year + 1, m: 1 } : { y: year, m: month + 1 };
 
   const daysInMonth = new Date(year, month, 0).getDate();
 
@@ -69,19 +89,15 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
     return "none";
   };
 
-  const dotFor = (status: string): string => {
-    switch (status) {
-      case "present":
-        return "dot-green";
-      case "late":
-        return "dot-amber";
-      case "half_day":
-        return "dot-orange";
-      case "leave":
-        return "dot-red";
-      default:
-        return "dot-muted";
-    }
+  const hoursFor = (internId: string, date: string): string => {
+    const log = logByUserDate.get(internId)?.get(date);
+    if (!log) return "–";
+    const mins = log.total_minutes ?? 0;
+    if (mins <= 0) return "–";
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h === 0) return `${m}m`;
+    return m === 0 ? `${h}h` : `${h}h ${m}m`;
   };
 
   const csv = useMemo(() => {
@@ -109,6 +125,11 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
     URL.revokeObjectURL(url);
   };
 
+  const monthLabel = new Date(year, month - 1, 1).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+  });
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -116,135 +137,146 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
           <p className="t-green text-xs font-semibold tracking-[0.14em] uppercase">HR workspace</p>
           <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">Monthly Register</h1>
           <p className="t-muted mt-1 text-sm">
-            {new Date(year, month - 1, 1).toLocaleDateString("en-IN", {
-              month: "long",
-              year: "numeric",
-            })}{" "}
-            · {interns.length} interns
+            {monthLabel} · {interns.length} interns
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <select
+        <div className="flex flex-wrap items-center gap-2">
+          <PremiumSelect
+            label="Filter by intern"
             value={selectedIntern}
-            onChange={(e) => setSelectedIntern(e.target.value)}
-            className="primer-input"
-            style={{ width: "auto", minWidth: 180 }}
-          >
-            <option value="all">All interns</option>
-            {interns.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.full_name || i.email}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedIntern}
+            className="!w-auto min-w-40"
+            options={[
+              { value: "all", label: "All interns" },
+              ...interns.map((i) => ({ value: i.id, label: i.full_name || i.email })),
+            ]}
+          />
           <button type="button" onClick={downloadCsv} className="btn-primer-primary w-auto px-4">
-            ⬇ Export CSV
+            Export CSV
           </button>
         </div>
       </div>
 
-      <div className="att-glass overflow-hidden">
-        <div className="relative max-h-[80vh] overflow-auto">
-          <div className="min-w-[760px]">
-            <div className="flex border-b border-[rgba(255,255,255,0.10)] bg-[rgba(0,0,0,0.22)]">
-              <div className="w-52 shrink-0 px-4 py-3 text-xs font-bold uppercase tracking-wider t-muted">
-                Intern
-              </div>
-              {Array.from({ length: daysInMonth }, (_, i) => {
-                const dow = new Date(year, month - 1, i + 1).getDay();
-                const isWeekend = dow === 0 || dow === 6;
-                return (
-                  <div
-                    key={i}
-                    className={`w-9 shrink-0 text-center text-[10px] font-bold uppercase ${
-                      isWeekend ? "t-faint" : "t-muted"
-                    }`}
-                    style={{ lineHeight: "40px" }}
-                  >
-                    {i + 1}
-                  </div>
-                );
-              })}
-              <div className="w-16 shrink-0 px-2 py-3 text-[10px] font-bold uppercase tracking-wider t-muted">
-                Avg
-              </div>
+      <section className="att-glass overflow-hidden">
+        <div className="relative">
+          <div className="flex items-center justify-between gap-3 border-b border-[rgba(255,255,255,0.10)] px-4 py-3 sm:px-5">
+            <h2 className="t-text text-base font-extrabold tracking-tight">Calendar</h2>
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/admin/attendance/register?y=${prev.y}&m=${prev.m}`}
+                prefetch
+                aria-label="Previous month"
+                className="att-pill-btn"
+                style={{ width: 34, height: 32, padding: 0 }}
+              >
+                ‹
+              </Link>
+              {isCurrent ? (
+                <span className="att-pill att-pill-green">Today</span>
+              ) : (
+                <Link href="/admin/attendance/register" prefetch className="att-pill-btn" style={{ height: 32 }}>
+                  Today
+                </Link>
+              )}
+              {isCurrent ? (
+                <span
+                  aria-hidden="true"
+                  className="att-pill-btn opacity-40"
+                  style={{ width: 34, height: 32, padding: 0 }}
+                >
+                  ›
+                </span>
+              ) : (
+                <Link
+                  href={`/admin/attendance/register?y=${next.y}&m=${next.m}`}
+                  prefetch
+                  aria-label="Next month"
+                  className="att-pill-btn"
+                  style={{ width: 34, height: 32, padding: 0 }}
+                >
+                  ›
+                </Link>
+              )}
             </div>
+          </div>
 
-            {visibleInterns.length === 0 ? (
-              <p className="t-faint p-6 text-center text-sm">No interns yet.</p>
-            ) : (
-              visibleInterns.map((intern, ri) => {
-                let statuses: string[] = [];
-                for (let d = 1; d <= daysInMonth; d++) {
-                  const date = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-                  statuses.push(statusFor(intern.id, date));
-                }
-                const attendable = statuses.filter((s) => s !== "none");
-                const avg =
-                  attendable.length > 0
-                    ? statuses.filter((s) => STATUS_ORDER[s] <= STATUS_ORDER.half_day).length /
-                      attendable.length
-                    : null;
+          <div className="overflow-auto">
+            <div className="min-w-[900px]">
+              <div className="flex border-b border-[rgba(255,255,255,0.10)] bg-[rgba(0,0,0,0.22)]">
+                <div className="t-muted w-48 shrink-0 px-4 py-3 text-xs font-bold tracking-wider uppercase">
+                  Employee
+                </div>
+                {Array.from({ length: daysInMonth }, (_, i) => {
+                  const dow = new Date(year, month - 1, i + 1).getDay();
+                  const isWeekend = dow === 0 || dow === 6;
+                  return (
+                    <div key={i} className={`mx-head ${isWeekend ? "mx-dim" : ""}`}>
+                      <span className="mx-dow">{DOW[dow]}</span>
+                      <span className="mx-date">{i + 1}</span>
+                    </div>
+                  );
+                })}
+              </div>
 
-                return (
+              {visibleInterns.length === 0 ? (
+                <p className="t-faint p-6 text-center text-sm">No interns yet.</p>
+              ) : (
+                visibleInterns.map((intern, ri) => (
                   <div
                     key={intern.id}
                     className={`flex ${
                       ri > 0 ? "border-t border-[rgba(255,255,255,0.07)]" : ""
                     } hover:bg-[rgba(255,255,255,0.03)]`}
                   >
-                    <div className="w-52 shrink-0 truncate px-4 py-3">
-                      <p className="t-text truncate text-sm font-bold">
-                        {intern.full_name || "—"}
-                      </p>
-                      <p className="t-faint truncate text-[11px]">{intern.email}</p>
+                    <div className="flex w-48 shrink-0 items-center gap-2.5 px-4 py-2.5">
+                      <span className="t-active t-accent flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold">
+                        {initials(intern.full_name ?? null, intern.email)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="t-text truncate text-[13px] font-bold">
+                          {intern.full_name || "—"}
+                        </p>
+                        <p className="t-faint truncate text-[11px]">{intern.email}</p>
+                      </div>
                     </div>
-                    {statuses.map((s, di) => {
-                      const date = `${year}-${String(month).padStart(2, "0")}-${String(di + 1).padStart(2, "0")}`;
+                    {Array.from({ length: daysInMonth }, (_, di) => {
+                      const d = di + 1;
+                      const date = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+                      const s = statusFor(intern.id, date);
+                      const meta = STATUS_WORD[s] ?? STATUS_WORD.none;
                       const log = logByUserDate.get(intern.id)?.get(date);
-                      const dow = new Date(year, month - 1, di + 1).getDay();
+                      const dow = new Date(year, month - 1, d).getDay();
                       const isWeekend = dow === 0 || dow === 6;
                       return (
                         <div
                           key={di}
-                          className="flex w-9 shrink-0 flex-col items-center justify-center py-3"
+                          className={`mx-cell ${isWeekend && s === "none" ? "mx-dim" : ""}`}
                           title={
                             log
                               ? `${date}\n${formatTime(log.check_in_time)} → ${formatTime(
                                   log.check_out_time,
-                                )} · ${Math.round((log.total_minutes ?? 0) / 60)}h`
-                              : s === "none"
-                                ? isWeekend
-                                  ? `${date} · Weekend`
-                                  : `${date} · Absent`
-                                : date
+                                )} · ${hoursFor(intern.id, date)}`
+                              : `${date} · ${statusToWord(s)}`
                           }
                         >
-                          <span
-                            className={`day-dot ${dotFor(s)} ${isWeekend && s === "none" ? "opacity-30" : ""}`}
-                            style={{ width: 10, height: 10 }}
-                          />
+                          <span className={`mx-word ${meta.cls}`}>{meta.word}</span>
+                          <span className="mx-hours">{hoursFor(intern.id, date)}</span>
                         </div>
                       );
                     })}
-                    <div className="flex w-16 shrink-0 items-center justify-center px-2">
-                      <span className="t-text text-sm font-bold tabular-nums">
-                        {avg === null ? "—" : `${Math.round(avg * 100)}%`}
-                      </span>
-                    </div>
                   </div>
-                );
-              })
-            )}
+                ))
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <div className="flex flex-wrap gap-3">
-        <LegendSquare dot="dot-green" label="On Time (≤ cutoff)" />
+        <LegendSquare dot="dot-green" label="Present" />
         <LegendSquare dot="dot-amber" label="Late" />
         <LegendSquare dot="dot-orange" label="Half Day" />
-        <LegendSquare dot="dot-red" label="Approved Leave" />
+        <LegendSquare dot="dot-red" label="Leave" />
         <LegendSquare dot="dot-muted" label="Absent" />
       </div>
     </div>

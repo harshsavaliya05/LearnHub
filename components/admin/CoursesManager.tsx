@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 
 import { createCourse, deleteCourse, updateCourse, type Course } from "@/lib/supabase/courses";
+import { CourseCard3D } from "@/components/courses/CourseCard3D";
+import { DialogPortal } from "@/components/portal/DialogPortal";
 
 type ModalState =
   | { mode: "closed" }
@@ -24,6 +26,25 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
   const [icon, setIcon] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+
+  /** Launch animation (orb spins + grows), then navigate to the workspace. */
+  const openCourse = (course: Course) => (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    if (openingId) return;
+    const href = `/admin/courses/${course.id}`;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      router.push(href);
+      return;
+    }
+    setOpeningId(course.id);
+    window.setTimeout(() => router.push(href), 520);
+  };
+
+  /** Warm the workspace on hover so it opens instantly on click. */
+  const prefetchCourse = (course: Course) => () => {
+    router.prefetch(`/admin/courses/${course.id}`);
+  };
 
   const openCreate = () => {
     setTitle("");
@@ -96,7 +117,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
         <button
           type="button"
           onClick={openCreate}
-          className="btn-primer-primary w-auto px-4"
+          className="btn-primer-primary course3d-cta w-auto px-4"
           style={{ maxWidth: 220 }}
         >
           + Add New Language
@@ -104,63 +125,64 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
       </div>
 
       {initialCourses.length === 0 ? (
-        <div className="rounded-xl border t-border t-card p-8 text-center">
-          <p className="text-sm font-semibold t-text">No courses yet</p>
-          <p className="mt-1 text-sm t-muted">
-            Run <code className="t-text-2 font-mono text-[13px]">lib/supabase/schema.sql</code>{" "}
-            in Supabase to seed HTML, CSS, JavaScript and more — or add your first language
-            above.
-          </p>
+        <div className="att-glass">
+          <div className="relative p-8 text-center">
+            <p className="text-sm font-semibold t-text">No courses yet</p>
+            <p className="mt-1 text-sm t-muted">
+              Run <code className="t-text-2 font-mono text-[13px]">lib/supabase/schema.sql</code>{" "}
+              in Supabase to seed HTML, CSS, JavaScript and more — or add your first language
+              above.
+            </p>
+          </div>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {initialCourses.map((course) => (
-            <article
+        <div className="course3d-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {initialCourses.map((course, i) => (
+            <CourseCard3D
               key={course.id}
-              className="flex min-w-0 flex-col gap-3 rounded-xl border t-border t-card p-5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg t-active text-base font-extrabold t-accent">
-                  {(course.icon || course.title).slice(0, 2).toUpperCase()}
-                </span>
-                <span className="primer-label">{course.slug}</span>
-              </div>
-              <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="truncate text-lg font-bold t-text">{course.title}</h2>
-                <p className="line-clamp-2 min-h-10 text-sm leading-6 t-muted">
-                  {course.description || "No description yet."}
-                </p>
-              </div>
-              <div className="mt-auto flex gap-2 pt-1">
-                <a
-                  href={`/admin/courses/${course.id}`}
-                  className="btn-primer-secondary flex-1 !h-9 text-[13px]"
-                >
-                  Open
-                </a>
-                <button
-                  type="button"
-                  onClick={() => openEdit(course)}
-                  aria-label={`Edit ${course.title}`}
-                  className="btn-mini"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openDelete(course)}
-                  aria-label={`Delete ${course.title}`}
-                  className="btn-mini btn-mini-danger"
-                >
-                  Delete
-                </button>
-              </div>
-            </article>
+              title={course.title}
+              slug={course.slug}
+              description={course.description}
+              icon={course.icon}
+              index={i}
+              launching={openingId === course.id}
+              actions={
+                <>
+                  <a
+                    href={`/admin/courses/${course.id}`}
+                    onClick={openCourse(course)}
+                    onMouseEnter={prefetchCourse(course)}
+                    onFocus={prefetchCourse(course)}
+                    aria-disabled={openingId !== null}
+                    className="btn-primer-secondary flex-1 h-9! text-[13px]"
+                  >
+                    {openingId === course.id ? "Opening…" : "Open"}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => openEdit(course)}
+                    aria-label={`Edit ${course.title}`}
+                    className="btn-mini h-9!"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openDelete(course)}
+                    aria-label={`Delete ${course.title}`}
+                    className="btn-mini btn-mini-danger h-9!"
+                  >
+                    Delete
+                  </button>
+                </>
+              }
+            />
           ))}
         </div>
       )}
 
       {modal.mode !== "closed" ? (
+        <DialogPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -314,6 +336,7 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
             </div>
           </div>
         </div>
+        </DialogPortal>
       ) : null}
     </div>
   );

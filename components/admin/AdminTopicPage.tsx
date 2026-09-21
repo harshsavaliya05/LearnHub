@@ -23,6 +23,7 @@ import {
 } from "@/lib/supabase/courses";
 import { MaterialManager } from "./MaterialManager";
 import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
+import { DialogPortal } from "@/components/portal/DialogPortal";
 
 export type TreeChapter = Chapter & {
   topics: Array<
@@ -439,6 +440,7 @@ export function AdminTopicPage({
       </div>
 
       {(dialog.name === "quiz" || dialog.name === "assignment") ? (
+        <DialogPortal>
         <div
           role="dialog"
           aria-modal="true"
@@ -625,6 +627,7 @@ export function AdminTopicPage({
             </div>
           </div>
         </div>
+        </DialogPortal>
       ) : null}
 
       {dialog.name === "confirm" ? (

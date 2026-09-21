@@ -4,17 +4,27 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { BackButton } from "@/components/portal/BackButton";
-import type { Course, CourseOutline } from "@/lib/supabase/courses";
+import type { Course, CourseOutline, TopicProgressState } from "@/lib/supabase/courses";
 
 /**
  * Intern course page: GitHub-style chapter file browser. Each chapter is a
  * folder row; expanding it reveals topic rows with a View button. Clicking a
  * topic opens its own detail page — no sidebar, no sticky topic jumper.
+ * Completed topics show a green tick; the header bar fills as you finish.
  */
-export function CourseMap({ course, outline }: { course: Course; outline: CourseOutline }) {
+export function CourseMap({
+  course,
+  outline,
+  progress,
+}: {
+  course: Course;
+  outline: CourseOutline;
+  progress: TopicProgressState;
+}) {
   const [openChapterId, setOpenChapterId] = useState<string | null>(
     outline[0]?.id ?? null,
   );
+  const doneSet = new Set(progress.completedIds);
 
   const toggle = (id: string) =>
     setOpenChapterId((prev) => (prev === id ? null : id));
@@ -32,6 +42,26 @@ export function CourseMap({ course, outline }: { course: Course; outline: Course
           <span className="primer-label mr-2">{course.slug}</span>
           {course.description || "No description yet."}
         </p>
+        {progress.total > 0 ? (
+          <div className="mt-3 flex items-center gap-3">
+            <div
+              className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-[var(--gh-active)]"
+              role="progressbar"
+              aria-valuenow={progress.pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Course progress"
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#1f6feb] via-[#8957e5] to-[#3fb950]"
+                style={{ width: `${progress.pct}%` }}
+              />
+            </div>
+            <span className="t-faint font-mono text-xs whitespace-nowrap tabular-nums">
+              {progress.done}/{progress.total} · {progress.pct}%
+            </span>
+          </div>
+        ) : null}
       </div>
 
       {outline.length === 0 ? (
@@ -88,6 +118,15 @@ export function CourseMap({ course, outline }: { course: Course; outline: Course
                             <span className="t-faint font-mono text-xs">
                               {ci + 1}.{ti + 1}
                             </span>
+                            {doneSet.has(topic.id) ? (
+                              <span
+                                aria-label="Completed"
+                                title="Completed"
+                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[rgba(63,185,80,0.16)] text-[11px] font-extrabold t-green"
+                              >
+                                ✓
+                              </span>
+                            ) : null}
                             <Link
                               href={`/courses/${course.slug}/topics/${topic.id}`}
                               className="min-w-0 flex-1 truncate text-sm font-semibold t-text group-hover:text-[var(--gh-accent-strong)]"

@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { ConfirmDialog } from "@/components/portal";
+import { ConfirmDialog, DialogPortal } from "@/components/portal";
+import { dateKey } from "@/lib/supabase/attendance-utils";
 import { cancelLeaveRequest, submitLeaveRequest, type LeaveRequest } from "@/lib/supabase/attendance";
 
 const LEAVE_TYPES: Array<{ value: LeaveRequest["leave_type"]; label: string }> = [
@@ -12,6 +13,35 @@ const LEAVE_TYPES: Array<{ value: LeaveRequest["leave_type"]; label: string }> =
   { value: "academic", label: "Academic / Exam" },
   { value: "other", label: "Other" },
 ];
+
+function leaveDays(start: string, end: string): number {
+  const s = new Date(`${start}T00:00:00`).getTime();
+  const e = new Date(`${end}T00:00:00`).getTime();
+  if (Number.isNaN(s) || Number.isNaN(e) || e < s) return 1;
+  return Math.round((e - s) / 86400000) + 1;
+}
+
+function statusPill(status: string): string {
+  switch (status) {
+    case "approved":
+      return "att-pill-green";
+    case "rejected":
+      return "att-pill-red";
+    default:
+      return "att-pill-amber";
+  }
+}
+
+function statusWord(status: string): string {
+  switch (status) {
+    case "approved":
+      return "Approved";
+    case "rejected":
+      return "Rejected";
+    default:
+      return "Pending";
+  }
+}
 
 export function LeavePanel({ leaves }: { leaves: LeaveRequest[] }) {
   const router = useRouter();
@@ -24,7 +54,7 @@ export function LeavePanel({ leaves }: { leaves: LeaveRequest[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dateKey(new Date());
 
   const handleSubmit = async () => {
     setBusy(true);
@@ -57,7 +87,10 @@ export function LeavePanel({ leaves }: { leaves: LeaveRequest[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-end">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="t-text text-base font-extrabold tracking-tight">
+          My requests <span className="t-faint font-semibold">· {leaves.length}</span>
+        </h2>
         <button type="button" onClick={() => setOpen(true)} className="btn-primer-primary w-auto px-4">
           + Apply Leave
         </button>
@@ -73,48 +106,42 @@ export function LeavePanel({ leaves }: { leaves: LeaveRequest[] }) {
           </div>
         </div>
       ) : (
-        <section className="att-glass">
-          <div className="relative flex flex-col">
-            {leaves.map((l, i) => (
-              <div
-                key={l.id}
-                className={`flex flex-wrap items-center justify-between gap-3 px-6 py-4 ${
-                  i > 0 ? "border-t border-[rgba(255,255,255,0.10)]" : ""
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="t-text text-sm font-bold">{statusLabel(l.status)}</p>
-                    <span className="primer-label">{typeLabel(l.leave_type)}</span>
-                  </div>
-                  <p className="t-faint mt-1 text-xs">
-                    {l.start_date} → {l.end_date}
-                  </p>
-                  <p className="t-muted mt-0.5 line-clamp-1 text-sm">{l.reason}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  {l.review_comment ? (
-                    <span className="t-faint text-xs">{l.review_comment}</span>
-                  ) : null}
-                  {l.status === "pending" ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setCancelTarget(l)}
-                      className="att-pill-btn att-pill-btn-danger"
-                      style={{ height: 32, padding: "0 12px", fontSize: 12 }}
-                    >
-                      Cancel request
-                    </button>
-                  ) : null}
-                </div>
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          {leaves.map((l) => (
+            <article key={l.id} className="att-tile p-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="t-text truncate text-sm font-bold">{typeLabel(l.leave_type)}</p>
+                <span className={`att-pill ${statusPill(l.status)}`}>
+                  <span className="dot" />
+                  {statusWord(l.status)}
+                </span>
               </div>
-            ))}
-          </div>
-        </section>
+              <p className="t-text-2 mt-3 text-[13px] font-semibold">
+                {l.start_date} → {l.end_date}
+                <span className="t-faint font-normal"> · {leaveDays(l.start_date, l.end_date)}d</span>
+              </p>
+              <p className="t-muted mt-1 line-clamp-3 text-[13px] leading-5">Reason: {l.reason}</p>
+              {l.review_comment ? (
+                <p className="t-faint mt-2 line-clamp-2 text-xs">HR note: {l.review_comment}</p>
+              ) : null}
+              {l.status === "pending" ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setCancelTarget(l)}
+                  className="att-pill-btn att-pill-btn-danger mt-3"
+                  style={{ height: 34, padding: "0 14px", fontSize: 12 }}
+                >
+                  Cancel request
+                </button>
+              ) : null}
+            </article>
+          ))}
+        </div>
       )}
 
       {open ? (
+        <DialogPortal>
         <form
           className="admin-dialog admin-dialog-backdrop"
           onClick={(e) => e.target === e.currentTarget && !busy && setOpen(false)}
@@ -221,6 +248,7 @@ export function LeavePanel({ leaves }: { leaves: LeaveRequest[] }) {
             </div>
           </div>
         </form>
+        </DialogPortal>
       ) : null}
 
       {cancelTarget ? (
@@ -237,19 +265,7 @@ export function LeavePanel({ leaves }: { leaves: LeaveRequest[] }) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function typeLabel(type: string): string {
   const found = LEAVE_TYPES.find((t) => t.value === type);
   return found?.label ?? type;
-}
-
-function statusLabel(status: string): string {
-  switch (status) {
-    case "approved":
-      return "✅ Approved";
-    case "rejected":
-      return "❌ Rejected";
-    default:
-      return "🕓 Pending";
-  }
 }
