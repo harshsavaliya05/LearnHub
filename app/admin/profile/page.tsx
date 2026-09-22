@@ -138,7 +138,7 @@ export default async function HrProfilePage() {
                   <Timeline
                     events={
                       p.created_at
-                        ? [{ date: p.created_at, label: "HR account created", detail: "Admin access granted" }]
+                        ? [{ date: p.created_at, label: "HR account created", detail: "Admin access granted", kind: "joined" }]
                         : []
                     }
                   />

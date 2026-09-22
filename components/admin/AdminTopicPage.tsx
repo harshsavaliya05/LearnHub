@@ -43,7 +43,7 @@ type Dialog =
  * workspace is now just a chapter/topic browser.
  *
  * FAST: only 1 topic's data comes in via props (not the full tree),
- * isliye View click par page instant khulta hai.
+ * so the page opens instantly on View click.
  */
 export function AdminTopicPage({
   course,

@@ -56,7 +56,9 @@ function Row({
   const [feedback, setFeedback] = useState(row.feedback ?? "");
   const [busy, setBusy] = useState<"reviewed" | "needs_changes" | null>(null);
   const [opening, setOpening] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isReviewed = row.status === "reviewed";
 
   const review = async (status: "reviewed" | "needs_changes") => {
     if (busy) return;
@@ -68,6 +70,7 @@ function Row({
       setError(res.message);
       return;
     }
+    setEditing(false);
     onChanged();
   };
 
@@ -84,79 +87,124 @@ function Row({
     }
   };
 
+  const accent =
+    row.status === "reviewed" ? "#3fb950" : row.status === "needs_changes" ? "#f85149" : "#d29922";
+
   return (
-    <article className="att-tile p-4 transition duration-200 hover:-translate-y-0.5 sm:p-5">
+    <article
+      className="att-tile p-4 transition-colors duration-200 hover:border-[var(--gh-accent-strong)] sm:p-5"
+      style={{ borderLeft: `3px solid ${accent}` }}
+    >
+      {/* header: who + what + status */}
       <div className="flex items-start gap-3">
         <span className="t-active t-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-extrabold">
           {initials(row.intern_name, row.intern_email)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="t-text truncate text-sm font-extrabold tracking-tight">
+          <p className="t-text text-[15px] leading-5 font-extrabold tracking-tight">
             {row.assignment_title}
           </p>
-          <p className="t-faint mt-0.5 truncate text-xs">
+          <p className="t-faint mt-1 truncate text-xs">
             {row.course_title} · {row.topic_title}
-          </p>
-          <p className="t-muted mt-1 truncate text-xs">
-            {row.intern_name}
-            {row.intern_email ? (
-              <span className="t-faint"> · {row.intern_email}</span>
-            ) : null}
           </p>
         </div>
         {statusPill(row.status)}
       </div>
+      <p className="t-muted mt-2 truncate text-xs">
+        <span className="t-text-2 font-semibold">{row.intern_name}</span>
+        {row.intern_email ? <span className="t-faint"> · {row.intern_email}</span> : null}
+      </p>
 
-      <div className="t-border-muted mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        <span className="t-muted min-w-0 max-w-full truncate font-mono text-xs">
-          📄 {row.file_name}
+      {/* submission zone */}
+      <p className="t-faint mt-4 text-[10px] font-bold tracking-[0.14em] uppercase">
+        Submission
+      </p>
+      <div className="t-border-muted mt-1.5 flex items-center gap-3 rounded-xl border bg-[var(--gh-canvas)] p-3">
+        <span
+          aria-hidden="true"
+          className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold"
+        >
+          PDF
         </span>
-        <span className="flex shrink-0 items-center gap-2">
-          <span className="t-faint att-monitor text-[11px] font-bold whitespace-nowrap">
+        <div className="min-w-0 flex-1">
+          <p className="t-muted truncate font-mono text-xs" title={row.file_name}>
+            {row.file_name}
+          </p>
+          <p className="t-faint mt-0.5 text-[11px] font-semibold">
             {new Date(row.submitted_at).toLocaleString("en-IN", {
               day: "numeric",
               month: "short",
               hour: "2-digit",
               minute: "2-digit",
             })}
-          </span>
-          <button type="button" onClick={openPdf} disabled={opening} className="btn-mini">
-            {opening ? "Opening…" : "View PDF"}
+          </p>
+        </div>
+        <button type="button" onClick={openPdf} disabled={opening} className="btn-mini shrink-0 disabled:opacity-60">
+          {opening ? "Opening…" : "View PDF"}
+        </button>
+      </div>
+
+      {/* review zone */}
+      <p className="t-faint mt-4 text-[10px] font-bold tracking-[0.14em] uppercase">
+        Review
+      </p>
+      {isReviewed && !editing ? (
+        <div className="t-border-muted mt-1.5 flex flex-wrap items-center gap-2 rounded-xl border bg-[var(--gh-canvas)] p-3">
+          <p className="t-green min-w-0 flex-1 text-xs font-semibold">
+            ✓ Approved{row.feedback ? ` — “${row.feedback}”` : " — no feedback left."}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setFeedback(row.feedback ?? "");
+              setEditing(true);
+            }}
+            className="btn-mini shrink-0"
+          >
+            Change review
           </button>
-        </span>
-      </div>
+        </div>
+      ) : (
+        <>
+          <textarea
+            value={feedback}
+            onChange={(e) => setFeedback(e.target.value)}
+            rows={2}
+            placeholder="Good work, or what to fix…"
+            aria-label="Review feedback"
+            className="primer-input mt-1.5 w-full rounded-xl p-3 text-sm"
+          />
 
-      <label className="mt-3 flex flex-col gap-1.5">
-        <span className="t-faint text-[11px] font-bold tracking-wider uppercase">
-          Feedback
-        </span>
-        <textarea
-          value={feedback}
-          onChange={(e) => setFeedback(e.target.value)}
-          rows={2}
-          placeholder="Good work, or what to fix…"
-          className="primer-input w-full rounded-lg p-2.5 text-sm"
-        />
-      </label>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => review("reviewed")}
-          disabled={busy !== null}
-          className="btn-primer-primary w-auto px-4 h-9! text-[13px] disabled:opacity-50"
-        >
-          {busy === "reviewed" ? "Saving…" : "✓ Approve"}
-        </button>
-        <button
-          type="button"
-          onClick={() => review("needs_changes")}
-          disabled={busy !== null}
-          className="att-pill-btn att-pill-btn-danger w-auto disabled:opacity-50"
-        >
-          {busy === "needs_changes" ? "Saving…" : "Ask for changes"}
-        </button>
-      </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => review("reviewed")}
+              disabled={busy !== null}
+              className="btn-primer-primary w-auto px-4 h-9! text-[13px] disabled:opacity-50"
+            >
+              {busy === "reviewed" ? "Saving…" : "✓ Approve"}
+            </button>
+            <button
+              type="button"
+              onClick={() => review("needs_changes")}
+              disabled={busy !== null}
+              className="att-pill-btn att-pill-btn-danger w-auto disabled:opacity-50"
+            >
+              {busy === "needs_changes" ? "Saving…" : "Ask for changes"}
+            </button>
+            {isReviewed ? (
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                disabled={busy !== null}
+                className="btn-mini disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            ) : null}
+          </div>
+        </>
+      )}
       {error ? (
         <p role="alert" className="t-red mt-2 text-xs font-semibold">
           {error}

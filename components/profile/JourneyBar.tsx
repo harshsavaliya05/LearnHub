@@ -6,11 +6,25 @@ const WAVE =
   "M8 42 C 55 42, 68 12, 118 16 S 178 54, 228 46 S 288 10, 338 18 S 398 56, 448 44 S 518 12, 592 28";
 
 /**
- * Wavy "learning journey" progress: a zig-zag path that fills green along
- * its length with a flowing shimmer (process feel) + glowing head dot.
+ * Wavy "learning journey" progress: a zig-zag path that fills along its
+ * length with a flowing shimmer (process feel) + glowing head dot.
  * Pure SVG + CSS, responsive (viewBox scales), reduced-motion safe.
+ *
+ * Color is driven by an optional gradient trio (leaderboard passes the
+ * current rank's colors). Default stays classic green so course/profile
+ * usages render exactly as before.
  */
-export function JourneyBar({ pct }: { pct: number }) {
+export function JourneyBar({
+  pct,
+  from = "#238636",
+  mid = "#3fb950",
+  to = "#1a7f37",
+}: {
+  pct: number;
+  from?: string;
+  mid?: string;
+  to?: string;
+}) {
   const v = Math.max(0, Math.min(100, Math.round(pct)));
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const trackRef = useRef<SVGPathElement>(null);
@@ -38,9 +52,9 @@ export function JourneyBar({ pct }: { pct: number }) {
     >
       <defs>
         <linearGradient id={`${uid}-g`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#238636" />
-          <stop offset="0.55" stopColor="#3fb950" />
-          <stop offset="1" stopColor="#1a7f37" />
+          <stop offset="0" stopColor={from} />
+          <stop offset="0.55" stopColor={mid} />
+          <stop offset="1" stopColor={to} />
         </linearGradient>
         <mask id={`${uid}-m`}>
           <path
@@ -81,12 +95,26 @@ export function JourneyBar({ pct }: { pct: number }) {
         />
       </g>
 
-      {/* glowing head at progress tip */}
+      {/* glowing head at progress tip (glow follows the wave color) */}
       {v > 0 && v < 100 ? (
-        <circle cx={head.x} cy={head.y} r="7" fill="#3fb950" className="journey-head" />
+        <circle
+          cx={head.x}
+          cy={head.y}
+          r="7"
+          fill={mid}
+          className="journey-head"
+          style={{ filter: `drop-shadow(0 0 6px ${mid}E6)` }}
+        />
       ) : null}
       {v >= 100 ? (
-        <circle cx={head.x} cy={head.y} r="7" fill="#3fb950" opacity="0.9" />
+        <circle
+          cx={head.x}
+          cy={head.y}
+          r="7"
+          fill={mid}
+          opacity="0.9"
+          style={{ filter: `drop-shadow(0 0 6px ${mid}E6)` }}
+        />
       ) : null}
     </svg>
   );

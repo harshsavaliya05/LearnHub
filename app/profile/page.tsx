@@ -9,7 +9,6 @@ import { EnrollBox } from "@/components/profile/EnrollBox";
 import { ChipRow, FieldRow, FieldValue, Timeline, VerifiedBadge } from "@/components/profile/fields";
 import { GithubCard } from "@/components/profile/GithubCard";
 import { JourneyBar } from "@/components/profile/JourneyBar";
-import { PasswordForm } from "@/components/profile/PasswordForm";
 import { ProfileTabs } from "@/components/profile/ProfileTabs";
 import { ProjectManager } from "@/components/profile/ProjectManager";
 import { getMyMonth } from "@/lib/supabase/attendance";
@@ -46,22 +45,25 @@ export default async function MyProfilePage() {
 
   const timeline = [
     ...(p.created_at
-      ? [{ date: p.created_at, label: "Joined LearnHub", detail: "Intern profile created" }]
+      ? [{ date: p.created_at, label: "Joined LearnHub", detail: "Intern profile created", kind: "joined" }]
       : []),
     ...enrollments.map((e) => ({
       date: e.enrolled_at,
-      label: `Enrolled in ${e.course_title ?? "a course"}`,
+      label: e.completed ? `Completed ${e.course_title ?? "a course"}` : `Enrolled in ${e.course_title ?? "a course"}`,
       detail: null as string | null,
+      kind: e.completed ? "completed" : "enrolled",
     })),
     ...projects.map((pr) => ({
       date: pr.created_at,
       label: `Added project ${pr.name}`,
       detail: pr.status.replace("_", " "),
+      kind: "project",
     })),
     ...certificates.map((c) => ({
       date: c.completion_date,
       label: "Earned certificate",
       detail: c.course_name,
+      kind: "certificate",
     })),
   ].sort((a, b) => +new Date(b.date) - +new Date(a.date));
 
@@ -277,26 +279,6 @@ export default async function MyProfilePage() {
                 <SectionHead title="Activity Timeline" sub="Your LearnHub journey" />
                 <Timeline events={timeline} />
               </GlassCard>
-            ),
-          },
-          {
-            id: "settings",
-            label: "Settings",
-            content: (
-              <>
-                <GlassCard>
-                  <SectionHead title="Security" sub={identity?.provider === "github" ? "Signed in with GitHub OAuth" : "Password sign-in"} />
-                  <PasswordForm />
-                </GlassCard>
-                <GlassCard>
-                  <SectionHead title="Account" />
-                  <div className="t-border-muted divide-y divide-[var(--gh-border-muted)]">
-                    <FieldRow label="Email"><FieldValue value={p.email} /></FieldRow>
-                    <FieldRow label="Role"><FieldValue value="Intern" /></FieldRow>
-                    <FieldRow label="Last active"><FieldValue value={p.last_seen_at ? new Date(p.last_seen_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null} /></FieldRow>
-                  </div>
-                </GlassCard>
-              </>
             ),
           },
         ]}

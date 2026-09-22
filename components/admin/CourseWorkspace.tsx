@@ -11,19 +11,9 @@ import {
   createChapter,
   createTopic,
   deleteChapter,
-  type Assignment,
-  type Chapter,
   type Course,
-  type Material,
-  type Quiz,
-  type Topic,
+  type CourseOutline,
 } from "@/lib/supabase/courses";
-
-export type TreeChapter = Chapter & {
-  topics: Array<
-    Topic & { quizzes: Quiz[]; assignments: Assignment[]; materials: Material[] }
-  >;
-};
 
 type Dialog =
   | { name: "none" }
@@ -41,7 +31,7 @@ export function CourseWorkspace({
   initialTree,
 }: {
   course: Course;
-  initialTree: TreeChapter[];
+  initialTree: CourseOutline;
 }) {
   const [dialog, setDialog] = useState<Dialog>({ name: "none" });
   const [chapterTitle, setChapterTitle] = useState("");

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { BackButton } from "@/components/portal/BackButton";
+import { JourneyBar } from "@/components/profile/JourneyBar";
 import type { Course, CourseOutline, TopicProgressState } from "@/lib/supabase/courses";
 
 /**
@@ -43,23 +44,19 @@ export function CourseMap({
           {course.description || "No description yet."}
         </p>
         {progress.total > 0 ? (
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-1 flex max-w-xl flex-col gap-1">
+            <span className="t-faint font-mono text-xs whitespace-nowrap tabular-nums">
+              {progress.done}/{progress.total} · {progress.pct}%
+            </span>
             <div
-              className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-[var(--gh-active)]"
               role="progressbar"
               aria-valuenow={progress.pct}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-label="Course progress"
             >
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#1f6feb] via-[#8957e5] to-[#3fb950]"
-                style={{ width: `${progress.pct}%` }}
-              />
+              <JourneyBar pct={progress.pct} />
             </div>
-            <span className="t-faint font-mono text-xs whitespace-nowrap tabular-nums">
-              {progress.done}/{progress.total} · {progress.pct}%
-            </span>
           </div>
         ) : null}
       </div>

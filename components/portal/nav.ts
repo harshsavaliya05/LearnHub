@@ -1,6 +1,8 @@
 export type NavItem = {
   href: string;
   label: string;
+  /** Optional submenu (e.g. Interns → Monitoring, Submissions). */
+  children?: NavItem[];
 };
 
 /**
@@ -10,13 +12,26 @@ export type NavItem = {
  */
 export const adminNav: NavItem[] = [
   { href: "/admin", label: "Overview" },
-  { href: "/admin/interns", label: "Interns" },
+  { href: "/leaderboard", label: "Leaderboard" },
+  {
+    href: "/admin/interns",
+    label: "Interns",
+    children: [
+      { href: "/admin/monitoring", label: "Monitoring" },
+      { href: "/admin/submissions", label: "Submissions" },
+      { href: "/admin/doubts", label: "Doubts" },
+    ],
+  },
   { href: "/admin/courses", label: "Courses" },
   { href: "/admin/attendance", label: "Attendance" },
-  { href: "/admin/submissions", label: "Submissions" },
+  { href: "/admin/announcements", label: "Announcements" },
 ];
 
 export const internNav: NavItem[] = [
   { href: "/courses", label: "Courses" },
+  { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/doubts", label: "Doubts" },
   { href: "/attendance", label: "Attendance" },
+  { href: "/announcements", label: "Announcements" },
+  { href: "/submissions", label: "Submissions" },
 ];

@@ -122,6 +122,13 @@ export function CourseCard3D({
               className="course3d-veil"
               style={{ left: veil.x, top: veil.y, "--c3d-hue": hue } as CSSProperties}
             />
+            <span
+              aria-hidden="true"
+              className="course3d-veil-title"
+              style={{ "--c3d-hue": hue } as CSSProperties}
+            >
+              {title}
+            </span>
           </DialogPortal>
         ) : null}
       </>
@@ -137,8 +144,15 @@ export function CourseCard3D({
           <span
             aria-hidden="true"
             className="course3d-veil"
-            style={{ left: veil.x, top: veil.y }}
+            style={{ left: veil.x, top: veil.y, "--c3d-hue": hue } as CSSProperties}
           />
+          <span
+            aria-hidden="true"
+            className="course3d-veil-title"
+            style={{ "--c3d-hue": hue } as CSSProperties}
+          >
+            {title}
+          </span>
         </DialogPortal>
       ) : null}
     </>

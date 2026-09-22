@@ -1,18 +1,17 @@
 import { notFound } from "next/navigation";
 
 import { CourseWorkspace } from "@/components/admin/CourseWorkspace";
-import { getCourse, getCourseTree } from "@/lib/supabase/courses";
+import { getAdminCourseOutline } from "@/lib/supabase/courses";
 
 type PageProps = {
   params: Promise<{ courseId: string }>;
 };
 
-/** HR course workspace (server): course header + chapter → topic → tasks tree. */
+/** HR course workspace (server): light chapter → topic outline, opens instantly. */
 export default async function AdminCourseDetailPage({ params }: PageProps) {
   const { courseId } = await params;
-  const course = await getCourse(courseId);
-  if (!course) notFound();
+  const result = await getAdminCourseOutline(courseId);
+  if (!result) notFound();
 
-  const tree = await getCourseTree(courseId);
-  return <CourseWorkspace course={course} initialTree={tree} />;
+  return <CourseWorkspace course={result.course} initialTree={result.outline} />;
 }

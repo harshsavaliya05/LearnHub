@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { awardXp } from "./gamification";
 import { isHr } from "./roles";
 import { createClient, getServerUser } from "./server";
 
@@ -707,6 +708,83 @@ export async function getAdminTopicExtras(topicId: string): Promise<{
 }
 
 /**
+ * FAST course room load — outline + progress in 3 parallel rounds total.
+ * (Was: outline's 3 sequential rounds, then progress's 4 more = ~5s wait
+ * after the launch veil. Now the page lands right as the veil finishes.)
+ *
+ * Round 1: course-by-slug + current user (parallel).
+ * Round 2: chapters + ALL of the user's progress rows (parallel).
+ * Round 3: light topic list for those chapters (single query).
+ * Progress is computed by intersecting — no extra chapter/topic refetch.
+ */
+export async function getCourseRoomBySlug(
+  slug: string,
+): Promise<{ course: Course; outline: CourseOutline; progress: TopicProgressState } | null> {
+  const empty: TopicProgressState = { completedIds: [], done: 0, total: 0, pct: 0 };
+  const supabase = await createClient();
+  const [courseRes, me] = await Promise.all([
+    supabase
+      .from("courses")
+      .select("id,title,slug,description,icon")
+      .eq("slug", slug)
+      .single(),
+    getServerUser(),
+  ]);
+  const course = (courseRes.data ?? null) as Course | null;
+  if (!course) return null;
+
+  const [chaptersRes, progressRes] = await Promise.all([
+    supabase
+      .from("chapters")
+      .select("id,course_id,title,order_index")
+      .eq("course_id", course.id)
+      .order("order_index"),
+    me
+      ? supabase.from("topic_progress").select("topic_id").eq("user_id", me.id)
+      : Promise.resolve({ data: [] as Array<{ topic_id: string }> }),
+  ]);
+  const chapters = (chaptersRes.data ?? []) as Chapter[];
+  if (chapters.length === 0) return { course, outline: [], progress: empty };
+
+  const { data: topics } = await supabase
+    .from("topics")
+    .select("id,chapter_id,title,slug,order_index")
+    .in(
+      "chapter_id",
+      chapters.map((c) => c.id),
+    )
+    .order("order_index");
+  const topicList = (topics ?? []) as Array<
+    Pick<Topic, "id" | "chapter_id" | "title" | "slug" | "order_index">
+  >;
+
+  const byChapter = new Map<string, typeof topicList>();
+  for (const t of topicList) {
+    const list = byChapter.get(t.chapter_id) ?? [];
+    list.push(t);
+    byChapter.set(t.chapter_id, list);
+  }
+  const outline = chapters.map((chapter) => ({
+    ...chapter,
+    topics: byChapter.get(chapter.id) ?? [],
+  }));
+
+  // Progress: intersect my rows with this course's topic ids only.
+  const inCourse = new Set(topicList.map((t) => t.id));
+  const completedIds = ((progressRes.data ?? []) as Array<{ topic_id: string }>)
+    .map((r) => r.topic_id)
+    .filter((id) => inCourse.has(id));
+  const total = topicList.length;
+  const done = completedIds.length;
+  const progress: TopicProgressState =
+    total === 0
+      ? empty
+      : { completedIds, done, total, pct: Math.round((done / total) * 100) };
+
+  return { course, outline, progress };
+}
+
+/**
  * FAST single-topic admin view — for the View button.
  * Only 1 topic's data instead of the full tree (all topics + quizzes),
  * all queries parallel in a single round. Page opens instantly.
@@ -888,6 +966,59 @@ export async function getCourseOutlineBySlug(
  * full course tree (all topics + quizzes + assignments + materials). 3 small
  * sequential rounds, each parallel — so navigation is instant.
  */
+/**
+ * LIGHT admin workspace outline — course + chapters + topic titles only.
+ * The workspace accordion just lists titles (the topic View page loads its
+ * own data via `getAdminTopicDetail`), so skip the full tree's heavy
+ * payload (every topic's content + all quizzes/assignments/materials).
+ * 2 rounds — Open lands instantly like the intern side.
+ */
+export async function getAdminCourseOutline(
+  courseId: string,
+): Promise<{ course: Course; outline: CourseOutline } | null> {
+  const supabase = await createClient();
+  const [courseRes, chaptersRes] = await Promise.all([
+    supabase
+      .from("courses")
+      .select("id,title,slug,description,icon")
+      .eq("id", courseId)
+      .single(),
+    supabase
+      .from("chapters")
+      .select("id,course_id,title,order_index")
+      .eq("course_id", courseId)
+      .order("order_index"),
+  ]);
+  const course = (courseRes.data ?? null) as Course | null;
+  if (!course) return null;
+  const chapters = (chaptersRes.data ?? []) as Chapter[];
+  if (chapters.length === 0) return { course, outline: [] };
+
+  const { data: topics } = await supabase
+    .from("topics")
+    .select("id,chapter_id,title,slug,order_index")
+    .in(
+      "chapter_id",
+      chapters.map((c) => c.id),
+    )
+    .order("order_index");
+  const topicList = (topics ?? []) as Array<
+    Pick<Topic, "id" | "chapter_id" | "title" | "slug" | "order_index">
+  >;
+
+  const byChapter = new Map<string, typeof topicList>();
+  for (const t of topicList) {
+    const list = byChapter.get(t.chapter_id) ?? [];
+    list.push(t);
+    byChapter.set(t.chapter_id, list);
+  }
+  const outline = chapters.map((chapter) => ({
+    ...chapter,
+    topics: byChapter.get(chapter.id) ?? [],
+  }));
+  return { course, outline };
+}
+
 export type InternTopicDetail = {
   course: Course;
   chapter: Chapter;
@@ -1008,7 +1139,7 @@ export async function getAdminStats(): Promise<{
 }
 
 function friendlyError(message: string): string {
-  // Server log me asli wajah (dev terminal me dikhega, user ko safe text).
+  // Real reason goes to the server log (visible in the dev terminal); the user gets safe text.
   console.error(`[learnhub] database write failed: ${message}`);
   if (/duplicate key|unique/i.test(message)) return "This slug already exists. Use a different title or slug.";
   if (/row-level security|policy/i.test(message)) {
@@ -1105,6 +1236,8 @@ export async function markTopicDone(
     .upsert({ user_id: me.id, topic_id: topicId }, { onConflict: "user_id,topic_id" });
   if (error) return { ok: false, message: friendlyError(error.message) };
   await syncEnrollmentProgress(supabase, me.id, courseId);
+  // XP is silent: a failed award never blocks the completion.
+  await awardXp(me.id, "topic_complete", topicId);
   revalidatePath(`/courses/${courseSlug}`);
   revalidatePath(`/courses/${courseSlug}/topics/${topicId}`);
   revalidatePath("/profile");
@@ -1191,6 +1324,8 @@ export async function submitQuizAttempt(
     }
     return { ok: false, message: friendlyError(error.message) };
   }
+  // Correct on the single attempt earns quiz XP (silent, never blocks).
+  if (correct) await awardXp(me.id, "quiz_correct", quizId);
   revalidatePath(`/courses/${courseSlug}/topics/${topicId}`);
   return { ok: true, correct };
 }
@@ -1216,6 +1351,105 @@ export async function getMySubmissions(topicId: string): Promise<Submission[]> {
     .eq("user_id", me.id)
     .eq("topic_id", topicId);
   return (data ?? []) as Submission[];
+}
+
+export type MySubmissionRow = {
+  id: string;
+  file_name: string;
+  status: "submitted" | "reviewed" | "needs_changes";
+  feedback: string | null;
+  submitted_at: string;
+  assignment_title: string;
+  topic_id: string;
+  topic_title: string;
+  course_title: string;
+  course_slug: string;
+};
+
+/**
+ * Intern's own submissions across ALL courses — powers the My Submissions
+ * page: status pills + HR feedback in one place (no topic-hopping).
+ */
+export async function listMyAllSubmissions(): Promise<MySubmissionRow[]> {
+  const me = await getServerUser();
+  if (!me) return [];
+  const supabase = await createClient();
+  const { data: subs } = await supabase
+    .from("assignment_submissions")
+    .select("id,assignment_id,file_name,status,feedback,submitted_at")
+    .eq("user_id", me.id)
+    .order("submitted_at", { ascending: false });
+  const subList = (subs ?? []) as Array<{
+    id: string;
+    assignment_id: string;
+    file_name: string;
+    status: "submitted" | "reviewed" | "needs_changes";
+    feedback: string | null;
+    submitted_at: string;
+  }>;
+  if (subList.length === 0) return [];
+
+  const { data: assignments } = await supabase
+    .from("assignments")
+    .select("id,title,topic_id")
+    .in(
+      "id",
+      [...new Set(subList.map((s) => s.assignment_id))],
+    );
+  const assignmentList = (assignments ?? []) as Array<{ id: string; title: string; topic_id: string }>;
+  const assignmentById = new Map(assignmentList.map((a) => [a.id, a]));
+  if (assignmentList.length === 0) return [];
+
+  const { data: topics } = await supabase
+    .from("topics")
+    .select("id,title,chapter_id")
+    .in(
+      "id",
+      [...new Set(assignmentList.map((a) => a.topic_id))],
+    );
+  const topicList = (topics ?? []) as Array<{ id: string; title: string; chapter_id: string }>;
+  const topicById = new Map(topicList.map((t) => [t.id, t]));
+  if (topicList.length === 0) return [];
+
+  const { data: chapters } = await supabase
+    .from("chapters")
+    .select("id,course_id")
+    .in(
+      "id",
+      [...new Set(topicList.map((t) => t.chapter_id))],
+    );
+  const chapterList = (chapters ?? []) as Array<{ id: string; course_id: string }>;
+  const chapterToCourse = new Map(chapterList.map((c) => [c.id, c.course_id]));
+
+  const { data: courses } = await supabase
+    .from("courses")
+    .select("id,title,slug")
+    .in(
+      "id",
+      [...new Set(chapterList.map((c) => c.course_id))],
+    );
+  const courseById = new Map(
+    ((courses ?? []) as Array<{ id: string; title: string; slug: string }>).map((c) => [c.id, c]),
+  );
+
+  return subList.map((s) => {
+    const a = assignmentById.get(s.assignment_id);
+    const t = a ? topicById.get(a.topic_id) : undefined;
+    const courseId = t ? chapterToCourse.get(t.chapter_id) : undefined;
+    const course = courseId ? courseById.get(courseId) : undefined;
+    return {
+      id: s.id,
+      file_name: s.file_name,
+      status: s.status,
+      feedback: s.feedback,
+      submitted_at: s.submitted_at,
+      assignment_title: a?.title ?? "Assignment",
+      topic_id: a?.topic_id ?? "",
+      topic_title: t?.title ?? "",
+      course_title: course?.title ?? "",
+      course_slug: course?.slug ?? "",
+    };
+  });
 }
 
 const ASSIGNMENT_BUCKET = "assignment-pdfs";
@@ -1289,6 +1523,8 @@ export async function submitAssignmentPdf(
     // Old PDF cleanup (best effort, never fails the submit).
     await supabase.storage.from(ASSIGNMENT_BUCKET).remove([prev.file_path]);
   }
+  // Submitting earns XP once per assignment (re-submits are dup-guarded).
+  await awardXp(me.id, "assignment_submit", assignmentId);
   revalidatePath(`/courses/${courseSlug}/topics/${topicId}`);
   revalidatePath("/admin/submissions");
   return { ok: true };
@@ -1439,6 +1675,11 @@ export async function reviewSubmission(
   if (!(await isHr())) return { ok: false, message: "Only HR admins can do this." };
   const me = await getServerUser();
   const supabase = await createClient();
+  const { data: target } = await supabase
+    .from("assignment_submissions")
+    .select("user_id")
+    .eq("id", id)
+    .maybeSingle();
   const { error } = await supabase
     .from("assignment_submissions")
     .update({
@@ -1449,6 +1690,9 @@ export async function reviewSubmission(
     })
     .eq("id", id);
   if (error) return { ok: false, message: friendlyError(error.message) };
+  // Approving earns the intern a bonus (once per submission, silent).
+  const internId = (target as { user_id?: string } | null)?.user_id;
+  if (status === "reviewed" && internId) await awardXp(internId, "approval_bonus", id);
   revalidatePath("/admin/submissions");
   return { ok: true };
 }

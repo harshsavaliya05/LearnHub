@@ -41,7 +41,7 @@ export function ProfileMenu({ email, displayName, avatarUrl, profileHref, compac
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open ]);
+  }, [open]);
 
   const handleSignOut = async () => {
     if (busy) return;

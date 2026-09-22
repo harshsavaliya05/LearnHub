@@ -1,14 +1,20 @@
 import Link from "next/link";
 
 import { getAdminStats, listCourses } from "@/lib/supabase/courses";
+import { getLeaderboard } from "@/lib/supabase/gamification";
 
 /**
  * HR overview (CRM home): stat cards, quick actions and recent tracks.
  * More sections (interns, reports…) will show up here as cards/links later.
  */
 export default async function AdminOverviewPage() {
-  const [stats, courses] = await Promise.all([getAdminStats(), listCourses()]);
+  const [stats, courses, top] = await Promise.all([
+    getAdminStats(),
+    listCourses(),
+    getLeaderboard("all"),
+  ]);
   const recent = courses.slice(0, 5);
+  const topFive = top.slice(0, 5);
 
   const cards = [
     { label: "Courses", value: stats.courses, href: "/admin/courses" },
@@ -92,6 +98,41 @@ export default async function AdminOverviewPage() {
           >
             View all courses →
           </Link>
+        </section>
+
+        <section className="rounded-xl border t-border t-card p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold tracking-wider t-text uppercase">
+              Top interns
+            </h2>
+            <Link href="/leaderboard" className="btn-mini shrink-0">
+              Full board →
+            </Link>
+          </div>
+          {topFive.length === 0 ? (
+            <p className="mt-3 text-sm t-faint">
+              No XP earned yet — interns earn points by completing topics, quizzes and assignments.
+            </p>
+          ) : (
+            <ul className="mt-3 flex flex-col">
+              {topFive.map((row) => (
+                <li
+                  key={row.user_id}
+                  className="flex items-center justify-between gap-3 border-t t-border-muted py-2.5 first:border-t-0 first:pt-0 last:pb-0"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="t-faint w-6 shrink-0 font-mono text-xs font-bold tabular-nums">
+                      #{row.rank}
+                    </span>
+                    <p className="truncate text-sm font-semibold t-text">{row.name}</p>
+                  </div>
+                  <p className="shrink-0 text-sm font-extrabold t-text tabular-nums">
+                    {row.total} <span className="t-faint text-[11px] font-bold">XP</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="rounded-xl border t-border t-card p-5">

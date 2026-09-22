@@ -43,13 +43,44 @@ function AssignmentUploader({
   onSubmitted: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const pick = (f: File | undefined | null) => {
+    setError(null);
+    if (!f) {
+      setFile(null);
+      return;
+    }
+    const isPdf = f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      setFile(null);
+      setError("Only PDF files are accepted.");
+      return;
+    }
+    if (f.size > 10 * 1024 * 1024) {
+      setFile(null);
+      setError("PDF must be under 10 MB.");
+      return;
+    }
+    setFile(f);
+  };
+
+  const clearFile = () => {
+    setFile(null);
+    setError(null);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const fmtSize = (bytes: number) => {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  };
+
   const upload = async () => {
-    const file = fileRef.current?.files?.[0];
     if (!file || busy) return;
     setBusy(true);
     setError(null);
@@ -61,8 +92,7 @@ function AssignmentUploader({
       setError(res.message);
       return;
     }
-    setFileName(null);
-    if (fileRef.current) fileRef.current.value = "";
+    clearFile();
     onSubmitted();
   };
 
@@ -117,20 +147,95 @@ function AssignmentUploader({
           ✓ Approved by HR — no further upload needed.
         </p>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2.5">
           <input
             ref={fileRef}
             type="file"
             accept="application/pdf,.pdf"
             aria-label={`PDF file for ${assignment.title}`}
-            onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
-            className="t-muted max-w-full text-xs file:mr-2 file:rounded-md file:border file:t-border file:bg-[var(--gh-active)] file:px-2.5 file:py-1.5 file:text-xs file:font-bold file:t-text hover:file:bg-[var(--gh-active-hover)]"
+            onChange={(e) => pick(e.target.files?.[0])}
+            className="hidden"
           />
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={file ? `Selected file ${file.name}. Press Enter to change.` : "Choose a PDF file to upload"}
+            onClick={() => fileRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileRef.current?.click();
+              }
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDrag(true);
+            }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDrag(false);
+              pick(e.dataTransfer.files?.[0]);
+            }}
+            className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
+              drag
+                ? "border-[var(--gh-accent-strong)] bg-[var(--gh-active)]"
+                : "t-border-muted bg-[var(--gh-canvas)] hover:border-[var(--gh-accent-strong)]"
+            }`}
+          >
+            {file ? (
+              <div className="flex w-full items-center gap-3 text-left">
+                <span
+                  aria-hidden="true"
+                  className="t-active t-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-extrabold"
+                >
+                  PDF
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="t-text truncate text-sm font-bold" title={file.name}>
+                    {file.name}
+                  </p>
+                  <p className="t-faint mt-0.5 font-mono text-xs">
+                    {fmtSize(file.size)} · ready to upload
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Remove selected file"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    clearFile();
+                  }}
+                  className="btn-mini shrink-0"
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="flex h-12 w-12 items-center justify-center rounded-full border t-border-muted bg-[var(--gh-active)]"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="t-accent">
+                    <path d="M12 16V4m0 0 4 4m-4-4-4 4" />
+                    <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+                  </svg>
+                </span>
+                <p className="t-text text-sm font-bold">
+                  Drag &amp; drop your PDF here
+                </p>
+                <p className="t-faint text-xs">
+                  or <span className="t-accent font-bold">browse files</span> · max 10 MB
+                </p>
+              </>
+            )}
+          </div>
           <button
             type="button"
             onClick={upload}
-            disabled={busy || !fileName}
-            className="btn-primer-primary w-auto px-4 !h-9 text-[13px] disabled:opacity-50"
+            disabled={busy || !file}
+            className="btn-primer-primary disabled:opacity-50"
           >
             {busy ? "Uploading…" : submission ? "Resubmit PDF" : "Upload & submit PDF"}
           </button>

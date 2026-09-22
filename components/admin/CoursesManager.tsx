@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 
 import { createCourse, deleteCourse, updateCourse, type Course } from "@/lib/supabase/courses";
 import { CourseCard3D } from "@/components/courses/CourseCard3D";
@@ -26,25 +26,6 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
   const [icon, setIcon] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [openingId, setOpeningId] = useState<string | null>(null);
-
-  /** Launch animation (orb spins + grows), then navigate to the workspace. */
-  const openCourse = (course: Course) => (e: MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    if (openingId) return;
-    const href = `/admin/courses/${course.id}`;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      router.push(href);
-      return;
-    }
-    setOpeningId(course.id);
-    window.setTimeout(() => router.push(href), 520);
-  };
-
-  /** Warm the workspace on hover so it opens instantly on click. */
-  const prefetchCourse = (course: Course) => () => {
-    router.prefetch(`/admin/courses/${course.id}`);
-  };
 
   const openCreate = () => {
     setTitle("");
@@ -145,22 +126,23 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
               description={course.description}
               icon={course.icon}
               index={i}
-              launching={openingId === course.id}
+              href={`/admin/courses/${course.id}`}
+              animateLaunch
               actions={
                 <>
-                  <a
-                    href={`/admin/courses/${course.id}`}
-                    onClick={openCourse(course)}
-                    onMouseEnter={prefetchCourse(course)}
-                    onFocus={prefetchCourse(course)}
-                    aria-disabled={openingId !== null}
-                    className="btn-primer-secondary flex-1 h-9! text-[13px]"
-                  >
-                    {openingId === course.id ? "Opening…" : "Open"}
-                  </a>
+                  <span className="btn-primer-secondary flex-1 h-9! text-[13px]">
+                    Open
+                    <span aria-hidden="true" className="t-accent leading-none">
+                      →
+                    </span>
+                  </span>
                   <button
                     type="button"
-                    onClick={() => openEdit(course)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openEdit(course);
+                    }}
                     aria-label={`Edit ${course.title}`}
                     className="btn-mini h-9!"
                   >
@@ -168,7 +150,11 @@ export function CoursesManager({ initialCourses }: { initialCourses: Course[] })
                   </button>
                   <button
                     type="button"
-                    onClick={() => openDelete(course)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openDelete(course);
+                    }}
                     aria-label={`Delete ${course.title}`}
                     className="btn-mini btn-mini-danger h-9!"
                   >

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { BackButton } from "@/components/portal/BackButton";
+import { JourneyBar } from "@/components/profile/JourneyBar";
 import type {
   Assignment,
   Chapter,
@@ -27,7 +28,7 @@ import { TopicCompleteButton } from "./TopicCompleteButton";
  * whole course. No sidebar, no sticky topic jumper.
  *
  * FAST: only this topic's data comes in via props (not the full course tree) —
- * View / Next / Previous par page instant khulta hai.
+ * so View / Next / Previous open the page instantly.
  */
 export function TopicPage({
   course,
@@ -85,8 +86,17 @@ export function TopicPage({
         <div className="flex flex-col gap-4 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <BackButton href={`/courses/${course.slug}`} label={`${course.title} outline`} />
-            <span className="t-faint font-mono text-xs">
-              {course.slug} / {ci}.{topic.title}
+            <span className="flex items-center gap-2">
+              <Link
+                href={`/doubts?topic=${topic.id}&course=${course.slug}&title=${encodeURIComponent(topic.title)}`}
+                prefetch={false}
+                className="btn-mini shrink-0"
+              >
+                Ask doubt
+              </Link>
+              <span className="t-faint font-mono text-xs">
+                {course.slug} / {ci}.{topic.title}
+              </span>
             </span>
           </div>
 
@@ -175,17 +185,13 @@ export function TopicPage({
           ) : null}
         </div>
         <div
-          className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--gh-active)]"
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label="Course progress"
         >
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-[#1f6feb] via-[#8957e5] to-[#3fb950] transition-[width] duration-500 ease-out"
-            style={{ width: `${pct}%` }}
-          />
+          <JourneyBar pct={pct} />
         </div>
         <TopicCompleteButton
           topicId={topic.id}
