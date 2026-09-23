@@ -5372,3 +5372,151 @@ button.att-cal-cell:hover {
   cursor: pointer;
   touch-action: manipulation;
 }
+
+/* ---------- Daily Tasks premium board ---------- */
+.dt-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--gh-border-strong);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015) 40%, rgba(0, 0, 0, 0.25)),
+    var(--gh-tile, #0d1117);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.07) inset,
+    0 24px 60px -30px rgba(0, 0, 0, 0.8);
+}
+
+.dt-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 52%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent);
+  pointer-events: none;
+}
+
+.dt-hero::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -150px;
+  width: 440px;
+  height: 300px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(63, 185, 80, 0.22), transparent 70%);
+  pointer-events: none;
+}
+
+.dt-orb {
+  position: relative;
+  z-index: 1;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.35), transparent 55%),
+    linear-gradient(160deg, #3fb950, #14532d);
+  box-shadow:
+    0 0 0 7px rgba(63, 185, 80, 0.12),
+    0 0 36px rgba(63, 185, 80, 0.45),
+    0 14px 30px -10px rgba(0, 0, 0, 0.7);
+  animation: dt-float 5s ease-in-out infinite;
+}
+
+.dt-orb-lock {
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.3), transparent 55%),
+    linear-gradient(160deg, #58a6ff, #0c2d6b);
+  box-shadow:
+    0 0 0 7px rgba(88, 166, 255, 0.12),
+    0 0 36px rgba(88, 166, 255, 0.4),
+    0 14px 30px -10px rgba(0, 0, 0, 0.7);
+}
+
+.dt-orb svg {
+  width: 34px;
+  height: 34px;
+  color: #fff;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+}
+
+@keyframes dt-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.dt-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--gh-border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01) 45%, rgba(0, 0, 0, 0.22)),
+    var(--gh-tile, #0d1117);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 16px 40px -24px rgba(0, 0, 0, 0.8);
+  transition-property: transform, box-shadow, border-color;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+
+.dt-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gh-border-strong);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 24px 48px -20px rgba(0, 0, 0, 0.85),
+    0 0 24px -8px rgba(63, 185, 80, 0.25);
+}
+
+.dt-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--dt-accent, #6e7681);
+  box-shadow: 0 0 12px var(--dt-accent, #6e7681);
+}
+
+.dt-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--gh-ink);
+  background: var(--gh-active);
+  border: 1px solid var(--gh-border-strong);
+}
+
+.task-bar.dt-glow > i {
+  box-shadow: 0 0 10px rgba(63, 185, 80, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-orb {
+    animation: none;
+  }
+
+  .dt-card:hover {
+    transform: none;
+  }
+}
