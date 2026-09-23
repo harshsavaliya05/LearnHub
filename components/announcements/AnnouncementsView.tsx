@@ -58,7 +58,7 @@ function FeedItem({
   return (
     <article className="ann-feed-item t-card flex flex-col gap-3 rounded-xl border t-border p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <span className={`att-pill shrink-0 ${item.kind === "voice" ? "att-pill-purple" : "att-pill-orange"}`}>
+        <span className="att-pill att-pill-accent shrink-0">
           {item.label}
         </span>
         {canPublish ? (

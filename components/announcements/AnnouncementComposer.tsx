@@ -167,7 +167,7 @@ export function AnnouncementComposer({ onPublished }: { onPublished: () => void 
       {clip ? (
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <span className="att-pill att-pill-purple shrink-0">VOICE NOTE</span>
+            <span className="att-pill att-pill-accent shrink-0">VOICE NOTE</span>
             <audio src={clip.href} controls preload="metadata" className="h-9 min-w-0 flex-1" />
             <span className="t-faint shrink-0 font-mono text-xs tabular-nums">{fmt(clip.secs)}</span>
           </div>
