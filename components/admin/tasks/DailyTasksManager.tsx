@@ -5,11 +5,15 @@ import { useState } from "react";
 import { PremiumSelect } from "@/components/portal/PremiumSelect";
 import type { InternMember } from "@/lib/supabase/attendance";
 import {
+  MAX_PDF_BYTES,
+  TASK_PDF_BUCKET,
   createDailyTask,
   deleteDailyTask,
+  getTaskPdfUrl,
   listDailyTasksByDate,
   type DailyTaskRow,
 } from "@/lib/supabase/daily_tasks";
+import { createClient } from "@/lib/supabase/client";
 
 const STATUS_PILL: Record<DailyTaskRow["status"], string> = {
   assigned: "att-pill att-pill-muted",
@@ -50,8 +54,11 @@ export function DailyTasksManager({
   const [internId, setInternId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [busyNote, setBusyNote] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -64,26 +71,73 @@ export function DailyTasksManager({
     setLoading(false);
   };
 
-  const handleCreate = async () => {
-    if (busy) return;
-    setBusy(true);
+  const handlePdfPick = (file: File | null) => {
     setError(null);
-    setNotice(null);
-    const res = await createDailyTask({
-      intern_id: internId,
-      title,
-      description,
-      date,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.message);
+    if (!file) {
+      setPdfFile(null);
       return;
     }
-    setTitle("");
-    setDescription("");
-    setNotice("Task assigned.");
-    setTasks(await listDailyTasksByDate(date));
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setError("Only PDF files allowed.");
+      return;
+    }
+    if (file.size > MAX_PDF_BYTES) {
+      setError("PDF must be under 10 MB.");
+      return;
+    }
+    setPdfFile(file);
+  };
+
+  const handleCreate = async () => {
+    if (busy) return;
+    const finalTitle = title.trim() || (pdfFile ? pdfFile.name.replace(/\.pdf$/i, "") : "");
+    if (!internId || !finalTitle) {
+      setError(!internId ? "Pick an intern first." : "Write a title or attach a PDF.");
+      return;
+    }
+    setBusy(true);
+    setBusyNote(pdfFile ? "Uploading PDF…" : null);
+    setError(null);
+    setNotice(null);
+    let pdfPath: string | null = null;
+    try {
+      if (pdfFile) {
+        const supabase = createClient();
+        const safe = pdfFile.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
+        pdfPath = `tasks/${internId}/${date}/${Date.now()}-${safe}`;
+        const { error: upError } = await supabase.storage
+          .from(TASK_PDF_BUCKET)
+          .upload(pdfPath, pdfFile, { contentType: "application/pdf", upsert: false });
+        if (upError) throw new Error("PDF upload failed. Try again.");
+      }
+      setBusyNote(null);
+      const res = await createDailyTask({
+        intern_id: internId,
+        title: finalTitle,
+        description,
+        date,
+        pdfPath: pdfPath ?? undefined,
+      });
+      if (!res.ok) throw new Error(res.message);
+      setTitle("");
+      setDescription("");
+      setPdfFile(null);
+      setNotice("Task assigned.");
+      setTasks(await listDailyTasksByDate(date));
+    } catch (e) {
+      // Don't leave an orphan file behind when the row write fails.
+      if (pdfPath) {
+        try {
+          await createClient().storage.from(TASK_PDF_BUCKET).remove([pdfPath]);
+        } catch {
+          /* best-effort cleanup */
+        }
+      }
+      setError(e instanceof Error ? e.message : "Could not assign task.");
+    } finally {
+      setBusy(false);
+      setBusyNote(null);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -96,6 +150,19 @@ export function DailyTasksManager({
       return;
     }
     setTasks((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const handleOpenPdf = async (t: DailyTaskRow) => {
+    if (!t.pdf_path || opening) return;
+    setOpening(t.id);
+    setError(null);
+    const res = await getTaskPdfUrl(t.pdf_path);
+    setOpening(null);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    window.open(res.url, "_blank", "noopener,noreferrer");
   };
 
   const byIntern = new Map<string, DailyTaskRow[]>();
@@ -158,14 +225,50 @@ export function DailyTasksManager({
               className="primer-input"
             />
           </label>
+          <div className="flex flex-col gap-2">
+            <p className="admin-dialog-field">Task PDF (optional — skip typing, just send the brief)</p>
+            {pdfFile ? (
+              <div className="flex items-center gap-2 rounded-lg t-active px-3 py-2">
+                <span aria-hidden="true" className="t-accent text-sm font-extrabold">PDF</span>
+                <span className="t-text min-w-0 flex-1 truncate text-[13px] font-semibold" title={pdfFile.name}>
+                  {pdfFile.name}
+                </span>
+                <span className="t-faint shrink-0 text-xs tabular-nums">
+                  {(pdfFile.size / 1024 / 1024).toFixed(1)} MB
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setPdfFile(null)}
+                  aria-label="Remove attached PDF"
+                  className="att-pill-btn att-pill-btn-danger"
+                >
+                  ✕
+                </button>
+              </div>
+            ) : (
+              <label className="primer-input flex cursor-pointer items-center gap-2 !h-auto min-h-11 py-2">
+                <span aria-hidden="true" className="t-accent text-sm font-extrabold">PDF</span>
+                <span className="t-muted truncate text-sm">Attach a PDF brief…</span>
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  disabled={busy}
+                  onChange={(e) => handlePdfPick(e.target.files?.[0] ?? null)}
+                  className="sr-only"
+                  aria-label="Attach task PDF"
+                />
+              </label>
+            )}
+          </div>
           <div>
             <button
               type="button"
-              disabled={busy || !internId || !title.trim()}
+              disabled={busy || !internId || (!title.trim() && !pdfFile)}
               onClick={handleCreate}
               className="btn-primer-primary w-auto px-5"
             >
-              {busy ? "Assigning…" : "Assign task"}
+              {busy ? (busyNote ?? "Assigning…") : "Assign task"}
             </button>
           </div>
         </div>
@@ -202,6 +305,17 @@ export function DailyTasksManager({
                     <span className={STATUS_PILL[t.status]}>
                       <span className="dot" /> {t.status.replace("_", " ")}
                     </span>
+                    {t.pdf_path ? (
+                      <button
+                        type="button"
+                        disabled={opening === t.id}
+                        onClick={() => handleOpenPdf(t)}
+                        aria-label={`Open PDF for ${t.title}`}
+                        className="att-pill-btn att-pill-btn-accent"
+                      >
+                        {opening === t.id ? "…" : "PDF"}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       disabled={deleting === t.id}

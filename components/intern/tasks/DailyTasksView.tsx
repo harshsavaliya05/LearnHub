@@ -41,9 +41,11 @@ function TaskProgressBar({ value }: { value: number }) {
 export function DailyTasksView({
   tasks,
   punchedIn,
+  pdfUrls,
 }: {
   tasks: DailyTask[];
   punchedIn: boolean;
+  pdfUrls: Record<string, string>;
 }) {
   if (!punchedIn) {
     return (
@@ -135,6 +137,18 @@ export function DailyTasksView({
             </div>
             {t.description ? (
               <p className="t-muted text-sm">{t.description}</p>
+            ) : null}
+            {t.pdf_path && pdfUrls[t.id] ? (
+              <div>
+                <a
+                  href={pdfUrls[t.id]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="att-pill-btn att-pill-btn-accent !no-underline"
+                >
+                  <span aria-hidden="true">▤</span> View task PDF
+                </a>
+              </div>
             ) : null}
             <TaskProgressBar value={t.progress} />
             {t.issues ? (

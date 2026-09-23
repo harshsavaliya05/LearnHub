@@ -23,6 +23,34 @@ CREATE INDEX IF NOT EXISTS daily_tasks_user_date_idx
 CREATE INDEX IF NOT EXISTS daily_tasks_date_idx
   ON public.daily_tasks (date);
 
+-- 2. Optional task PDF attachment (HR uploads a brief/spec PDF instead of
+--    typing everything; interns view it). Re-running this file is safe.
+ALTER TABLE public.daily_tasks
+  ADD COLUMN IF NOT EXISTS pdf_path TEXT;
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('task-pdfs', 'task-pdfs', false)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Signed-in users read task PDFs" ON storage.objects;
+CREATE POLICY "Signed-in users read task PDFs" ON storage.objects
+  FOR SELECT USING (
+    bucket_id = 'task-pdfs'
+    AND auth.uid() IS NOT NULL
+  );
+DROP POLICY IF EXISTS "HR upload task PDFs" ON storage.objects;
+CREATE POLICY "HR upload task PDFs" ON storage.objects
+  FOR INSERT WITH CHECK (
+    bucket_id = 'task-pdfs'
+    AND public.is_hr()
+  );
+DROP POLICY IF EXISTS "HR delete task PDFs" ON storage.objects;
+CREATE POLICY "HR delete task PDFs" ON storage.objects
+  FOR DELETE USING (
+    bucket_id = 'task-pdfs'
+    AND public.is_hr()
+  );
+
 -- ---------- RLS ----------
 ALTER TABLE public.daily_tasks ENABLE ROW LEVEL SECURITY;
 

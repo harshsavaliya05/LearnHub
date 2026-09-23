@@ -22,9 +22,10 @@ type PunchCardProps = {
   today: AttendanceLog | null;
   settings: AttendanceSettings | null;
   tasks: DailyTask[];
+  pdfUrls: Record<string, string>;
 };
 
-export function PunchCard({ today, settings, tasks }: PunchCardProps) {
+export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
   const router = useRouter();
   const [now, setNow] = useState(() => new Date());
   const [busy, setBusy] = useState(false);
@@ -254,6 +255,7 @@ export function PunchCard({ today, settings, tasks }: PunchCardProps) {
           busy={busy}
           today={today}
           tasks={tasks}
+          pdfUrls={pdfUrls}
           onCancel={() => setShowNotes(false)}
           onConfirm={handlePunchOut}
         />
@@ -313,12 +315,14 @@ function WorkNotesModal({
   busy,
   today,
   tasks,
+  pdfUrls,
   onCancel,
   onConfirm,
 }: {
   busy: boolean;
   today: AttendanceLog | null;
   tasks: DailyTask[];
+  pdfUrls: Record<string, string>;
   onCancel: () => void;
   onConfirm: (notes: string, rating: "productive" | "normal" | "blocked", reports: TaskReport[]) => void;
 }) {
@@ -406,7 +410,19 @@ function WorkNotesModal({
                 if (!task) return null;
                 return (
                   <div key={r.id} className="flex flex-col gap-2 rounded-xl t-active px-3 py-3">
-                    <p className="t-text text-sm font-bold">{task.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="t-text min-w-0 flex-1 text-sm font-bold">{task.title}</p>
+                      {pdfUrls[r.id] ? (
+                        <a
+                          href={pdfUrls[r.id]}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="t-accent text-xs font-bold !no-underline hover:underline"
+                        >
+                          View PDF ↗
+                        </a>
+                      ) : null}
+                    </div>
                     <label className="flex items-center gap-3">
                       <span className="t-muted w-12 shrink-0 text-xs font-bold">Done</span>
                       <input

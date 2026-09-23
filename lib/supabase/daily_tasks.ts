@@ -16,6 +16,7 @@ export type DailyTask = {
   status: DailyTaskStatus;
   progress: number;
   issues: string | null;
+  pdf_path: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -29,6 +30,10 @@ export type TaskReport = {
 };
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
+
+/** Private bucket for HR task PDFs + client-side validation limit. */
+export const TASK_PDF_BUCKET = "task-pdfs";
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 /** HR list row with intern identity (no profile join needed client-side). */
 export type DailyTaskRow = DailyTask & {
@@ -158,6 +163,7 @@ export async function createDailyTask(input: {
   title: string;
   description?: string;
   date?: string;
+  pdfPath?: string;
 }): Promise<ActionResult> {
   if (!(await isHr())) return { ok: false, message: "Only HR admins can do this." };
   const title = input.title.trim().slice(0, 200);
@@ -165,6 +171,7 @@ export async function createDailyTask(input: {
   if (!input.intern_id) return { ok: false, message: "Pick an intern first." };
   const date = input.date?.trim() || todayKey();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: "Pick a valid date." };
+  const pdfPath = input.pdfPath?.trim() || null;
 
   const me = await getServerUser();
   const supabase = await createClient();
@@ -174,12 +181,32 @@ export async function createDailyTask(input: {
     title,
     description: input.description?.trim() || null,
     status: "assigned",
+    pdf_path: pdfPath,
     created_by: me?.id ?? null,
   });
   if (error) return { ok: false, message: taskError(error.message) };
   revalidatePath("/admin/daily-tasks");
   revalidatePath("/daily-tasks");
   return { ok: true };
+}
+
+/** Short-lived private link so interns (and HR) can open a task PDF. */
+export async function getTaskPdfUrl(
+  pdfPath: string,
+): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const me = await getServerUser();
+  if (!me) return { ok: false, message: "Sign in first." };
+  const path = pdfPath.trim();
+  if (!path) return { ok: false, message: "No PDF attached." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage
+    .from(TASK_PDF_BUCKET)
+    .createSignedUrl(path, 3600);
+  if (error || !data) {
+    console.error(`[learnhub] task pdf url failed: ${error?.message ?? "No URL"}`);
+    return { ok: false, message: "PDF unavailable." };
+  }
+  return { ok: true, url: data.signedUrl };
 }
 
 /** HR date-wise view: every task on a date with intern identity. */
@@ -212,12 +239,26 @@ export async function listDailyTasksByDate(date: string): Promise<DailyTaskRow[]
   }));
 }
 
-/** HR removes a task (wrong intern / typo). No edit in v1 — delete + recreate. */
+/** HR removes a task (wrong intern / typo). Attached PDF cleaned up best-effort. */
 export async function deleteDailyTask(id: string): Promise<ActionResult> {
   if (!(await isHr())) return { ok: false, message: "Only HR admins can do this." };
   const supabase = await createClient();
+  const { data: row } = await supabase
+    .from("daily_tasks")
+    .select("pdf_path")
+    .eq("id", id)
+    .maybeSingle();
   const { error } = await supabase.from("daily_tasks").delete().eq("id", id);
   if (error) return { ok: false, message: taskError(error.message) };
+  const pdfPath = (row as { pdf_path?: string | null } | null)?.pdf_path;
+  if (pdfPath) {
+    const { error: storageError } = await supabase.storage
+      .from(TASK_PDF_BUCKET)
+      .remove([pdfPath]);
+    if (storageError) {
+      console.error(`[learnhub] task pdf cleanup failed: ${storageError.message}`);
+    }
+  }
   revalidatePath("/admin/daily-tasks");
   revalidatePath("/daily-tasks");
   return { ok: true };
