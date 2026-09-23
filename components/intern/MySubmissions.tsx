@@ -110,7 +110,7 @@ export function MySubmissions({ initial }: { initial: MySubmissionRow[] }) {
             return (
             <article
               key={r.id}
-              className="att-tile p-4 transition-colors duration-200 hover:border-[var(--gh-accent-strong)] sm:p-5"
+              className="att-tile p-4 transition-colors duration-200 hover:border-[color-mix(in_srgb,var(--lh-acc-bright)_45%,transparent)] sm:p-5"
               style={{ borderLeft: `3px solid ${accent}` }}
             >
               {/* header: what + status */}

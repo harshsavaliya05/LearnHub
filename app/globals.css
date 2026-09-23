@@ -438,12 +438,12 @@ body {
 
 .btn-mini-green {
   border-color: rgba(255, 255, 255, 0.1);
-  background-color: var(--gh-green);
+  background-color: var(--lh-acc);
   color: #ffffff;
 }
 
 .btn-mini-green:hover:not(:disabled) {
-  background-color: var(--gh-green-hover);
+  background-color: var(--lh-acc-hover);
   border-color: rgba(255, 255, 255, 0.1);
 }
 
