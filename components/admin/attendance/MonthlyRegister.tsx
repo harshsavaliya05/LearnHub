@@ -134,7 +134,7 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="t-green text-xs font-semibold tracking-[0.14em] uppercase">HR workspace</p>
+          <p className="t-kicker text-xs font-semibold tracking-[0.14em] uppercase">HR workspace</p>
           <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">Monthly Register</h1>
           <p className="t-muted mt-1 text-sm">
             {monthLabel} · {interns.length} interns

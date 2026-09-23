@@ -21,7 +21,7 @@
   --gh-faint: #6e7681;
   --gh-green: #238636;
   --gh-green-hover: #2ea043;
-  --gh-blue: #1f6feb;
+  --gh-tile: #161b22;  --gh-blue: #1f6feb;
   --gh-blue-text: #58a6ff;
   --gh-red: #f85149;
   --gh-red-text: #ff7b72;
@@ -58,6 +58,7 @@
   --gh-faint: #6e7681;
   --gh-green: #1f883d;
   --gh-green-hover: #1a7f37;
+  --gh-tile: #ffffff;
   --gh-blue: #0969da;
   --gh-blue-text: #0969da;
   --gh-red: #d1242f;
@@ -147,6 +148,12 @@ html {
 
 .t-green {
   color: var(--gh-success-text);
+}
+
+/* Brand kicker: follows the customizer accent (unlike t-green, which stays
+   semantic for quiz answers, approvals and status feedback). */
+.t-kicker {
+  color: var(--lh-acc-bright, var(--gh-success-text));
 }
 
 .t-red {
@@ -1980,10 +1987,10 @@ textarea.primer-textarea-compact {
   border-radius: 12px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 45%),
-    linear-gradient(180deg, #2ea043, #1a7f37 70%, #146c2e);
+    linear-gradient(180deg, var(--lh-acc-hover), var(--lh-acc) 70%, color-mix(in srgb, var(--lh-acc) 70%, #000));
   border: 1px solid rgba(255, 255, 255, 0.3);
   box-shadow:
-    0 10px 22px -10px rgba(35, 134, 54, 0.9),
+    0 10px 22px -10px color-mix(in srgb, var(--lh-acc-bright) 90%, transparent),
     inset 0 1px 2px rgba(255, 255, 255, 0.5),
     inset 0 -3px 6px rgba(0, 0, 0, 0.3);
   transition:
@@ -3436,6 +3443,14 @@ a.course3d {
 
 /* ---------- Journey progress (wavy learning path) ---------- */
 
+.journey-track {
+  stroke: rgba(255, 255, 255, 0.13);
+}
+
+[data-theme="light"] .journey-track {
+  stroke: rgba(31, 35, 40, 0.14);
+}
+
 .journey-flow {
   animation: journey-flow 1.1s linear infinite;
 }
@@ -3651,7 +3666,7 @@ a.course3d {
     conic-gradient(from 210deg, #5a636d, #14181d 25%, #313a44 50%, #0b0e12 75%, #5a636d);
   box-shadow:
     0 34px 44px -20px rgba(0, 0, 0, 0.9),
-    0 26px 60px -22px rgba(35, 134, 54, 0.55),
+    0 26px 60px -22px color-mix(in srgb, var(--lh-acc-bright) 55%, transparent),
     inset 0 2px 3px rgba(255, 255, 255, 0.6),
     inset 0 -10px 16px rgba(0, 0, 0, 0.75);
   transition: filter 200ms ease;
@@ -3676,7 +3691,7 @@ a.course3d {
   text-shadow:
     0 -1px 0 rgba(255, 255, 255, 0.25),
     0 2px 5px rgba(0, 0, 0, 0.65);
-  background: radial-gradient(circle at 36% 30%, #bbf7d0 0%, #4ade80 28%, #22c55e 52%, #15803d 76%, #052e16 100%);
+  background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--lh-acc-bright) 45%, #fff) 0%, var(--lh-acc-bright) 28%, color-mix(in srgb, var(--lh-acc-hover) 85%, #fff) 52%, var(--lh-acc) 76%, color-mix(in srgb, var(--lh-acc) 40%, #000) 100%);
   border: 1px solid rgba(255, 255, 255, 0.35);
   box-shadow:
     inset 0 4px 8px rgba(255, 255, 255, 0.5),
@@ -3754,7 +3769,7 @@ a.course3d {
 [data-theme="light"] .att-punch-capsule {
   box-shadow:
     0 34px 44px -20px rgba(20, 83, 45, 0.6),
-    0 26px 60px -22px rgba(35, 134, 54, 0.5),
+    0 26px 60px -22px color-mix(in srgb, var(--lh-acc-bright) 50%, transparent),
     inset 0 2px 3px rgba(255, 255, 255, 0.6),
     inset 0 -10px 16px rgba(0, 0, 0, 0.75);
 }

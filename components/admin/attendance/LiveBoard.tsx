@@ -98,7 +98,7 @@ export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoa
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="t-green text-xs font-semibold tracking-[0.14em] uppercase">HR workspace</p>
+          <p className="t-kicker text-xs font-semibold tracking-[0.14em] uppercase">HR workspace</p>
           <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">Live Board</h1>
           <p className="t-muted mt-1 max-w-xl text-sm leading-6">
             Live status — anything after the on-time cut-off <b>{cutoff}</b> counts as late.

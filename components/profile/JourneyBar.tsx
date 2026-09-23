@@ -75,9 +75,9 @@ export function JourneyBar({
         ref={trackRef}
         d={WAVE}
         fill="none"
-        stroke="rgba(255,255,255,0.13)"
         strokeWidth="11"
         strokeLinecap="round"
+        className="journey-track"
       />
 
       {/* filled portion (masked) + flowing shimmer dashes */}

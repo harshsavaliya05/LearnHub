@@ -48,7 +48,7 @@ export function RegularizeQueue({ requests }: RegularizeQueueProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <BackButton href="/admin/attendance" label="Live Board" />
-          <p className="t-green mt-3 text-xs font-semibold tracking-[0.14em] uppercase">HR workspace</p>
+          <p className="t-kicker mt-3 text-xs font-semibold tracking-[0.14em] uppercase">HR workspace</p>
           <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">Regularizations</h1>
           <p className="t-muted mt-1 max-w-xl text-sm leading-6">
             Missed-punch requests where interns asked for a time correction —{" "}

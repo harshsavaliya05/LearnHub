@@ -29,7 +29,7 @@ export default async function AdminOverviewPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <p className="text-xs font-semibold tracking-[0.14em] t-green uppercase">
+          <p className="text-xs font-semibold tracking-[0.14em] t-kicker uppercase">
             HR workspace
           </p>
           <h1 className="text-3xl font-extrabold tracking-[-0.02em] t-text sm:text-4xl">
@@ -141,15 +141,15 @@ export default async function AdminOverviewPage() {
           </h2>
           <ol className="mt-3 flex flex-col gap-3 text-sm leading-6 t-muted">
             <li>
-              <span className="mr-2 font-mono text-xs t-green">01</span>
+              <span className="mr-2 font-mono text-xs t-kicker">01</span>
               Create a language track on the Courses page (title, slug, description).
             </li>
             <li>
-              <span className="mr-2 font-mono text-xs t-green">02</span>
+              <span className="mr-2 font-mono text-xs t-kicker">02</span>
               Open the track and add chapters with topics and theory notes inside them.
             </li>
             <li>
-              <span className="mr-2 font-mono text-xs t-green">03</span>
+              <span className="mr-2 font-mono text-xs t-kicker">03</span>
               Publish quiz tasks and code assignments per topic — interns see
               them instantly.
             </li>

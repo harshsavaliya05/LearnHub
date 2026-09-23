@@ -52,7 +52,7 @@ export default async function Home({ searchParams }: HomeProps) {
         <div className="grid items-start gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
           {/* Hero copy */}
           <div className="flex min-w-0 flex-col gap-4">
-            <p className="t-green text-xs font-semibold tracking-[0.14em] uppercase">
+            <p className="t-kicker text-xs font-semibold tracking-[0.14em] uppercase">
               Technology internship platform
             </p>
             <h1 className="t-text max-w-xl text-4xl leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-5xl">

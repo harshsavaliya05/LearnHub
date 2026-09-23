@@ -8,7 +8,7 @@ export default async function AdminSubmissionsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-1.5">
-        <p className="t-green text-xs font-semibold tracking-[0.14em] uppercase">
+        <p className="t-kicker text-xs font-semibold tracking-[0.14em] uppercase">
           Review queue
         </p>
         <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">
