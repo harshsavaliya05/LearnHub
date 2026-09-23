@@ -31,9 +31,8 @@ export type TaskReport = {
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
-/** Private bucket for HR task PDFs + client-side validation limit. */
-export const TASK_PDF_BUCKET = "task-pdfs";
-export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+/** Private bucket for HR task PDFs (internal copy — see task_pdf.ts). */
+const TASK_PDF_BUCKET = "task-pdfs";
 
 /** HR list row with intern identity (no profile join needed client-side). */
 export type DailyTaskRow = DailyTask & {

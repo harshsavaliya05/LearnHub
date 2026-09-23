@@ -5,14 +5,13 @@ import { useState } from "react";
 import { PremiumSelect } from "@/components/portal/PremiumSelect";
 import type { InternMember } from "@/lib/supabase/attendance";
 import {
-  MAX_PDF_BYTES,
-  TASK_PDF_BUCKET,
   createDailyTask,
   deleteDailyTask,
   getTaskPdfUrl,
   listDailyTasksByDate,
   type DailyTaskRow,
 } from "@/lib/supabase/daily_tasks";
+import { MAX_PDF_BYTES, TASK_PDF_BUCKET } from "@/lib/supabase/task_pdf";
 import { createClient } from "@/lib/supabase/client";
 
 const STATUS_PILL: Record<DailyTaskRow["status"], string> = {
