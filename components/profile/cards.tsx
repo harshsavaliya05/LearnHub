@@ -86,14 +86,15 @@ export function Avatar({
   if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={src}
-        alt={name ?? "Profile"}
-        width={size}
-        height={size}
-        className="shrink-0 rounded-full border border-white/20 object-cover"
-        style={{ width: size, height: size }}
-      />
+      <span className="avatar-3d inline-block shrink-0" style={{ width: size, height: size }}>
+        <img
+          src={src}
+          alt={name ?? "Profile"}
+          width={size}
+          height={size}
+          className="h-full w-full rounded-full border border-white/20 object-cover"
+        />
+      </span>
     );
   }
   return (
