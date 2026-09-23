@@ -399,7 +399,7 @@ function WorkNotesModal({
           {reports.length > 0 ? (
             <div className="flex flex-col gap-3">
               <p className="admin-dialog-field">
-                Today&apos;s tasks — kitna kaam hua, koi problem aayi?
+                Today&apos;s tasks — how much got done, any blockers?
               </p>
               {reports.map((r) => {
                 const task = tasks.find((t) => t.id === r.id);
@@ -441,7 +441,7 @@ function WorkNotesModal({
                           ),
                         )
                       }
-                      placeholder="Koi problem aayi? (khali = sab smooth)…"
+                      placeholder="Any problems faced? (leave empty if all smooth)…"
                       aria-label={`Issues faced in ${task.title}`}
                       className="primer-input"
                     />

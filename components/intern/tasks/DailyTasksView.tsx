@@ -64,9 +64,9 @@ export function DailyTasksView({
           <span className="att-pill att-pill-green">
             <span className="dot" /> All clear
           </span>
-          <h2 className="t-text text-xl font-extrabold tracking-tight">Aaj ke liye koi task nahi hai</h2>
+          <h2 className="t-text text-xl font-extrabold tracking-tight">No tasks for today</h2>
           <p className="att-monitor t-muted max-w-md text-sm">
-            HR ne aaj koi task assign nahi kiya. Kuch mile to yahi dikhega — tab tak course work continue karo.
+            HR hasn&apos;t assigned anything today. Anything new will show up here — continue your course work till then.
           </p>
           <Link href="/courses" prefetch className="btn-primer-secondary">
             Continue learning
