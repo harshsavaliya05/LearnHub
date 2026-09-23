@@ -29,6 +29,14 @@ function todayKey(): string {
   return `${y}-${m}-${day}`;
 }
 
+/** "Ayushi_Rakholiya_Mscit.pdf" → { base: "Ayushi Rakholiya Mscit", ext: "pdf" }. */
+function splitFileName(name: string): { base: string; ext: string } {
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  const raw = (dot > 0 ? name.slice(0, dot) : name).replace(/[_-]+/g, " ").trim();
+  return { base: raw || name, ext };
+}
+
 function internLabel(r: DailyTaskRow): string {
   return r.intern_name?.trim() || r.intern_email?.split("@")[0] || "Intern";
 }
@@ -171,6 +179,7 @@ export function DailyTasksManager({
     arr.push(t);
     byIntern.set(t.user_id, arr);
   }
+  const pdfName = pdfFile ? splitFileName(pdfFile.name) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -249,26 +258,32 @@ export function DailyTasksManager({
                 Choose File
               </button>
               {pdfFile ? (
-                <span className="t-text min-w-0 flex-1 truncate text-[13px] font-semibold" title={pdfFile.name}>
-                  {pdfFile.name}{" "}
-                  <span className="t-faint tabular-nums">
-                    ({(pdfFile.size / 1024 / 1024).toFixed(1)} MB)
+                <div className="pdf-chip flex items-center gap-3 px-3 py-2.5">
+                  <span className="pdf-badge" aria-hidden="true">PDF</span>
+                  <span className="min-w-0 flex-1" title={pdfFile.name}>
+                    <span className="t-text block truncate text-sm font-bold">
+                      {pdfName!.base}
+                      {pdfName!.ext ? (
+                        <span className="t-faint font-semibold">.{pdfName!.ext}</span>
+                      ) : null}
+                    </span>
+                    <span className="t-faint block text-xs tabular-nums">
+                      {(pdfFile.size / 1024 / 1024).toFixed(1)} MB · Ready to attach
+                    </span>
                   </span>
-                </span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setPdfFile(null)}
+                    aria-label="Remove attached PDF"
+                    className="att-pill-btn att-pill-btn-danger shrink-0"
+                  >
+                    ✕
+                  </button>
+                </div>
               ) : (
                 <span className="t-faint text-[13px]">No file chosen</span>
               )}
-              {pdfFile ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setPdfFile(null)}
-                  aria-label="Remove attached PDF"
-                  className="att-pill-btn att-pill-btn-danger shrink-0"
-                >
-                  ✕
-                </button>
-              ) : null}
             </div>
           </div>
           <div>

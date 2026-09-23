@@ -5373,6 +5373,37 @@ button.att-cal-cell:hover {
   touch-action: manipulation;
 }
 
+/* Premium PDF file chip */
+.pdf-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  min-width: 44px;
+  padding: 0 8px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: linear-gradient(160deg, #f85149, #a40e26);
+  box-shadow:
+    0 0 14px rgba(248, 81, 73, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.25) inset;
+}
+
+.pdf-chip {
+  border-radius: 14px;
+  border: 1px solid var(--gh-border-strong);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)),
+    var(--gh-tile, #0d1117);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 12px 28px -18px rgba(0, 0, 0, 0.8);
+}
+
 /* ---------- Daily Tasks premium board ---------- */
 .dt-hero {
   position: relative;
