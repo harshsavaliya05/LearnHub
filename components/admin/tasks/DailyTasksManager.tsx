@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { PremiumSelect } from "@/components/portal/PremiumSelect";
 import type { InternMember } from "@/lib/supabase/attendance";
@@ -54,6 +54,7 @@ export function DailyTasksManager({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [busyNote, setBusyNote] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -226,39 +227,49 @@ export function DailyTasksManager({
           </label>
           <div className="flex flex-col gap-2">
             <p className="admin-dialog-field">Task PDF (optional — skip typing, just send the brief)</p>
-            {pdfFile ? (
-              <div className="flex items-center gap-2 rounded-lg t-active px-3 py-2">
-                <span aria-hidden="true" className="t-accent text-sm font-extrabold">PDF</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                disabled={busy}
+                onChange={(e) => {
+                  handlePdfPick(e.target.files?.[0] ?? null);
+                  e.target.value = "";
+                }}
+                className="sr-only"
+                aria-label="Attach task PDF"
+              />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => fileRef.current?.click()}
+                className="btn-primer-secondary !w-auto shrink-0 px-5"
+              >
+                Choose File
+              </button>
+              {pdfFile ? (
                 <span className="t-text min-w-0 flex-1 truncate text-[13px] font-semibold" title={pdfFile.name}>
-                  {pdfFile.name}
+                  {pdfFile.name}{" "}
+                  <span className="t-faint tabular-nums">
+                    ({(pdfFile.size / 1024 / 1024).toFixed(1)} MB)
+                  </span>
                 </span>
-                <span className="t-faint shrink-0 text-xs tabular-nums">
-                  {(pdfFile.size / 1024 / 1024).toFixed(1)} MB
-                </span>
+              ) : (
+                <span className="t-faint text-[13px]">No file chosen</span>
+              )}
+              {pdfFile ? (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => setPdfFile(null)}
                   aria-label="Remove attached PDF"
-                  className="att-pill-btn att-pill-btn-danger"
+                  className="att-pill-btn att-pill-btn-danger shrink-0"
                 >
                   ✕
                 </button>
-              </div>
-            ) : (
-              <label className="primer-input flex cursor-pointer items-center gap-2 !h-auto min-h-11 py-2">
-                <span aria-hidden="true" className="t-accent text-sm font-extrabold">PDF</span>
-                <span className="t-muted truncate text-sm">Attach a PDF brief…</span>
-                <input
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  disabled={busy}
-                  onChange={(e) => handlePdfPick(e.target.files?.[0] ?? null)}
-                  className="sr-only"
-                  aria-label="Attach task PDF"
-                />
-              </label>
-            )}
+              ) : null}
+            </div>
           </div>
           <div>
             <button
