@@ -3402,8 +3402,8 @@ a.course3d {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1f6feb, #3fb950);
-  box-shadow: 0 0 8px rgba(63, 185, 80, 0.7);
+  background: linear-gradient(90deg, #1f6feb, var(--lh-acc-bright));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--lh-acc-bright) 70%, transparent);
 }
 
 .dir-actions {
@@ -5823,9 +5823,9 @@ html[data-width="boxed"] .portal-main {
   height: 44px;
   border-radius: 10px 0 0 10px;
   color: #fff;
-  background: linear-gradient(160deg, #8957e5, #6d28d9);
+  background: linear-gradient(160deg, var(--lh-acc-bright), var(--lh-acc));
   box-shadow:
-    -4px 0 18px rgba(137, 87, 229, 0.45),
+    -4px 0 18px color-mix(in srgb, var(--lh-acc-bright) 45%, transparent),
     0 1px 0 rgba(255, 255, 255, 0.25) inset;
   cursor: pointer;
   touch-action: manipulation;

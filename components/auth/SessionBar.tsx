@@ -34,7 +34,7 @@ export function SessionBar({ user, role, signingOut, signOutError, onSignOut }: 
             className="h-8 w-8 shrink-0 rounded-full border t-border object-cover"
           />
         ) : (
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#238636]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--lh-acc)]">
             <LearnHubMark className="h-5 w-5 text-white" />
           </span>
         )}
