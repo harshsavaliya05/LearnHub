@@ -6093,6 +6093,60 @@ html[data-width="boxed"] .portal-main {
   border-top: 1px solid var(--gh-border);
 }
 
+/* ---------- Premium expanded sidebar group ---------- */
+.side-group {
+  border-radius: 14px;
+  border: 1px solid transparent;
+  transition-property: background-color, border-color;
+  transition-duration: 180ms;
+  transition-timing-function: ease;
+}
+
+.side-group-hi {
+  background: color-mix(in srgb, var(--lh-acc-bright) 7%, transparent);
+  border-color: color-mix(in srgb, var(--lh-acc-bright) 20%, transparent);
+}
+
+.side-parent-hi > a > svg {
+  color: var(--lh-acc-bright);
+}
+
+.side-chev {
+  width: 14px;
+  height: 14px;
+  color: var(--gh-faint);
+  transition-property: transform, color;
+  transition-duration: 200ms, 150ms;
+  transition-timing-function: ease, ease;
+}
+
+.side-chev.open {
+  transform: rotate(90deg);
+  color: var(--lh-acc-bright);
+}
+
+.side-kids-live {
+  border-color: color-mix(in srgb, var(--lh-acc-bright) 35%, transparent);
+}
+
+.side-kid-active {
+  background: color-mix(in srgb, var(--lh-acc-bright) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lh-acc-bright) 32%, transparent);
+  color: var(--gh-ink);
+  font-weight: 600;
+}
+
+.side-kid-active svg {
+  color: var(--lh-acc-bright);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-group,
+  .side-chev {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tc-gear,
   .tc-backdrop,

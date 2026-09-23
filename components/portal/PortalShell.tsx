@@ -318,9 +318,9 @@ function SidebarGroup({
   }
 
   return (
-    <div className="flex flex-col">
+    <div className={`side-group flex flex-col${highlighted ? " side-group-hi" : ""}`}>
       <div
-        className={`flex min-h-11 items-center gap-2 rounded-xl py-2 pr-2 pl-3 text-sm transition-colors ${highlighted ? "t-navlink-active" : "t-navlink"
+        className={`side-parent flex min-h-11 items-center gap-2 rounded-xl py-2 pr-2 pl-3 text-sm transition-colors ${highlighted ? "t-navlink-active side-parent-hi" : "t-navlink"
           }`}
       >
         <Link
@@ -339,16 +339,22 @@ function SidebarGroup({
           aria-label={`${open ? "Collapse" : "Expand"} ${item.label} submenu`}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md t-hover-bg"
         >
-          <span
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
             aria-hidden="true"
-            className={`t-accent text-[10px] transition-transform ${open ? "rotate-90" : ""}`}
+            className={`side-chev${open ? " open" : ""}`}
           >
-            ▶
-          </span>
+            <path d="m6 4 4 4-4 4" />
+          </svg>
         </button>
       </div>
       {open ? (
-        <div className="mt-0.5 ml-4 flex flex-col gap-1 border-l t-border-muted pl-2">
+        <div className={`side-kids mt-0.5 ml-4 flex flex-col gap-1 border-l t-border-muted pl-2${childActive ? " side-kids-live" : ""}`}>
           {kids.map((k) => {
             const active = isActive(pathname, k.href);
             const badge = badges?.[k.href];
@@ -358,7 +364,7 @@ function SidebarGroup({
                 href={k.href}
                 prefetch
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-1.5 text-[13px] transition-colors ${active ? "t-navlink-active" : "t-navlink"
+                className={`flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-1.5 text-[13px] transition-colors ${active ? "t-navlink-active side-kid-active" : "t-navlink"
                   }`}
               >
                 <NavIcon label={k.label} className="h-4 w-4" />
