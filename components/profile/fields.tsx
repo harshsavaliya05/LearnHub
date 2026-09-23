@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 
-/** Small lock badge marking OAuth-owned identity fields. */
+/** Small lock badge marking OAuth-owned identity fields (brand accent). */
 export function VerifiedBadge() {
   return (
-    <span className="att-pill att-pill-green ml-2 !py-0.5 !text-[10px] align-middle">
+    <span className="att-pill att-pill-accent ml-2 !py-0.5 !text-[10px] align-middle">
       <span className="dot" /> GitHub Verified
     </span>
   );
