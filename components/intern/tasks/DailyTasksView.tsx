@@ -6,7 +6,7 @@ import type { DailyTask } from "@/lib/supabase/daily_tasks";
 const STATUS_PILL: Record<DailyTask["status"], string> = {
   assigned: "att-pill att-pill-muted",
   in_progress: "att-pill att-pill-amber",
-  reported: "att-pill att-pill-green",
+  reported: "att-pill att-pill-accent",
   missing: "att-pill att-pill-red",
 };
 
@@ -20,7 +20,7 @@ const STATUS_LABEL: Record<DailyTask["status"], string> = {
 const STATUS_ACCENT: Record<DailyTask["status"], string> = {
   assigned: "#6e7681",
   in_progress: "#d29922",
-  reported: "#3fb950",
+  reported: "var(--lh-acc-bright)",
   missing: "#f85149",
 };
 

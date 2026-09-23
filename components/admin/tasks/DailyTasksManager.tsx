@@ -19,14 +19,14 @@ import { createClient } from "@/lib/supabase/client";
 const STATUS_PILL: Record<DailyTaskRow["status"], string> = {
   assigned: "att-pill att-pill-muted",
   in_progress: "att-pill att-pill-amber",
-  reported: "att-pill att-pill-green",
+  reported: "att-pill att-pill-accent",
   missing: "att-pill att-pill-red",
 };
 
 const STATUS_ACCENT: Record<DailyTaskRow["status"], string> = {
   assigned: "#6e7681",
   in_progress: "#d29922",
-  reported: "#3fb950",
+  reported: "var(--lh-acc-bright)",
   missing: "#f85149",
 };
 
