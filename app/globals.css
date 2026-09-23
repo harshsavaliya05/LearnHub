@@ -2863,9 +2863,9 @@ a.course3d {
   align-items: flex-start;
   gap: 14px;
   border-radius: 16px;
-  border: 1px solid rgba(201, 162, 39, 0.35);
+  border: 1px solid color-mix(in srgb, var(--lh-acc-bright) 35%, transparent);
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(227, 179, 65, 0.1), transparent 55%),
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--lh-acc-bright) 10%, transparent), transparent 55%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
     var(--gh-card);
   box-shadow:
@@ -2890,7 +2890,7 @@ a.course3d {
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.7), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lh-acc-bright) 70%, transparent), transparent);
   pointer-events: none;
 }
 
