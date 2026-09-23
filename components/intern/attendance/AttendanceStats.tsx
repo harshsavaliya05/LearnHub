@@ -3,7 +3,6 @@
 import { StatRing } from "@/components/attendance/StatRing";
 import { formatMinutes } from "@/lib/supabase/attendance-utils";
 import type { AttendanceLog, LeaveRequest } from "@/lib/supabase/attendance";
-
 type MonthData = {
   logs: Record<string, AttendanceLog>;
   leaves: LeaveRequest[];
@@ -57,16 +56,16 @@ export function AttendanceStats({
   });
 
   const tiles = [
-    { label: "Total Hours", value: formatMinutes(stats.totalMinutes), sub: "this month", color: "#58a6ff" },
-    { label: "On Time", value: String(stats.presentCount), sub: "punched in early", color: "#3fb950" },
-    { label: "Late", value: String(stats.lateCount), sub: "after cut-off", color: "#d29922" },
-    { label: "Half Days", value: String(stats.halfDayCount), sub: "short days", color: "#db6d28" },
-    { label: "Avg Punch In", value: stats.avgIn || "—", sub: monthLabel, color: "#58a6ff" },
+    { label: "Total Hours", value: formatMinutes(stats.totalMinutes), sub: "this month", color: "#58a6ff", icon: "M12 7v5l3.5 2M12 3.5a8.5 8.5 0 1 0 8.5 8.5" },
+    { label: "On Time", value: String(stats.presentCount), sub: "punched in early", color: "#3fb950", icon: "m8.5 12.2 2.4 2.4 4.6-5.4M12 3.5a8.5 8.5 0 1 0 8.5 8.5" },
+    { label: "Late", value: String(stats.lateCount), sub: "after cut-off", color: "#d29922", icon: "M12 4 2.8 20h18.4L12 4ZM12 10v4.5M12 17.4v.3" },
+    { label: "Half Days", value: String(stats.halfDayCount), sub: "short days", color: "#db6d28", icon: "M12 12V3.5A8.5 8.5 0 0 1 20.5 12H12ZM12 3.5a8.5 8.5 0 1 0 8.5 8.5" },
+    { label: "Avg Punch In", value: stats.avgIn || "—", sub: monthLabel, color: "#58a6ff", icon: "M6 10a6 6 0 0 1 12 0c0 4 1.5 5 1.5 5h-15S6 14 6 10ZM10 19a2.2 2.2 0 0 0 4 0" },
   ];
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="att-glass">
+      <section className="att-glass dt-panel dt-rise">
         <div className="relative p-6 sm:p-7">
           <h2 className="t-text text-base font-extrabold tracking-tight">Attendance Stats</h2>
           <p className="t-faint mt-0.5 text-xs">{monthLabel}</p>
@@ -94,13 +93,33 @@ export function AttendanceStats({
       </section>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {tiles.map((t) => (
-          <div key={t.label} className="att-tile p-4">
-            <p className="truncate text-2xl font-extrabold tracking-tight tabular-nums" style={{ color: t.color }}>
-              {t.value}
-            </p>
-            <p className="t-text mt-2 text-xs font-bold">{t.label}</p>
-            <p className="t-faint mt-0.5 text-[11px]">{t.sub}</p>
+        {tiles.map((t, i) => (
+          <div key={t.label} className="dt-stat dt-rise" style={{ animationDelay: `${Math.min(i * 70, 280)}ms` }}>
+            <span
+              className="dt-stat-ico"
+              aria-hidden="true"
+              style={{ color: t.color, background: `${t.color}24`, boxShadow: `0 0 16px -4px ${t.color}` }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ width: 20, height: 20 }}
+              >
+                <path d={t.icon} />
+              </svg>
+            </span>
+            <span className="relative min-w-0">
+              <span className="block truncate text-lg font-extrabold tracking-tight tabular-nums" style={{ color: t.color }}>
+                {t.value}
+              </span>
+              <span className="dt-stat-label block">{t.label}</span>
+              <span className="t-faint mt-0.5 block text-[11px]">{t.sub}</span>
+            </span>
           </div>
         ))}
       </div>

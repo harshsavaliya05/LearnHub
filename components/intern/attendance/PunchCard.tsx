@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { ConfirmDialog } from "@/components/portal";
@@ -279,10 +279,12 @@ export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
           <GlanceTile
             label="Check In"
             value={today?.check_in_time ? formatTime(today.check_in_time) : "—"}
+            icon={<GlanceIcon d="M12 4v11M7 11l5 5 5-5M4 20h16" />}
           />
           <GlanceTile
             label="Check Out"
             value={today?.check_out_time ? formatTime(today.check_out_time) : checkedIn ? "Active" : "—"}
+            icon={<GlanceIcon d="M12 13V2M7 6l5-5 5 5M4 20h16" />}
           />
           <GlanceTile
             label="Hours"
@@ -295,6 +297,7 @@ export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
                     ? formatMinutes(activeMinutes)
                     : "—"
             }
+            icon={<GlanceIcon d="M6 3.5h12M6 20.5h12M7.5 3.5c0 4.5 4.5 4.5 4.5 8.5s-4.5 4-4.5 8.5M16.5 3.5c0 4.5-4.5 4.5-4.5 8.5s4.5 4 4.5 8.5" />}
           />
         </div>
       </div>
@@ -302,12 +305,34 @@ export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
   );
 }
 
-function GlanceTile({ label, value }: { label: string; value: string }) {
+function GlanceTile({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
   return (
-    <div className="att-tile p-4">
-      <p className="t-text truncate text-lg font-extrabold tracking-tight tabular-nums">{value}</p>
-      <p className="t-muted mt-1 text-xs font-bold">{label}</p>
+    <div className="dt-stat dt-rise">
+      <span className="dt-stat-ico" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="relative min-w-0">
+        <span className="t-text block truncate text-lg font-extrabold tracking-tight tabular-nums">{value}</span>
+        <span className="dt-stat-label block">{label}</span>
+      </span>
     </div>
+  );
+}
+
+function GlanceIcon({ d }: { d: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ width: 20, height: 20 }}
+    >
+      <path d={d} />
+    </svg>
   );
 }
 
