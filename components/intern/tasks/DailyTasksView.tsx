@@ -108,17 +108,51 @@ export function DailyTasksView({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-3 gap-3">
-        <div className="att-tile dt-rise p-4">
-          <p className="t-text text-lg font-extrabold tracking-tight tabular-nums">{tasks.length}</p>
-          <p className="t-muted mt-1 text-xs font-bold">Tasks today</p>
+        <div
+          className="dt-stat dt-rise"
+          style={{ "--dt-accent": "#58a6ff", "--dt-accent-soft": "rgba(88,166,255,0.14)" } as React.CSSProperties}
+        >
+          <span className="dt-stat-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 6h11M9 12h11M9 18h11" />
+              <circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none" />
+              <circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none" />
+              <circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span className="relative min-w-0">
+            <span className="dt-stat-num t-text block tabular-nums">{tasks.length}</span>
+            <span className="dt-stat-label block">Tasks today</span>
+          </span>
         </div>
-        <div className="att-tile dt-rise p-4" style={{ animationDelay: "70ms" }}>
-          <p className="t-text text-lg font-extrabold tracking-tight tabular-nums">{done}</p>
-          <p className="t-muted mt-1 text-xs font-bold">Reported</p>
+        <div
+          className="dt-stat dt-rise"
+          style={{ "--dt-accent": "#3fb950", "--dt-accent-soft": "rgba(63,185,80,0.14)", animationDelay: "70ms" } as React.CSSProperties}
+        >
+          <span className="dt-stat-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="m8.5 12.2 2.4 2.4 4.6-5.4" />
+            </svg>
+          </span>
+          <span className="relative min-w-0">
+            <span className="dt-stat-num t-text block tabular-nums">{done}</span>
+            <span className="dt-stat-label block">Reported</span>
+          </span>
         </div>
-        <div className="att-tile dt-rise p-4" style={{ animationDelay: "140ms" }}>
-          <p className="t-text text-lg font-extrabold tracking-tight tabular-nums">{avg}%</p>
-          <p className="t-muted mt-1 text-xs font-bold">Avg progress</p>
+        <div
+          className="dt-stat dt-rise"
+          style={{ "--dt-accent": "#d29922", "--dt-accent-soft": "rgba(210,153,34,0.14)", animationDelay: "140ms" } as React.CSSProperties}
+        >
+          <span className="dt-stat-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 12h4l2.5-6 4 12L16 12h5" />
+            </svg>
+          </span>
+          <span className="relative min-w-0">
+            <span className="dt-stat-num t-text block tabular-nums">{avg}%</span>
+            <span className="dt-stat-label block">Avg progress</span>
+          </span>
         </div>
       </div>
 

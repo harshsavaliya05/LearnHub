@@ -5639,6 +5639,78 @@ button.att-cal-cell:hover {
   animation: dt-missing-pulse 2.2s ease-in-out infinite;
 }
 
+/* Premium stat tiles (icon + accent glow, boxes stay fixed). */
+.dt-stat {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--gh-border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01) 50%, rgba(0, 0, 0, 0.2)),
+    var(--gh-tile, #0d1117);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 14px 32px -22px rgba(0, 0, 0, 0.8);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dt-stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--dt-accent, #3fb950), transparent);
+  pointer-events: none;
+}
+
+.dt-stat::after {
+  content: "";
+  position: absolute;
+  right: -44px;
+  top: -44px;
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(closest-side, var(--dt-accent-soft, rgba(63, 185, 80, 0.14)), transparent 70%);
+  pointer-events: none;
+}
+
+.dt-stat-ico {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dt-accent, #3fb950);
+  background: var(--dt-accent-soft, rgba(63, 185, 80, 0.14));
+  border: 1px solid var(--gh-border-strong);
+  box-shadow: 0 0 16px -4px var(--dt-accent, #3fb950);
+}
+
+.dt-stat-ico svg {
+  width: 20px;
+  height: 20px;
+}
+
+.dt-stat-num {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.dt-stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gh-muted);
+  margin-top: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dt-rise,
   .btn-sheen::after,
