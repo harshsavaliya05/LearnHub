@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useSyncExternalStore } from "react";
 
 import type { NavItem } from "./nav";
 import { ProfileMenu } from "./ProfileMenu";
+import { ThemeCustomizer } from "./ThemeCustomizer";
 import { ThemeToggle } from "./ThemeToggle";
+import { getSnapshot, setNav, subscribe } from "./themeStore";
 
 type PortalShellProps = {
   /** Small pill next to the wordmark, e.g. "HR ADMIN" / "LEARN". */
@@ -412,21 +415,10 @@ export function PortalShell({
   children,
 }: PortalShellProps) {
   const pathname = usePathname();
-  // Icon rail by default; expands to icon+text on toggle. Persisted.
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem("learnhub-nav") !== "expanded";
-    } catch {
-      return true;
-    }
-  });
-  useEffect(() => {
-    try {
-      window.localStorage.setItem("learnhub-nav", collapsed ? "rail" : "expanded");
-    } catch {
-      /* private mode — stay in memory */
-    }
-  }, [collapsed]);
+  // Icon rail by default; expands to icon+text on toggle. Synced through the
+  // theme store so the Theme Customizer drawer drives the same state.
+  const snap = useSyncExternalStore(subscribe, getSnapshot);
+  const collapsed = snap.nav === "rail";
   const toggleTip = useRailTip();
   const toggleLabel = collapsed ? "Expand" : "Collapse";
 
@@ -461,7 +453,7 @@ export function PortalShell({
             type="button"
             onClick={() => {
               toggleTip.hide();
-              setCollapsed((c) => !c);
+              setNav(collapsed ? "expanded" : "rail");
             }}
             aria-expanded={!collapsed}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar to icons"}
@@ -485,7 +477,7 @@ export function PortalShell({
                 pathname={pathname}
                 badges={badges}
                 collapsed={collapsed}
-                onExpand={() => setCollapsed(false)}
+                onExpand={() => setNav("expanded")}
               />
             ) : (
               <SidebarLink key={item.href} item={item} pathname={pathname} badges={badges} collapsed={collapsed} />
@@ -556,10 +548,11 @@ export function PortalShell({
           </nav>
         </header>
 
-        <main className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 lg:py-10">
+        <main className="portal-main mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 lg:py-10">
           {children}
         </main>
       </div>
+      <ThemeCustomizer />
     </div>
   );
 }

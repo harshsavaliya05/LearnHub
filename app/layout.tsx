@@ -20,12 +20,12 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-/** Applies the saved theme before first paint (no dark/light flash). */
+/** Applies saved theme + customizer picks before first paint (no flash). */
 function ThemeInit() {
   return (
     <script
       dangerouslySetInnerHTML={{
-        __html: `(function(){try{var t=localStorage.getItem('learnhub-theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t;}}catch(e){}})();`,
+        __html: `(function(){try{var t=localStorage.getItem('learnhub-theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t;}var w=localStorage.getItem('learnhub-width');if(w==='boxed'||w==='fluid'){document.documentElement.dataset.width=w;}var ACC={green:{dark:['#238636','#2ea043','#3fb950'],light:['#1f883d','#1a7f37','#1a7f37']},blue:{dark:['#1f6feb','#388bfd','#58a6ff'],light:['#0969da','#0757ba','#0969da']},purple:{dark:['#8957e5','#a371f7','#bc8cff'],light:['#7c3aed','#6d28d9','#7c3aed']},orange:{dark:['#c25e0e','#e8833c','#f0883e'],light:['#b45309','#92400e','#b45309']},pink:{dark:['#c93a7b','#ec6cb9','#f778ba'],light:['#bf3989','#a1286c','#bf3989']},teal:{dark:['#0d8b7a','#1db9a6','#39c5cf'],light:['#0e7c6b','#0a5f52','#0e7c6b']}};var a=ACC[localStorage.getItem('learnhub-accent')]||ACC.green;var v=(document.documentElement.dataset.theme==='light'?a.light:a.dark);var s=document.documentElement.style;s.setProperty('--lh-acc',v[0]);s.setProperty('--lh-acc-hover',v[1]);s.setProperty('--lh-acc-bright',v[2]);}catch(e){}})();`,
       }}
     />
   );

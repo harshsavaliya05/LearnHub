@@ -1,32 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 
-type Theme = "dark" | "light";
-
-/** Reads the live theme (set pre-paint by the layout init script). */
-function currentTheme(): Theme {
-  if (typeof document === "undefined") return "dark";
-  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
-}
+import { getSnapshot, setTheme, subscribe } from "./themeStore";
 
 /**
  * Day/Night morph toggle (dribbble style): sky pill track with twinkling
  * stars + drifting clouds, sliding knob where the sun's rays spin out and
- * the cratered moon spins in. Persists to localStorage, flips `data-theme`.
+ * the cratered moon spins in. Synced through the theme store, so the Theme
+ * Customizer drawer drives the same state.
  */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(currentTheme);
+  const snap = useSyncExternalStore(subscribe, getSnapshot);
+  const theme = snap.theme;
 
   const toggle = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("learnhub-theme", next);
-    } catch {
-      // Private mode: theme just won't persist.
-    }
+    setTheme(theme === "dark" ? "light" : "dark");
   };
 
   const light = theme === "light";
