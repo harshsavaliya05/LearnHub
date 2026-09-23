@@ -57,6 +57,13 @@ export function PremiumSelect({
     if (!open) return;
     measure();
     const close = () => setOpen(false);
+    // Scrolling the option list itself must never close it — only re-anchor
+    // the popup when something outside moves.
+    const onScroll = (e: Event) => {
+      const t = e.target as Node;
+      if (popRef.current && popRef.current.contains(t)) return;
+      measure();
+    };
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
       if (
@@ -70,12 +77,12 @@ export function PremiumSelect({
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("resize", close);
-    window.addEventListener("scroll", close, true);
+    window.addEventListener("scroll", onScroll, true);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("resize", close);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
