@@ -15,13 +15,19 @@ type ProfileMenuProps = {
   profileHref: string;
   /** Compact = avatar icon only (mobile top bar). */
   compact?: boolean;
+  /**
+   * Where the account menu opens: `"above"` for the desktop sidebar footer
+   * (avatar sits at the viewport bottom, so a below-menu would clip
+   * off-screen), `"below"` for the mobile top bar.
+   */
+  placement?: "above" | "below";
 };
 
 /**
  * Real-system style profile chip: round avatar (GitHub photo, initial
  * fallback) + name/email, click opens a small menu with Profile + Sign out.
  */
-export function ProfileMenu({ email, displayName, avatarUrl, profileHref, compact = false }: ProfileMenuProps) {
+export function ProfileMenu({ email, displayName, avatarUrl, profileHref, compact = false, placement = "above" }: ProfileMenuProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -93,7 +99,7 @@ export function ProfileMenu({ email, displayName, avatarUrl, profileHref, compac
       </button>
 
       {open ? (
-        <div role="menu" aria-label="Account" className="pf-pop">
+        <div role="menu" aria-label="Account" className={`pf-pop${placement === "below" ? " pf-pop-below" : ""}`}>
           <div className="pf-head">
             <span className="pf-avatar pf-avatar-sm">
               {avatarUrl ? (

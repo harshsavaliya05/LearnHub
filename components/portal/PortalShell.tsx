@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import type { NavItem } from "./nav";
 import { ProfileMenu } from "./ProfileMenu";
@@ -141,6 +142,42 @@ function NavBadge({ count, label }: { count: string; label: string }) {
   );
 }
 
+/**
+ * Instant hover tooltip for the collapsed icon rail. The native `title`
+ * attribute takes ~1s to appear, so we render our own label in a portal
+ * (escapes the sidebar's `overflow-x-hidden`) positioned next to the icon.
+ */
+function useRailTip() {
+  const [pos, setPos] = useState<{ x: number; y: number; below?: boolean } | null>(null);
+  return {
+    pos,
+    hide: () => setPos(null),
+    show: (el: HTMLElement, below = false) => {
+      const r = el.getBoundingClientRect();
+      setPos(
+        below
+          ? { x: r.left + r.width / 2, y: r.bottom + 10, below: true }
+          : { x: r.right + 10, y: r.top + r.height / 2 },
+      );
+    },
+  };
+}
+
+function RailTip({ label, anchor }: { label: string; anchor: { x: number; y: number; below?: boolean } | null }) {
+  if (!anchor) return null;
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div
+      aria-hidden="true"
+      className={`rail-tip-float${anchor.below ? " rail-tip-float-below" : ""}`}
+      style={{ left: anchor.x, top: anchor.y }}
+    >
+      {label}
+    </div>,
+    document.body,
+  );
+}
+
 function SidebarLink({
   item,
   pathname,
@@ -154,21 +191,30 @@ function SidebarLink({
 }) {
   const active = isActive(pathname, item.href);
   const badge = badges?.[item.href];
+  const tip = useRailTip();
   return (
     <Link
       href={item.href}
       prefetch
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? item.label : undefined}
-      title={collapsed ? item.label : undefined}
+      onMouseEnter={(e) => {
+        if (collapsed) tip.show(e.currentTarget);
+      }}
+      onMouseLeave={tip.hide}
+      onFocus={(e) => {
+        if (collapsed) tip.show(e.currentTarget);
+      }}
+      onBlur={tip.hide}
+      onClick={tip.hide}
       className={`rail-link relative flex min-h-11 items-center gap-2.5 rounded-xl py-2 text-sm transition-all duration-200 ${collapsed ? "justify-center px-0" : "px-3"
         } ${active ? "t-navlink-active rail-active" : "t-navlink"}`}
     >
       {collapsed && active ? <span aria-hidden="true" className="rail-glow" /> : null}
       <NavIcon label={item.label} />
-      <span className={`min-w-0 flex-1 truncate transition-all duration-200 ${collapsed ? "w-0 overflow-hidden opacity-0" : "w-auto opacity-100"}`}>
-        {item.label}
-      </span>
+      {collapsed ? null : (
+        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      )}
       {badge ? (
         collapsed ? (
           <span aria-label={`${badge} unread in ${item.label}`} className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#f85149] shadow-[0_0_6px_#f85149]" />
@@ -176,6 +222,56 @@ function SidebarLink({
           <NavBadge count={badge} label={item.label} />
         )
       ) : null}
+      <RailTip label={item.label} anchor={collapsed ? tip.pos : null} />
+    </Link>
+  );
+}
+
+/**
+ * Collapsed-rail version of an expandable group: centered icon button with an
+ * instant hover tooltip (no native `title` delay).
+ */
+function CollapsedGroupTip({
+  label,
+  highlighted,
+  selfActive,
+  childActive,
+  href,
+  onExpand,
+}: {
+  label: string;
+  highlighted: boolean;
+  selfActive: boolean;
+  childActive: boolean;
+  href: string;
+  onExpand: () => void;
+}) {
+  const tip = useRailTip();
+  return (
+    <Link
+      href={href}
+      prefetch
+      onClick={() => {
+        tip.hide();
+        onExpand();
+      }}
+      aria-label={label}
+      aria-current={selfActive && !childActive ? "page" : undefined}
+      onMouseEnter={(e) => tip.show(e.currentTarget)}
+      onMouseLeave={tip.hide}
+      onFocus={(e) => tip.show(e.currentTarget)}
+      onBlur={tip.hide}
+      className={`rail-link relative flex min-h-11 items-center justify-center rounded-xl py-2 text-sm transition-all duration-200 ${highlighted ? "t-navlink-active rail-active" : "t-navlink"
+        }`}
+    >
+      {highlighted ? <span aria-hidden="true" className="rail-glow" /> : null}
+      <NavIcon label={label} />
+      <span aria-hidden="true" className="absolute right-1 bottom-1 flex gap-0.5">
+        <i className="h-1 w-1 rounded-full bg-current opacity-60" />
+        <i className="h-1 w-1 rounded-full bg-current opacity-60" />
+        <i className="h-1 w-1 rounded-full bg-current opacity-60" />
+      </span>
+      <RailTip label={label} anchor={tip.pos} />
     </Link>
   );
 }
@@ -208,24 +304,7 @@ function SidebarGroup({
   // sidebar so the submenu becomes visible.
   if (collapsed) {
     return (
-      <Link
-        href={item.href}
-        prefetch
-        onClick={onExpand}
-        aria-label={item.label}
-        title={item.label}
-        aria-current={selfActive && !childActive ? "page" : undefined}
-        className={`rail-link relative flex min-h-11 items-center justify-center rounded-xl py-2 text-sm transition-all duration-200 ${highlighted ? "t-navlink-active rail-active" : "t-navlink"
-          }`}
-      >
-        {highlighted ? <span aria-hidden="true" className="rail-glow" /> : null}
-        <NavIcon label={item.label} />
-        <span aria-hidden="true" className="absolute right-1 bottom-1 flex gap-0.5">
-          <i className="h-1 w-1 rounded-full bg-current opacity-60" />
-          <i className="h-1 w-1 rounded-full bg-current opacity-60" />
-          <i className="h-1 w-1 rounded-full bg-current opacity-60" />
-        </span>
-      </Link>
+      <CollapsedGroupTip label={item.label} highlighted={highlighted} selfActive={selfActive} childActive={childActive} href={item.href} onExpand={onExpand} />
     );
   }
 
@@ -342,6 +421,8 @@ export function PortalShell({
       /* private mode — stay in memory */
     }
   }, [collapsed]);
+  const toggleTip = useRailTip();
+  const toggleLabel = collapsed ? "Expand" : "Collapse";
 
   return (
     <div className="t-page min-h-dvh lg:flex">
@@ -372,14 +453,21 @@ export function PortalShell({
           {!collapsed && <span className="flex-1" />}
           <button
             type="button"
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={() => {
+              toggleTip.hide();
+              setCollapsed((c) => !c);
+            }}
             aria-expanded={!collapsed}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar to icons"}
-            title={collapsed ? "Expand" : "Collapse"}
+            onMouseEnter={(e) => toggleTip.show(e.currentTarget, !collapsed)}
+            onMouseLeave={toggleTip.hide}
+            onFocus={(e) => toggleTip.show(e.currentTarget, !collapsed)}
+            onBlur={toggleTip.hide}
             className="rail-toggle flex h-8 w-8 shrink-0 items-center justify-center rounded-lg t-hover-bg t-muted"
           >
             <RailToggleIcon collapsed={collapsed} />
           </button>
+          <RailTip label={toggleLabel} anchor={toggleTip.pos} />
         </div>
 
         <nav aria-label="Portal" className={`flex flex-1 flex-col gap-1.5 overflow-y-auto overflow-x-hidden ${collapsed ? "p-2.5" : "p-3"}`}>
@@ -410,6 +498,7 @@ export function PortalShell({
               avatarUrl={avatarUrl}
               profileHref={profileHref}
               compact={collapsed}
+              placement="above"
             />
           </div>
           <ThemeToggle />
@@ -438,6 +527,7 @@ export function PortalShell({
                 avatarUrl={avatarUrl}
                 profileHref={profileHref}
                 compact
+                placement="below"
               />
             </div>
           </div>
