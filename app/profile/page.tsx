@@ -72,7 +72,7 @@ export default async function MyProfilePage() {
       <AttHeader kicker="My Profile" title={displayName} sub={username ? `@${username}` : p.email} />
 
       {/* Identity header */}
-      <GlassCard>
+      <GlassCard className="pf-hero">
         <div className="flex flex-wrap items-center gap-4">
           <Avatar src={identity?.avatarUrl ?? p.avatar_url} name={displayName} size={76} />
           <div className="min-w-0 flex-1">
@@ -258,7 +258,7 @@ export default async function MyProfilePage() {
                         c={c}
                         actions={
                           <>
-                            <span className="att-pill att-pill-green"><span className="dot" /> Earned</span>
+                            <span className="att-pill att-pill-accent"><span className="dot" /> Earned</span>
                             <Link href={`/certificates/${c.id}`} target="_blank" rel="noopener noreferrer" className="btn-mini">
                               View / PDF
                             </Link>

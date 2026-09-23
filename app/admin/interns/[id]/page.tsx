@@ -212,7 +212,7 @@ export default async function InternDetailsPage({
                         c={c}
                         actions={
                           <>
-                            <span className="att-pill att-pill-green"><span className="dot" /> Earned</span>
+                            <span className="att-pill att-pill-accent"><span className="dot" /> Earned</span>
                             <Link href={`/certificates/${c.id}`} target="_blank" rel="noopener noreferrer" className="btn-mini">
                               View / PDF
                             </Link>

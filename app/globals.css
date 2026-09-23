@@ -2974,6 +2974,36 @@ a.course3d {
   margin: 0 8px;
 }
 
+/* ---------- Premium profile hero ---------- */
+.pf-hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.pf-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lh-acc-bright) 65%, transparent), transparent);
+  pointer-events: none;
+}
+
+.pf-hero::after {
+  content: "";
+  position: absolute;
+  right: -90px;
+  top: -90px;
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lh-acc-bright) 13%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.pf-hero > * {
+  position: relative;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pj-card {
     animation: none;
