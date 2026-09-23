@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { PremiumSelect } from "@/components/portal/PremiumSelect";
+import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
 import { JourneyBar } from "@/components/profile/JourneyBar";
 import type { InternMember } from "@/lib/supabase/attendance";
 import {
@@ -20,6 +21,13 @@ const STATUS_PILL: Record<DailyTaskRow["status"], string> = {
   in_progress: "att-pill att-pill-amber",
   reported: "att-pill att-pill-green",
   missing: "att-pill att-pill-red",
+};
+
+const STATUS_ACCENT: Record<DailyTaskRow["status"], string> = {
+  assigned: "#6e7681",
+  in_progress: "#d29922",
+  reported: "#3fb950",
+  missing: "#f85149",
 };
 
 function todayKey(): string {
@@ -67,6 +75,7 @@ export function DailyTasksManager({
   const [busy, setBusy] = useState(false);
   const [busyNote, setBusyNote] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<DailyTaskRow | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -158,6 +167,7 @@ export function DailyTasksManager({
       setError(res.message);
       return;
     }
+    setConfirmDelete(null);
     setTasks((prev) => prev.filter((t) => t.id !== id));
   };
 
@@ -325,33 +335,35 @@ export function DailyTasksManager({
             <div className="flex flex-col gap-3 px-5 py-4 sm:px-6">
               <p className="t-text text-sm font-extrabold">{internLabel(group[0])}</p>
               {group.map((t) => (
-                <div key={t.id} className="flex flex-col gap-2 rounded-xl t-active px-3 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="t-text min-w-0 flex-1 text-sm font-bold">{t.title}</p>
-                    <span className={STATUS_PILL[t.status]}>
-                      <span className="dot" /> {t.status.replace("_", " ")}
-                    </span>
-                    {t.pdf_path ? (
+                <div key={t.id} className="dt-card" style={{ "--dt-accent": STATUS_ACCENT[t.status] } as React.CSSProperties}>
+                  <div className="flex flex-col gap-2.5 px-4 py-3.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="t-text min-w-0 flex-1 text-sm font-bold" title={t.title}>
+                        {t.title.replace(/[_-]+/g, " ")}
+                      </p>
+                      <span className={STATUS_PILL[t.status]}>
+                        <span className="dot" /> {t.status.replace("_", " ")}
+                      </span>
+                      {t.pdf_path ? (
+                        <button
+                          type="button"
+                          disabled={opening === t.id}
+                          onClick={() => handleOpenPdf(t)}
+                          aria-label={`Open PDF for ${t.title}`}
+                          className="att-pill-btn att-pill-btn-accent"
+                        >
+                          {opening === t.id ? "…" : "PDF"}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
-                        disabled={opening === t.id}
-                        onClick={() => handleOpenPdf(t)}
-                        aria-label={`Open PDF for ${t.title}`}
-                        className="att-pill-btn att-pill-btn-accent"
+                        onClick={() => setConfirmDelete(t)}
+                        aria-label={`Delete task ${t.title}`}
+                        className="att-pill-btn att-pill-btn-danger"
                       >
-                        {opening === t.id ? "…" : "PDF"}
+                        ✕
                       </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      disabled={deleting === t.id}
-                      onClick={() => handleDelete(t.id)}
-                      aria-label={`Delete task ${t.title}`}
-                      className="att-pill-btn att-pill-btn-danger"
-                    >
-                      {deleting === t.id ? "…" : "✕"}
-                    </button>
-                  </div>
+                    </div>
                   {t.description ? <p className="t-muted text-[13px]">{t.description}</p> : null}
                   <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
@@ -372,6 +384,17 @@ export function DailyTasksManager({
           </div>
         ))}
       </section>
+
+      {confirmDelete ? (
+        <ConfirmDialog
+          title="Delete this task?"
+          message={`"${confirmDelete.title}" will be removed for ${internLabel(confirmDelete)} — the intern will no longer see it.${confirmDelete.pdf_path ? " Its PDF goes too." : ""}`}
+          confirmLabel="Delete"
+          busy={deleting === confirmDelete.id}
+          onCancel={() => (deleting ? null : setConfirmDelete(null))}
+          onConfirm={() => handleDelete(confirmDelete.id)}
+        />
+      ) : null}
     </div>
   );
 }
