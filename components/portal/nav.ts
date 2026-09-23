@@ -24,6 +24,7 @@ export const adminNav: NavItem[] = [
   },
   { href: "/admin/courses", label: "Courses" },
   { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/daily-tasks", label: "Daily Tasks" },
   { href: "/admin/announcements", label: "Announcements" },
 ];
 
@@ -32,6 +33,7 @@ export const internNav: NavItem[] = [
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/doubts", label: "Doubts" },
   { href: "/attendance", label: "Attendance" },
+  { href: "/daily-tasks", label: "Daily Tasks" },
   { href: "/announcements", label: "Announcements" },
   { href: "/submissions", label: "Submissions" },
 ];

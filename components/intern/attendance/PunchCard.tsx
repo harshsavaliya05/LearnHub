@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -15,13 +16,15 @@ import {
   type AttendanceLog,
   type AttendanceSettings,
 } from "@/lib/supabase/attendance";
+import type { DailyTask, TaskReport } from "@/lib/supabase/daily_tasks";
 
 type PunchCardProps = {
   today: AttendanceLog | null;
   settings: AttendanceSettings | null;
+  tasks: DailyTask[];
 };
 
-export function PunchCard({ today, settings }: PunchCardProps) {
+export function PunchCard({ today, settings, tasks }: PunchCardProps) {
   const router = useRouter();
   const [now, setNow] = useState(() => new Date());
   const [busy, setBusy] = useState(false);
@@ -74,10 +77,10 @@ export function PunchCard({ today, settings }: PunchCardProps) {
     router.refresh();
   };
 
-  const handlePunchOut = async (notes: string, rating: "productive" | "normal" | "blocked") => {
+  const handlePunchOut = async (notes: string, rating: "productive" | "normal" | "blocked", reports: TaskReport[]) => {
     setBusy(true);
     setError(null);
-    const res = await punchOut({ work_notes: notes, rating });
+    const res = await punchOut({ work_notes: notes, rating, tasks: reports });
     setBusy(false);
     setShowNotes(false);
     if (!res.ok) {
@@ -233,6 +236,16 @@ export function PunchCard({ today, settings }: PunchCardProps) {
               <span aria-hidden="true">↺</span> Undo today&apos;s punch
             </button>
           ) : null}
+
+          {checkedIn && tasks.length > 0 ? (
+            <Link
+              href="/daily-tasks"
+              prefetch
+              className="att-pill-btn att-pill-btn-accent"
+            >
+              ✓ Today&apos;s {tasks.length} task{tasks.length === 1 ? "" : "s"} → report at punch-out
+            </Link>
+          ) : null}
         </div>
       </div>
 
@@ -240,6 +253,7 @@ export function PunchCard({ today, settings }: PunchCardProps) {
         <WorkNotesModal
           busy={busy}
           today={today}
+          tasks={tasks}
           onCancel={() => setShowNotes(false)}
           onConfirm={handlePunchOut}
         />
@@ -298,17 +312,24 @@ function GlanceTile({ label, value }: { label: string; value: string }) {
 function WorkNotesModal({
   busy,
   today,
+  tasks,
   onCancel,
   onConfirm,
 }: {
   busy: boolean;
   today: AttendanceLog | null;
+  tasks: DailyTask[];
   onCancel: () => void;
-  onConfirm: (notes: string, rating: "productive" | "normal" | "blocked") => void;
+  onConfirm: (notes: string, rating: "productive" | "normal" | "blocked", reports: TaskReport[]) => void;
 }) {
   const [notes, setNotes] = useState(today?.work_notes ?? "");
   const [rating, setRating] = useState<"productive" | "normal" | "blocked">(
     (today?.rating as "productive" | "normal" | "blocked") ?? "normal",
+  );
+  const [reports, setReports] = useState<TaskReport[]>(() =>
+    tasks
+      .filter((t) => t.status === "assigned" || t.status === "in_progress")
+      .map((t) => ({ id: t.id, progress: t.progress, issues: "" })),
   );
   const [mounted, setMounted] = useState(false);
 
@@ -375,6 +396,61 @@ function WorkNotesModal({
             />
           </label>
 
+          {reports.length > 0 ? (
+            <div className="flex flex-col gap-3">
+              <p className="admin-dialog-field">
+                Today&apos;s tasks — kitna kaam hua, koi problem aayi?
+              </p>
+              {reports.map((r) => {
+                const task = tasks.find((t) => t.id === r.id);
+                if (!task) return null;
+                return (
+                  <div key={r.id} className="flex flex-col gap-2 rounded-xl t-active px-3 py-3">
+                    <p className="t-text text-sm font-bold">{task.title}</p>
+                    <label className="flex items-center gap-3">
+                      <span className="t-muted w-12 shrink-0 text-xs font-bold">Done</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={r.progress}
+                        disabled={busy}
+                        onChange={(e) =>
+                          setReports((prev) =>
+                            prev.map((p) =>
+                              p.id === r.id ? { ...p, progress: Number(e.target.value) } : p,
+                            ),
+                          )
+                        }
+                        aria-label={`Progress for ${task.title}`}
+                        className="task-slider min-w-0 flex-1"
+                      />
+                      <span className="t-text w-11 shrink-0 text-right text-sm font-extrabold tabular-nums">
+                        {r.progress}%
+                      </span>
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={r.issues}
+                      disabled={busy}
+                      onChange={(e) =>
+                        setReports((prev) =>
+                          prev.map((p) =>
+                            p.id === r.id ? { ...p, issues: e.target.value } : p,
+                          ),
+                        )
+                      }
+                      placeholder="Koi problem aayi? (khali = sab smooth)…"
+                      aria-label={`Issues faced in ${task.title}`}
+                      className="primer-input"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+
           <div className="flex flex-col gap-2">
             <p className="admin-dialog-field">How was your day?</p>
             <div className="flex flex-col gap-2">
@@ -414,7 +490,7 @@ function WorkNotesModal({
             <button
               type="button"
               disabled={busy}
-              onClick={() => onConfirm(notes, rating)}
+              onClick={() => onConfirm(notes, rating, reports)}
               className="btn-primer-primary flex-1"
             >
               {busy ? "Saving…" : "Punch Out"}

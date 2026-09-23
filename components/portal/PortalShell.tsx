@@ -94,6 +94,12 @@ function NavIcon({ label, className = "h-[18px] w-[18px]" }: { label: string; cl
         <path d="M17 9.5a4 4 0 0 1 0 5M19.5 7.5a7 7 0 0 1 0 9" />
       </>
     ),
+    "daily tasks": (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="3" />
+        <path d="m8.5 12.2 2.4 2.4 4.6-5.4" />
+      </>
+    ),
   };
   const key = label.toLowerCase();
   return (

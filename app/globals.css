@@ -5348,3 +5348,27 @@ button.att-cal-cell:hover {
     transform: none;
   }
 }
+
+/* ---------- Daily Tasks: progress bar + report slider ---------- */
+.task-bar {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--gh-active);
+  border: 1px solid var(--gh-border);
+  overflow: hidden;
+}
+
+.task-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2ea043, #3fb950);
+  transition: width 200ms ease;
+}
+
+.task-slider {
+  width: 100%;
+  accent-color: #3fb950;
+  cursor: pointer;
+  touch-action: manipulation;
+}

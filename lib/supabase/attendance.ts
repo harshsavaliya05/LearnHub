@@ -3,6 +3,13 @@
 import { revalidatePath } from "next/cache";
 
 import { dateKey } from "./attendance-utils";
+import {
+  markMyTasksInProgress,
+  markMyTasksMissing,
+  markUserTasksMissing,
+  submitMyTaskReports,
+  type TaskReport,
+} from "./daily_tasks";
 import { isHr } from "./roles";
 import { createClient } from "./server";
 import { getServerUser } from "./server";
@@ -111,7 +118,7 @@ async function autoCheckoutOlderLogs(): Promise<void> {
     // Find open logs for today and yesterday
     const { data: openLogs } = await supabase
       .from("attendance_logs")
-      .select("id,date,check_in_time")
+      .select("id,user_id,date,check_in_time")
       .is("check_out_time", null)
       .not("check_in_time", "is", null)
       .in("date", [todayStr, yesterdayStr]);
@@ -154,6 +161,9 @@ async function autoCheckoutOlderLogs(): Promise<void> {
           updated_at: new Date().toISOString(),
         })
         .eq("id", log.id);
+
+      // Day ended without a report — open tasks become missing, not silent.
+      await markUserTasksMissing(log.user_id as string, logDateStr);
     }
   } catch {
     // Silent — auto-checkout is best-effort, never blocks the page
@@ -243,13 +253,17 @@ export async function punchIn(): Promise<ActionResult> {
     status,
   });
   if (error) return { ok: false, message: friendlyError(error.message) };
+  // Reveal: today's assigned tasks become in-progress at punch-in.
+  await markMyTasksInProgress();
   revalidatePath("/attendance");
+  revalidatePath("/daily-tasks");
   return { ok: true };
 }
 
 export async function punchOut(input: {
   work_notes?: string;
   rating?: "productive" | "normal" | "blocked";
+  tasks?: TaskReport[];
 }): Promise<ActionResult> {
   const userId = await getCurrentUserId();
   if (!userId) return { ok: false, message: "Sign in first." };
@@ -297,7 +311,13 @@ export async function punchOut(input: {
     })
     .eq("id", log.id);
   if (error) return { ok: false, message: friendlyError(error.message) };
+  // Task reports first (→ reported), leftovers become missing (forgotten).
+  if (input.tasks && input.tasks.length > 0) {
+    await submitMyTaskReports(input.tasks);
+  }
+  await markMyTasksMissing();
   revalidatePath("/attendance");
+  revalidatePath("/daily-tasks");
   return { ok: true };
 }
 
