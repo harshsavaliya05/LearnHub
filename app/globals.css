@@ -5188,7 +5188,7 @@ button.att-cal-cell:hover {
   box-shadow: 0 0 7px var(--lb-lvl);
 }
 
-/* YOU badge: apna alag box */
+/* YOU badge: apna alag box (follows theme accent — marks your row, not a rank) */
 .lb-you {
   display: inline-flex;
   align-items: center;
@@ -5199,11 +5199,11 @@ button.att-cal-cell:hover {
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #3fb950;
-  background: rgba(63, 185, 80, 0.12);
-  border: 1px solid rgba(63, 185, 80, 0.55);
+  color: var(--lh-acc-bright);
+  background: color-mix(in srgb, var(--lh-acc-bright) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lh-acc-bright) 55%, transparent);
   box-shadow:
-    0 0 14px rgba(63, 185, 80, 0.3),
+    0 0 14px color-mix(in srgb, var(--lh-acc-bright) 30%, transparent),
     0 1px 0 rgba(255, 255, 255, 0.1) inset;
   transform: translateZ(30px);
   white-space: nowrap;
@@ -5213,8 +5213,8 @@ button.att-cal-cell:hover {
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: #3fb950;
-  box-shadow: 0 0 8px #3fb950;
+  background: var(--lh-acc-bright);
+  box-shadow: 0 0 8px var(--lh-acc-bright);
   animation: lb-you-blink 1.8s ease-in-out infinite;
 }
 

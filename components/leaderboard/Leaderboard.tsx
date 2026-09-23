@@ -139,7 +139,7 @@ export function Leaderboard({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">Leaderboard</h1>
-        <span className={`att-pill shrink-0 ${live ? "att-pill-green" : "att-pill-muted"}`}>
+        <span className={`att-pill shrink-0 ${live ? "att-pill-accent" : "att-pill-muted"}`}>
           <span className="dot" /> {live ? "Realtime Active" : "Connecting…"}
         </span>
       </div>
