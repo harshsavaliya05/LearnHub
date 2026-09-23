@@ -2973,8 +2973,24 @@ a.course3d {
   margin: 0 8px;
 }
 
-/* ---------- Premium profile hero ---------- */
-.pf-hero {
+/* ---------- Premium profile sections (uniform heading language) ---------- */
+.pf-sec h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.pf-sec h2::before {
+  content: "";
+  width: 3px;
+  height: 17px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--lh-acc-bright);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--lh-acc-bright) 70%, transparent);
+}
+
+/* ---------- Premium profile hero ---------- */.pf-hero {
   position: relative;
   overflow: hidden;
 }

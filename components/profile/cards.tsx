@@ -15,7 +15,7 @@ export function SectionHead({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div className="pf-sec mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 className="t-text text-base font-extrabold tracking-tight">{title}</h2>
         {sub ? <p className="t-faint mt-0.5 text-xs">{sub}</p> : null}
