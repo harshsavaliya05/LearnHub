@@ -10,7 +10,18 @@
 export type ThemeMode = "dark" | "light";
 export type NavMode = "rail" | "expanded";
 export type WidthMode = "fluid" | "boxed";
-export type AccentId = "green" | "blue" | "purple" | "orange" | "pink" | "teal";
+export type AccentId =
+  | "green"
+  | "blue"
+  | "purple"
+  | "orange"
+  | "pink"
+  | "teal"
+  | "red"
+  | "yellow"
+  | "cyan"
+  | "lime"
+  | "indigo";
 
 export type AccentDef = {
   id: AccentId;
@@ -62,6 +73,41 @@ export const ACCENTS: AccentDef[] = [
     swatch: "#39c5cf",
     dark: { solid: "#0d8b7a", hover: "#1db9a6", bright: "#39c5cf" },
     light: { solid: "#0e7c6b", hover: "#0a5f52", bright: "#0e7c6b" },
+  },
+  {
+    id: "red",
+    label: "Red",
+    swatch: "#f85149",
+    dark: { solid: "#da3633", hover: "#f85149", bright: "#ff7b72" },
+    light: { solid: "#d1242f", hover: "#a40e26", bright: "#d1242f" },
+  },
+  {
+    id: "yellow",
+    label: "Yellow",
+    swatch: "#e3b341",
+    dark: { solid: "#9e6a03", hover: "#bb8009", bright: "#e3b341" },
+    light: { solid: "#8a6d00", hover: "#6e5700", bright: "#8a6d00" },
+  },
+  {
+    id: "cyan",
+    label: "Cyan",
+    swatch: "#22d3ee",
+    dark: { solid: "#0b7b94", hover: "#11a3c4", bright: "#22d3ee" },
+    light: { solid: "#057a94", hover: "#046a82", bright: "#057a94" },
+  },
+  {
+    id: "lime",
+    label: "Lime",
+    swatch: "#a3e635",
+    dark: { solid: "#4d7c0f", hover: "#65a30d", bright: "#a3e635" },
+    light: { solid: "#3f6212", hover: "#35530e", bright: "#3f6212" },
+  },
+  {
+    id: "indigo",
+    label: "Indigo",
+    swatch: "#818cf8",
+    dark: { solid: "#5457d6", hover: "#6e72f0", bright: "#818cf8" },
+    light: { solid: "#4749c4", hover: "#3a3dc2", bright: "#4749c4" },
   },
 ];
 
