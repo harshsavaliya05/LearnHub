@@ -167,14 +167,14 @@ html {
   overflow: hidden;
   border: 1px solid var(--gh-border);
   background:
-    radial-gradient(60rem 22rem at 100% 0%, rgba(55, 169, 80, 0.14), transparent 62%),
+    radial-gradient(60rem 22rem at 100% 0%, color-mix(in srgb, var(--lh-acc-bright) 14%, transparent), transparent 62%),
     radial-gradient(55rem 20rem at 0% 100%, rgba(70, 140, 255, 0.14), transparent 62%),
     var(--gh-panel);
 }
 
 .t-hero-bar {
   height: 2px;
-  background: linear-gradient(90deg, #2ea043, #58a6ff, transparent);
+  background: linear-gradient(90deg, var(--lh-acc-bright), #58a6ff, transparent);
 }
 
 [data-theme="light"] .t-hero-bar {
@@ -3805,7 +3805,7 @@ a.course3d {
   position: absolute;
   inset: -26px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, rgba(63, 185, 80, 0.5), transparent 68%);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--lh-acc-bright) 50%, transparent), transparent 68%);
   filter: blur(6px);
   z-index: -1;
   animation: att-breathe 2.6s ease-in-out infinite;
@@ -3915,6 +3915,15 @@ a.course3d {
   --pill-wash: rgba(46, 160, 67, 0.18);
   --pill-edge: rgba(63, 185, 80, 0.5);
   --pill-glow: rgba(63, 185, 80, 0.5);
+}
+
+/* Brand pill: follows the customizer accent (status pills keep their colors). */
+.att-pill-accent {
+  --pill: var(--lh-acc-bright);
+  --pill-deep: var(--lh-acc);
+  --pill-wash: color-mix(in srgb, var(--lh-acc-bright) 18%, transparent);
+  --pill-edge: color-mix(in srgb, var(--lh-acc-bright) 50%, transparent);
+  --pill-glow: color-mix(in srgb, var(--lh-acc-bright) 50%, transparent);
 }
 
 /* Rank level identities (leaderboard): same glossy pill, per-level color.
@@ -4027,6 +4036,11 @@ a.course3d {
   transition: background 0.15s linear, box-shadow 0.15s linear;
 }
 
+.ann-wave span.played {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lh-acc-bright) 60%, #fff) 0%, var(--lh-acc-bright) 55%, var(--lh-acc) 100%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--lh-acc-bright) 75%, transparent);
+}
+
 .ann-play {
   position: relative;
   display: flex;
@@ -4036,16 +4050,16 @@ a.course3d {
   height: 54px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 2px solid rgba(63, 185, 80, 0.85);
+  border: 2px solid color-mix(in srgb, var(--lh-acc-bright) 85%, transparent);
   background:
     radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 44%),
-    radial-gradient(circle at 50% 58%, rgba(63, 185, 80, 0.4), rgba(13, 27, 19, 0.95) 78%);
-  color: #7bf1a8;
+    radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--lh-acc-bright) 40%, transparent), color-mix(in srgb, var(--lh-acc) 35%, #0d1117) 78%);
+  color: color-mix(in srgb, var(--lh-acc-bright) 55%, #fff);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
   box-shadow:
-    0 8px 20px -6px rgba(63, 185, 80, 0.6),
+    0 8px 20px -6px color-mix(in srgb, var(--lh-acc-bright) 60%, transparent),
     inset 0 2px 6px rgba(255, 255, 255, 0.28),
     inset 0 -7px 12px rgba(0, 0, 0, 0.55);
   transition: transform 0.15s ease;
@@ -4074,8 +4088,8 @@ a.course3d {
   pointer-events: none;
   background: conic-gradient(from var(--ann-angle, 0deg),
       transparent 0 62%,
-      rgba(63, 185, 80, 0.95) 84%,
-      rgba(210, 255, 220, 0.95) 90%,
+      color-mix(in srgb, var(--lh-acc-bright) 95%, transparent) 84%,
+      rgba(255, 255, 255, 0.9) 90%,
       transparent 100%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
@@ -4100,10 +4114,10 @@ a.course3d {
 }
 
 .ann-voice.is-live {
-  border-color: rgba(63, 185, 80, 0.55);
+  border-color: color-mix(in srgb, var(--lh-acc-bright) 55%, transparent);
   box-shadow:
-    0 0 0 1px rgba(63, 185, 80, 0.28),
-    0 14px 44px -12px rgba(63, 185, 80, 0.5),
+    0 0 0 1px color-mix(in srgb, var(--lh-acc-bright) 28%, transparent),
+    0 14px 44px -12px color-mix(in srgb, var(--lh-acc-bright) 50%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -5383,7 +5397,7 @@ button.att-cal-cell:hover {
 
 .task-slider {
   width: 100%;
-  accent-color: #3fb950;
+  accent-color: var(--lh-acc-bright);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -5450,7 +5464,7 @@ button.att-cal-cell:hover {
   width: 440px;
   height: 300px;
   transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgba(63, 185, 80, 0.22), transparent 70%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lh-acc-bright) 22%, transparent), transparent 70%);
   pointer-events: none;
 }
 
@@ -5522,7 +5536,7 @@ button.att-cal-cell:hover {
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.08) inset,
     0 24px 48px -20px rgba(0, 0, 0, 0.85),
-    0 0 24px -8px rgba(63, 185, 80, 0.25);
+    0 0 24px -8px color-mix(in srgb, var(--lh-acc-bright) 25%, transparent);
 }
 
 .dt-card::before {
@@ -5592,7 +5606,7 @@ button.att-cal-cell:hover {
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(63, 185, 80, 0.65), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lh-acc-bright) 65%, transparent), transparent);
   pointer-events: none;
 }
 
@@ -5604,7 +5618,7 @@ button.att-cal-cell:hover {
   width: 480px;
   height: 300px;
   transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgba(63, 185, 80, 0.1), transparent 70%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lh-acc-bright) 10%, transparent), transparent 70%);
   pointer-events: none;
 }
 

@@ -125,11 +125,8 @@ export function VoicePlayer({
               style={{
                 height: `${h}%`,
                 animationDelay: `${(i % 14) * 85}ms`,
-                background: played
-                  ? "linear-gradient(180deg, #7bf1a8 0%, #3fb950 55%, #1a7f37 100%)"
-                  : undefined,
-                boxShadow: played ? "0 0 8px rgba(63,185,80,0.75)" : undefined,
               }}
+              className={played ? "played" : undefined}
             />
           );
         })}

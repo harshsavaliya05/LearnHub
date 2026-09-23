@@ -171,7 +171,7 @@ export function AnnouncementsView({
         <h1 className="t-text text-3xl font-extrabold tracking-[-0.02em]">
           Broadcast &amp; Notices
         </h1>
-        <span className={`att-pill shrink-0 ${live ? "att-pill-green" : "att-pill-muted"}`}>
+        <span className={`att-pill shrink-0 ${live ? "att-pill-accent" : "att-pill-muted"}`}>
           <span className="dot" /> {live ? "Realtime Active" : "Connecting…"}
         </span>
       </div>
