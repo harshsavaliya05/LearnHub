@@ -198,8 +198,8 @@ export function DailyTasksManager({
       {notice ? <p className="flash flash-success">{notice}</p> : null}
 
       {/* Assign */}
-      <section className="att-glass">
-        <div className="flex flex-col gap-4 px-5 py-5 sm:px-6">
+      <section className="att-glass dt-panel dt-rise">
+        <div className="relative flex flex-col gap-4 px-5 py-5 sm:px-6">
           <h2 className="t-text text-base font-extrabold tracking-tight">Assign a task</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="admin-dialog-field">
@@ -302,7 +302,7 @@ export function DailyTasksManager({
               type="button"
               disabled={busy || !internId || (!title.trim() && !pdfFile)}
               onClick={handleCreate}
-              className="btn-primer-primary w-auto px-5"
+              className="btn-primer-primary btn-sheen w-auto px-5"
             >
               {busy ? (busyNote ?? "Assigning…") : "Assign task"}
             </button>
@@ -323,25 +323,29 @@ export function DailyTasksManager({
         </div>
 
         {tasks.length === 0 && !loading ? (
-          <div className="att-glass">
+          <div className="att-glass dt-rise">
             <p className="att-monitor t-muted px-5 py-8 text-center text-sm">
               No tasks assigned for this date yet.
             </p>
           </div>
         ) : null}
 
-        {[...byIntern.values()].map((group) => (
-          <div key={group[0].user_id} className="att-glass">
+        {[...byIntern.values()].map((group, gi) => (
+          <div key={group[0].user_id} className="att-glass dt-rise" style={{ animationDelay: `${Math.min(gi * 80, 320)}ms` }}>
             <div className="flex flex-col gap-3 px-5 py-4 sm:px-6">
               <p className="t-text text-sm font-extrabold">{internLabel(group[0])}</p>
-              {group.map((t) => (
-                <div key={t.id} className="dt-card" style={{ "--dt-accent": STATUS_ACCENT[t.status] } as React.CSSProperties}>
+              {group.map((t, ti) => (
+                <div
+                  key={t.id}
+                  className="dt-card dt-rise"
+                  style={{ "--dt-accent": STATUS_ACCENT[t.status], animationDelay: `${Math.min(gi * 80 + ti * 70, 480)}ms` } as React.CSSProperties}
+                >
                   <div className="flex flex-col gap-2.5 px-4 py-3.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="t-text min-w-0 flex-1 text-sm font-bold" title={t.title}>
                         {t.title.replace(/[_-]+/g, " ")}
                       </p>
-                      <span className={STATUS_PILL[t.status]}>
+                      <span className={`${STATUS_PILL[t.status]}${t.status === "missing" ? " dt-missing" : ""}`}>
                         <span className="dot" /> {t.status.replace("_", " ")}
                       </span>
                       {t.pdf_path ? (

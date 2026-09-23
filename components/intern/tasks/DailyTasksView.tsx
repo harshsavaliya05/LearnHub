@@ -24,6 +24,13 @@ const STATUS_ACCENT: Record<DailyTask["status"], string> = {
   missing: "#f85149",
 };
 
+const STATUS_ACCENT: Record<DailyTask["status"], string> = {
+  assigned: "#6e7681",
+  in_progress: "#d29922",
+  reported: "#3fb950",
+  missing: "#f85149",
+};
+
 function TaskProgressBar({ value }: { value: number }) {
   return (
     <div className="flex items-center gap-3">
@@ -50,7 +57,7 @@ export function DailyTasksView({
 }) {
   if (!punchedIn) {
     return (
-      <section className="dt-hero">
+      <section className="dt-hero dt-rise">
         <div className="relative z-[1] flex flex-col items-center gap-4 px-6 py-14 text-center">
           <span className="dt-orb dt-orb-lock" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -78,7 +85,7 @@ export function DailyTasksView({
 
   if (tasks.length === 0) {
     return (
-      <section className="dt-hero">
+      <section className="dt-hero dt-rise">
         <div className="relative z-[1] flex flex-col items-center gap-4 px-6 py-14 text-center">
           <span className="dt-orb" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
@@ -108,15 +115,15 @@ export function DailyTasksView({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-3 gap-3">
-        <div className="att-tile p-4">
+        <div className="att-tile dt-rise p-4">
           <p className="t-text text-lg font-extrabold tracking-tight tabular-nums">{tasks.length}</p>
           <p className="t-muted mt-1 text-xs font-bold">Tasks today</p>
         </div>
-        <div className="att-tile p-4">
+        <div className="att-tile dt-rise p-4" style={{ animationDelay: "70ms" }}>
           <p className="t-text text-lg font-extrabold tracking-tight tabular-nums">{done}</p>
           <p className="t-muted mt-1 text-xs font-bold">Reported</p>
         </div>
-        <div className="att-tile p-4">
+        <div className="att-tile dt-rise p-4" style={{ animationDelay: "140ms" }}>
           <p className="t-text text-lg font-extrabold tracking-tight tabular-nums">{avg}%</p>
           <p className="t-muted mt-1 text-xs font-bold">Avg progress</p>
         </div>
@@ -127,12 +134,16 @@ export function DailyTasksView({
       </p>
 
       {tasks.map((t, i) => (
-        <section key={t.id} className="dt-card" style={{ "--dt-accent": STATUS_ACCENT[t.status] } as React.CSSProperties}>
+        <section
+          key={t.id}
+          className="dt-card dt-rise"
+          style={{ "--dt-accent": STATUS_ACCENT[t.status], animationDelay: `${Math.min(200 + i * 90, 560)}ms` } as React.CSSProperties}
+        >
           <div className="flex flex-col gap-3 px-5 py-4 sm:px-6">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="dt-num" aria-hidden="true">{i + 1}</span>
               <h2 className="t-text min-w-0 flex-1 text-base font-extrabold tracking-tight">{t.title}</h2>
-              <span className={STATUS_PILL[t.status]}>
+              <span className={`${STATUS_PILL[t.status]}${t.status === "missing" ? " dt-missing" : ""}`}>
                 <span className="dot" /> {STATUS_LABEL[t.status]}
               </span>
             </div>

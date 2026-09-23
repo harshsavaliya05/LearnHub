@@ -5546,3 +5546,103 @@ button.att-cal-cell:hover {
     animation: none;
   }
 }
+
+/* ---------- Daily Tasks premium page layer (classy, boxes stay fixed) ---------- */
+
+/* Mount-only entrance — ends static, hover never moves the box. */
+@keyframes dt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dt-rise {
+  animation: dt-rise 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
+}
+
+/* Assign panel: green top hairline + soft overhead light. */
+.dt-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+.dt-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(63, 185, 80, 0.65), transparent);
+  pointer-events: none;
+}
+
+.dt-panel::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -170px;
+  width: 480px;
+  height: 300px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(63, 185, 80, 0.1), transparent 70%);
+  pointer-events: none;
+}
+
+/* Slow shine sweep on the primary button (transform-only). */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transform: translateX(-150%);
+  animation: btn-sheen-move 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes btn-sheen-move {
+  0% {
+    transform: translateX(-150%);
+  }
+
+  55%,
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+/* Gentle glow pulse on the missing pill (no movement). */
+@keyframes dt-missing-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(248, 81, 73, 0);
+  }
+
+  50% {
+    box-shadow: 0 0 14px rgba(248, 81, 73, 0.55);
+  }
+}
+
+.dt-missing {
+  animation: dt-missing-pulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-rise,
+  .btn-sheen::after,
+  .dt-missing {
+    animation: none;
+  }
+}
