@@ -110,7 +110,6 @@ export function DailyTasksView({
       <div className="grid grid-cols-3 gap-3">
         <div
           className="dt-stat dt-rise"
-          style={{ "--dt-accent": "#58a6ff", "--dt-accent-soft": "rgba(88,166,255,0.14)" } as React.CSSProperties}
         >
           <span className="dt-stat-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -127,7 +126,7 @@ export function DailyTasksView({
         </div>
         <div
           className="dt-stat dt-rise"
-          style={{ "--dt-accent": "#3fb950", "--dt-accent-soft": "rgba(63,185,80,0.14)", animationDelay: "70ms" } as React.CSSProperties}
+          style={{ animationDelay: "70ms" }}
         >
           <span className="dt-stat-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -142,7 +141,7 @@ export function DailyTasksView({
         </div>
         <div
           className="dt-stat dt-rise"
-          style={{ "--dt-accent": "#d29922", "--dt-accent-soft": "rgba(210,153,34,0.14)", animationDelay: "140ms" } as React.CSSProperties}
+          style={{ animationDelay: "140ms" }}
         >
           <span className="dt-stat-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -169,7 +168,7 @@ export function DailyTasksView({
           <div className="flex flex-col gap-3 px-5 py-4 sm:px-6">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="dt-num" aria-hidden="true">{i + 1}</span>
-              <h2 className="t-text min-w-0 flex-1 text-base font-extrabold tracking-tight">{t.title}</h2>
+              <h2 className="t-text min-w-0 flex-1 text-base font-extrabold tracking-tight" title={t.title}>{t.title.replace(/[_-]+/g, " ")}</h2>
               <span className={`${STATUS_PILL[t.status]}${t.status === "missing" ? " dt-missing" : ""}`}>
                 <span className="dot" /> {STATUS_LABEL[t.status]}
               </span>

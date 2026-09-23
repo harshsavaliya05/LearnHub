@@ -5769,7 +5769,7 @@ button.att-cal-cell:hover {
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--dt-accent, #3fb950), transparent);
+  background: linear-gradient(90deg, transparent, var(--lh-acc-bright), transparent);
   pointer-events: none;
 }
 
@@ -5780,7 +5780,7 @@ button.att-cal-cell:hover {
   top: -44px;
   width: 140px;
   height: 140px;
-  background: radial-gradient(closest-side, var(--dt-accent-soft, rgba(63, 185, 80, 0.14)), transparent 70%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lh-acc-bright) 14%, transparent), transparent 70%);
   pointer-events: none;
 }
 
@@ -5792,10 +5792,10 @@ button.att-cal-cell:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--dt-accent, #3fb950);
-  background: var(--dt-accent-soft, rgba(63, 185, 80, 0.14));
+  color: var(--lh-acc-bright);
+  background: color-mix(in srgb, var(--lh-acc-bright) 14%, transparent);
   border: 1px solid var(--gh-border-strong);
-  box-shadow: 0 0 16px -4px var(--dt-accent, #3fb950);
+  box-shadow: 0 0 16px -4px var(--lh-acc-bright);
 }
 
 .dt-stat-ico svg {
