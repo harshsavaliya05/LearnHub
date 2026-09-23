@@ -5935,15 +5935,15 @@ html[data-width="boxed"] .portal-main {
 /* ---------- Theme Customizer floating gear + drawer ---------- */
 .tc-fab {
   position: fixed;
-  right: 0;
-  top: 38%;
+  right: 22px;
+  bottom: 22px;
   z-index: 90;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 52px;
   height: 52px;
-  border-radius: 10px 0 0 10px;
+  border-radius: 14px;
   color: #fff;
   background: linear-gradient(160deg, var(--lh-acc), color-mix(in srgb, var(--lh-acc) 65%, #000));
   box-shadow:
