@@ -5761,10 +5761,13 @@ button.att-cal-cell:hover {
 }
 
 /* ---------- 3D animated theme ring for initial avatars ---------- */
-/* Overlay-only ring (no layout shift): add `avatar-3d` to any round
-   initial avatar on intern + HR sides and it follows the theme accent. */
+/* Overlay ring (no layout shift, no masks): a rotating conic disc sits
+   behind the avatar content (negative z-index inside an isolated parent),
+   peeking out as a 2.5px ring. Add `avatar-3d` to any round initial
+   avatar on intern + HR sides and it follows the theme accent. */
 .avatar-3d {
   position: relative;
+  isolation: isolate;
   border-radius: 9999px;
 }
 
@@ -5773,16 +5776,12 @@ button.att-cal-cell:hover {
   position: absolute;
   inset: -2.5px;
   border-radius: inherit;
-  padding: 2.5px;
+  z-index: -1;
   background: conic-gradient(from var(--av-angle, 0deg),
       transparent 0 52%,
       color-mix(in srgb, var(--lh-acc-bright) 85%, transparent) 76%,
       #fff 86%,
       transparent 96%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
   animation: av-spin 3.4s linear infinite;
   pointer-events: none;
 }
