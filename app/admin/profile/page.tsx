@@ -37,16 +37,19 @@ export default async function HrProfilePage() {
               <StatusPill status={p.status} />
             </div>
           </div>
-          <div className="t-faint text-right text-xs leading-5">
-            <p>
-              Employee ID <span className="t-text font-mono font-bold">{p.employee_id ?? p.id.slice(0, 8)}</span>
-            </p>
-            <p>
-              Joined{" "}
-              {p.created_at
-                ? new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
-                : "—"}
-            </p>
+          <div className="flex shrink-0 gap-5 text-right">
+            <div>
+              <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Employee ID</p>
+              <p className="t-text mt-0.5 font-mono text-sm font-extrabold">{p.employee_id ?? p.id.slice(0, 8)}</p>
+            </div>
+            <div>
+              <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Joined</p>
+              <p className="t-text mt-0.5 text-sm font-extrabold">
+                {p.created_at
+                  ? new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+                  : "—"}
+              </p>
+            </div>
           </div>
         </div>
       </GlassCard>

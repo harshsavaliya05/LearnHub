@@ -66,11 +66,23 @@ export default async function InternDetailsPage({
             </Link>
           </div>
         </div>
-        <div className="t-border-muted mt-4 grid grid-cols-2 gap-2 border-t pt-4 text-xs sm:grid-cols-4">
-          <p className="t-faint">Intern ID <span className="t-text block font-mono">{p.employee_id ?? p.id.slice(0, 8)}</span></p>
-          <p className="t-faint">Joined <span className="t-text block font-bold">{p.created_at ? new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—"}</span></p>
-          <p className="t-faint">Mentor <span className="t-text block font-bold">{p.mentor ?? "—"}</span></p>
-          <p className="t-faint">Last active <span className="t-text block font-bold">{p.last_seen_at ? new Date(p.last_seen_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}</span></p>
+        <div className="t-border-muted mt-4 grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-4">
+          <div>
+            <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Intern ID</p>
+            <p className="t-text mt-0.5 font-mono text-sm font-extrabold">{p.employee_id ?? p.id.slice(0, 8)}</p>
+          </div>
+          <div>
+            <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Joined</p>
+            <p className="t-text mt-0.5 text-sm font-extrabold">{p.created_at ? new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—"}</p>
+          </div>
+          <div>
+            <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Mentor</p>
+            <p className="t-text mt-0.5 text-sm font-extrabold">{p.mentor ?? "—"}</p>
+          </div>
+          <div>
+            <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Last active</p>
+            <p className="t-text mt-0.5 text-sm font-extrabold">{p.last_seen_at ? new Date(p.last_seen_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}</p>
+          </div>
         </div>
       </GlassCard>
 
