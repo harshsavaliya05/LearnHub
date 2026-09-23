@@ -18,7 +18,7 @@ type StatusFilter = "all" | "submitted" | "reviewed" | "needs_changes";
 function statusPill(status: SubmissionReviewRow["status"]) {
   if (status === "reviewed")
     return (
-      <span className="att-pill att-pill-green">
+      <span className="att-pill att-pill-accent">
         <span className="dot" /> Reviewed
       </span>
     );
@@ -89,11 +89,11 @@ function Row({
   };
 
   const accent =
-    row.status === "reviewed" ? "#3fb950" : row.status === "needs_changes" ? "#f85149" : "#d29922";
+    row.status === "reviewed" ? "var(--lh-acc-bright)" : row.status === "needs_changes" ? "#f85149" : "#d29922";
 
   return (
     <article
-      className="att-tile p-4 transition-colors duration-200 hover:border-[var(--gh-accent-strong)] sm:p-5"
+      className="att-tile p-4 transition-colors duration-200 hover:border-[color-mix(in_srgb,var(--lh-acc-bright)_45%,transparent)] sm:p-5"
       style={{ borderLeft: `3px solid ${accent}` }}
     >
       {/* header: who + what + status */}
@@ -250,10 +250,10 @@ export function SubmissionsInbox({ initial }: { initial: SubmissionReviewRow[] }
     <div className="flex flex-col gap-5">
       {/* premium stat strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label="Awaiting review" value={String(awaiting)} sub="needs your eyes" accent="amber" />
-        <StatTile label="Reviewed" value={String(reviewed)} sub="approved" accent="green" />
-        <StatTile label="Needs changes" value={String(changes)} sub="sent back" accent="red" />
-        <StatTile label="Total" value={String(rows.length)} sub="all submissions" accent="muted" />
+        <StatTile label="Awaiting review" value={String(awaiting)} sub="needs your eyes" accent="theme" />
+        <StatTile label="Reviewed" value={String(reviewed)} sub="approved" accent="theme" />
+        <StatTile label="Needs changes" value={String(changes)} sub="sent back" accent="theme" />
+        <StatTile label="Total" value={String(rows.length)} sub="all submissions" accent="theme" />
       </div>
 
       {/* filters: sliding status tabs + course select */}

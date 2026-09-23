@@ -13,7 +13,7 @@ type Filter = "all" | "needs_changes" | "submitted" | "reviewed";
 function statusPill(status: MySubmissionRow["status"]) {
   if (status === "reviewed")
     return (
-      <span className="att-pill att-pill-green shrink-0">
+      <span className="att-pill att-pill-accent shrink-0">
         <span className="dot" /> Approved
       </span>
     );
@@ -72,10 +72,10 @@ export function MySubmissions({ initial }: { initial: MySubmissionRow[] }) {
     <div className="flex flex-col gap-5">
       {/* premium stat strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label="Needs changes" value={String(needs)} sub="fix and resubmit" accent="red" />
-        <StatTile label="Waiting" value={String(waiting)} sub="with HR" accent="amber" />
-        <StatTile label="Approved" value={String(approved)} sub="done" accent="green" />
-        <StatTile label="Total" value={String(initial.length)} sub="all submissions" accent="muted" />
+        <StatTile label="Needs changes" value={String(needs)} sub="fix and resubmit" accent="theme" />
+        <StatTile label="Waiting" value={String(waiting)} sub="with HR" accent="theme" />
+        <StatTile label="Approved" value={String(approved)} sub="done" accent="theme" />
+        <StatTile label="Total" value={String(initial.length)} sub="all submissions" accent="theme" />
       </div>
 
       {/* sliding 3D filter tabs — same as the HR inbox */}
@@ -110,7 +110,7 @@ export function MySubmissions({ initial }: { initial: MySubmissionRow[] }) {
         <div className="grid items-start gap-3 xl:grid-cols-2">
           {rows.map((r) => {
             const accent =
-              r.status === "reviewed" ? "#3fb950" : r.status === "needs_changes" ? "#f85149" : "#d29922";
+              r.status === "reviewed" ? "var(--lh-acc-bright)" : r.status === "needs_changes" ? "#f85149" : "#d29922";
             return (
             <article
               key={r.id}

@@ -34,7 +34,7 @@ export function StatTile({
   label: string;
   value: string;
   sub?: string;
-  accent?: "green" | "blue" | "amber" | "red" | "muted";
+  accent?: "green" | "blue" | "amber" | "red" | "muted" | "theme";
 }) {
   const colors: Record<string, string> = {
     green: "text-[#3fb950]",
@@ -42,6 +42,7 @@ export function StatTile({
     amber: "text-[#d29922]",
     red: "text-[#f85149]",
     muted: "t-text",
+    theme: "text-[var(--lh-acc-bright)]",
   };
   return (
     <div className="att-tile p-4">
