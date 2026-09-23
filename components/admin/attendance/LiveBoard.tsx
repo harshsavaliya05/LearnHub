@@ -5,6 +5,7 @@ import { useState } from "react";
 import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
 import { StatRing } from "@/components/attendance/StatRing";
 import { SlidingTabs } from "@/components/attendance/SlidingTabs";
+import { useTabParam } from "@/components/portal/useTabParam";
 import type { AttendanceLog, AttendanceSettings, InternMember, LeaveRequest } from "@/lib/supabase/attendance";
 
 type LiveBoardProps = {
@@ -53,7 +54,8 @@ function statusOf(log: AttendanceLog | undefined, onLeave: boolean): { label: st
 }
 
 export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoardProps) {
-  const [filter, setFilter] = useState<"all" | "present" | "leave" | "absent">("all");
+  const [filterParam, setFilterParam] = useTabParam("f", "all");
+  const filter = (["present", "leave", "absent"].includes(filterParam) ? filterParam : "all") as "all" | "present" | "leave" | "absent";
 
   const logsByUser = new Map<string, AttendanceLog>();
   for (const log of todayLogs) logsByUser.set(log.user_id, log);
@@ -107,7 +109,7 @@ export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoa
         <SlidingTabs
           label="Filter employees"
           activeId={filter}
-          onSelect={(id) => setFilter(id as "all" | "present" | "leave" | "absent")}
+          onSelect={(id) => setFilterParam(id)}
           tabs={[
             { id: "all", label: `All (${merged.length})` },
             { id: "present", label: `Present (${presentCount + activeCount})` },

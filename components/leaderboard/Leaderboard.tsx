@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
 import { SlidingTabs } from "@/components/attendance/SlidingTabs";
+import { useTabParam } from "@/components/portal/useTabParam";
 import { StatTile } from "@/components/profile/cards";
 import { JourneyBar } from "@/components/profile/JourneyBar";
 import { createClient } from "@/lib/supabase/client";
@@ -77,7 +78,8 @@ export function Leaderboard({
   /** HR view-only: HR accounts see the board but never participate. */
   readOnly?: boolean;
 }) {
-  const [scope, setScope] = useState<LeaderboardScope>("all");
+  const [scopeParam, setScopeParam] = useTabParam("scope", "all");
+  const scope: LeaderboardScope = scopeParam === "week" ? "week" : "all";
   // Both scopes cached — tab switches render instantly, refresh is silent.
   const [boards, setBoards] = useState<Record<LeaderboardScope, LeaderboardRow[]>>({
     all: initialBoard,
@@ -98,7 +100,7 @@ export function Leaderboard({
 
   const changeScope = (id: string) => {
     // Instant: cached data renders immediately, fresh data follows silently.
-    setScope((id === "week" ? "week" : "all") as LeaderboardScope);
+    setScopeParam(id === "week" ? "week" : "all");
     void refreshSilent();
   };
 

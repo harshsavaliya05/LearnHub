@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { SlidingTabs } from "@/components/attendance/SlidingTabs";
+import { useTabParam } from "@/components/portal/useTabParam";
 import { createClient } from "@/lib/supabase/client";
 import {
   askDoubt,
@@ -66,12 +67,15 @@ export function DoubtsPanel({
   prefill?: DoubtPrefill;
 }) {
   const [threads, setThreads] = useState<Conversation[]>(initial);
-  const [activeId, setActiveId] = useState<string | null>(
-    prefill?.topicId
+  const [threadParam, setThreadParam] = useTabParam("thread", "");
+  const [filterParam, setFilterParam] = useTabParam("f", "all");
+  const filter = ["open", "answered", "closed"].includes(filterParam) ? filterParam : "all";
+  const [activeId, setActiveId] = useState<string | null>(() => {
+    if (threadParam && initial.some((t) => t.id === threadParam)) return threadParam;
+    return prefill?.topicId
       ? (initial.find((t) => t.topic_id === prefill.topicId && t.status !== "closed")?.id ?? null)
-      : (initial[0]?.id ?? null),
-  );
-  const [filter, setFilter] = useState<string>("all");
+      : (initial[0]?.id ?? null);
+  });
   const [messages, setMessages] = useState<DoubtMessage[]>([]);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [draft, setDraft] = useState("");
@@ -118,6 +122,7 @@ export function DoubtsPanel({
   const openThread = useCallback(async (id: string) => {
     setActiveId(id);
     activeIdRef.current = id;
+    setThreadParam(id);
     setError(null);
     setLoadingMsgs(true);
     // Read-mark runs in the background: it never blocks the message paint.
@@ -294,7 +299,7 @@ export function DoubtsPanel({
 
   const changeFilter = (id: string) => {
     // Instant: pure local filter, no fetch.
-    setFilter(id);
+    setFilterParam(id);
   };
 
   return (

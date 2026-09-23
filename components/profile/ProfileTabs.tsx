@@ -2,6 +2,8 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { useTabParam } from "../portal/useTabParam";
+
 export type TabDef = {
   id: string;
   label: string;
@@ -12,9 +14,16 @@ export type TabDef = {
  * Liquid-glass tab bar with a sliding 3D pill: a glossy green capsule
  * glides behind the active tab (measured position, spring transition),
  * tabs lift + glow on hover.
+ *
+ * Active tab persists in `?tab=<id>` (or a custom `param` key), so hard
+ * refresh, Back button and shared links land on the same tab.
  */
-export function ProfileTabs({ tabs, initial = 0 }: { tabs: TabDef[]; initial?: number }) {
-  const [active, setActive] = useState(initial);
+export function ProfileTabs({ tabs, initial = 0, param = "tab" }: { tabs: TabDef[]; initial?: number; param?: string }) {
+  const [urlTab, setUrlTab] = useTabParam(param, tabs[initial]?.id ?? tabs[0]?.id ?? "");
+  const active = Math.max(
+    0,
+    tabs.findIndex((t) => t.id === urlTab),
+  );
   const current = tabs[Math.min(active, tabs.length - 1)];
   const barRef = useRef<HTMLDivElement>(null);
   const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -68,7 +77,7 @@ export function ProfileTabs({ tabs, initial = 0 }: { tabs: TabDef[]; initial?: n
               role="tab"
               aria-selected={on}
               type="button"
-              onClick={() => setActive(i)}
+              onClick={() => setUrlTab(t.id)}
               className={`tabs-3d-tab shrink-0 rounded-xl px-4 py-2 text-sm font-bold whitespace-nowrap ${
                 on ? "is-active" : "t-muted"
               }`}

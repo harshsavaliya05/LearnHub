@@ -6,6 +6,7 @@ import type { SubmissionReviewRow } from "@/lib/supabase/courses";
 import { PremiumSelect } from "@/components/portal/PremiumSelect";
 import { EmptyState, StatTile } from "@/components/profile/cards";
 import { SlidingTabs } from "@/components/attendance/SlidingTabs";
+import { useTabParam } from "@/components/portal/useTabParam";
 import {
   getSubmissionFileUrl,
   listAssignmentSubmissions,
@@ -217,13 +218,18 @@ function Row({
 /** HR inbox: every intern PDF submission with approve / ask-changes review. */
 export function SubmissionsInbox({ initial }: { initial: SubmissionReviewRow[] }) {
   const [rows, setRows] = useState(initial);
-  const [course, setCourse] = useState("all");
-  const [status, setStatus] = useState<StatusFilter>("all");
+  const [courseParam, setCourseParam] = useTabParam("course", "all");
+  const [statusParam, setStatusParam] = useTabParam("f", "all");
 
   const courses = useMemo(
     () => [...new Set(rows.map((r) => r.course_title).filter(Boolean))].sort(),
     [rows],
   );
+
+  const course = courseParam && courses.includes(courseParam) ? courseParam : "all";
+  const status = (["submitted", "reviewed", "needs_changes"].includes(statusParam)
+    ? statusParam
+    : "all") as StatusFilter;
 
   const awaiting = rows.filter((r) => r.status === "submitted").length;
   const reviewed = rows.filter((r) => r.status === "reviewed").length;
@@ -255,7 +261,7 @@ export function SubmissionsInbox({ initial }: { initial: SubmissionReviewRow[] }
         <SlidingTabs
           label="Filter by status"
           activeId={status}
-          onSelect={(id) => setStatus(id as StatusFilter)}
+          onSelect={(id) => setStatusParam(id)}
           tabs={[
             { id: "all", label: `All (${rows.length})` },
             { id: "submitted", label: `Awaiting (${awaiting})` },
@@ -266,7 +272,7 @@ export function SubmissionsInbox({ initial }: { initial: SubmissionReviewRow[] }
         <PremiumSelect
           label="Filter by course"
           value={course}
-          onChange={setCourse}
+          onChange={setCourseParam}
           className="w-auto! h-9 text-sm!"
           options={[
             { value: "all", label: "All courses" },

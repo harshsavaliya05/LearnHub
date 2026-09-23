@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { SlidingTabs } from "@/components/attendance/SlidingTabs";
+import { useTabParam } from "@/components/portal/useTabParam";
 import { EmptyState, StatTile } from "@/components/profile/cards";
 import { getSubmissionFileUrl, type MySubmissionRow } from "@/lib/supabase/courses";
 
@@ -41,7 +42,10 @@ function fmtDate(iso: string): string {
  * "Needs changes" floats first so action items never hide.
  */
 export function MySubmissions({ initial }: { initial: MySubmissionRow[] }) {
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filterParam, setFilterParam] = useTabParam("f", "all");
+  const filter = (["needs_changes", "submitted", "reviewed"].includes(filterParam)
+    ? filterParam
+    : "all") as Filter;
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,7 +82,7 @@ export function MySubmissions({ initial }: { initial: MySubmissionRow[] }) {
       <SlidingTabs
         label="Filter by status"
         activeId={filter}
-        onSelect={(id) => setFilter(id as Filter)}
+        onSelect={(id) => setFilterParam(id)}
         tabs={[
           { id: "all", label: `All (${initial.length})` },
           { id: "needs_changes", label: `Changes (${needs})` },
