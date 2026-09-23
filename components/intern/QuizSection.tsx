@@ -110,7 +110,7 @@ export function QuizSection({
                   type="button"
                   disabled={choice === null || busyId === quiz.id}
                   onClick={() => submit(quiz.id)}
-                  className="btn-primer-primary w-auto px-4 !h-9 text-[13px] disabled:opacity-50"
+                  className="btn-primer-primary btn-auto px-4 !h-9 text-[13px] disabled:opacity-50"
                 >
                   {busyId === quiz.id ? "Submitting…" : "Submit answer"}
                 </button>

@@ -151,7 +151,7 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
               ...interns.map((i) => ({ value: i.id, label: i.full_name || i.email })),
             ]}
           />
-          <button type="button" onClick={downloadCsv} className="btn-primer-primary w-auto px-4">
+          <button type="button" onClick={downloadCsv} className="btn-primer-primary btn-auto px-4">
             Export CSV
           </button>
         </div>

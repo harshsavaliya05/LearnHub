@@ -302,7 +302,7 @@ export function DailyTasksManager({
               type="button"
               disabled={busy || !internId || (!title.trim() && !pdfFile)}
               onClick={handleCreate}
-              className="btn-primer-primary btn-sheen w-auto px-5"
+              className="btn-primer-primary btn-sheen btn-auto px-5"
             >
               {busy ? (busyNote ?? "Assigning…") : "Assign task"}
             </button>

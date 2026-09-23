@@ -255,14 +255,14 @@ export function AdminTopicPage({
                     type="button"
                     disabled={busy}
                     onClick={saveNotes}
-                    className="btn-primer-primary w-auto flex-1 px-4 !h-9 text-[13px]"
+                    className="btn-primer-primary btn-auto flex-1 px-4 !h-9 text-[13px]"
                   >
                     {busy ? "Saving…" : "Save notes"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingTopicId(null)}
-                    className="btn-primer-secondary w-auto flex-1 px-4 !h-9 text-[13px]"
+                    className="btn-primer-secondary btn-auto flex-1 px-4 !h-9 text-[13px]"
                   >
                     Cancel
                   </button>

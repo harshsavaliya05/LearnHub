@@ -180,7 +180,7 @@ function Row({
               type="button"
               onClick={() => review("reviewed")}
               disabled={busy !== null}
-              className="btn-primer-primary w-auto px-4 h-9! text-[13px] disabled:opacity-50"
+              className="btn-primer-primary btn-auto px-4 h-9! text-[13px] disabled:opacity-50"
             >
               {busy === "reviewed" ? "Saving…" : "✓ Approve"}
             </button>

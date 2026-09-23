@@ -105,7 +105,7 @@ export function CourseWorkspace({
         <button
           type="button"
           onClick={() => openDialog({ name: "chapter" })}
-          className="btn-primer-primary w-auto px-4"
+          className="btn-primer-primary btn-auto px-4"
           style={{ maxWidth: 220 }}
         >
           + Add Chapter

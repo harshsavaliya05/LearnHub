@@ -44,11 +44,11 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="dt-rise flex items-center justify-between gap-3">
         <h2 className="t-text text-base font-extrabold tracking-tight">
           My requests <span className="t-faint font-semibold">· {requests.length}</span>
         </h2>
-        <button type="button" onClick={() => setOpen(true)} className="btn-primer-primary w-auto px-4">
+        <button type="button" onClick={() => setOpen(true)} className="btn-primer-primary btn-auto btn-sheen shrink-0 px-4">
           + Request
         </button>
       </div>
@@ -56,7 +56,7 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
       {error ? <p className="flash flash-error">{error}</p> : null}
 
       {requests.length === 0 ? (
-        <div className="att-glass">
+        <div className="att-glass dt-rise">
           <div className="relative p-8 text-center">
             <p className="t-text text-sm font-semibold">No requests yet</p>
             <p className="t-muted mt-1 text-sm">
@@ -65,9 +65,9 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
           </div>
         </div>
       ) : (
-        <section className="att-glass overflow-hidden">
+        <section className="att-glass dt-rise overflow-hidden" style={{ animationDelay: "80ms" }}>
           <div className="relative">
-            <div className="t-muted flex border-b border-[rgba(255,255,255,0.10)] bg-[rgba(0,0,0,0.22)] px-4 py-2.5 text-[11px] font-bold tracking-wider uppercase sm:px-5">
+            <div className="t-muted t-border-muted flex border-b bg-[var(--gh-active)] px-4 py-2.5 text-[11px] font-bold tracking-wider uppercase sm:px-5">
               <div className="w-52 shrink-0">Requested</div>
               <div className="min-w-0 flex-1">Remark</div>
               <div className="w-36 shrink-0 text-right">Status</div>
@@ -76,8 +76,8 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
               <div
                 key={r.id}
                 className={`flex items-center px-4 py-3.5 sm:px-5 ${
-                  i > 0 ? "border-t border-[rgba(255,255,255,0.07)]" : ""
-                } hover:bg-[rgba(255,255,255,0.03)]`}
+                  i > 0 ? "t-border-muted border-t" : ""
+                }`}
               >
                 <div className="w-52 shrink-0 pr-3">
                   <p className="t-text text-[13px] font-bold">{r.date}</p>

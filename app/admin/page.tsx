@@ -40,7 +40,7 @@ export default async function AdminOverviewPage() {
             chapters and topics, then publish quizzes and code assignments.
           </p>
         </div>
-        <Link href="/admin/courses" className="btn-primer-primary w-auto px-4" style={{ maxWidth: 220 }}>
+        <Link href="/admin/courses" className="btn-primer-primary btn-auto px-4" style={{ maxWidth: 220 }}>
           + Add New Language
         </Link>
       </div>

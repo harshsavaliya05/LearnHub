@@ -91,7 +91,7 @@ export function LeavePanel({ leaves }: { leaves: LeaveRequest[] }) {
         <h2 className="t-text text-base font-extrabold tracking-tight">
           My requests <span className="t-faint font-semibold">· {leaves.length}</span>
         </h2>
-        <button type="button" onClick={() => setOpen(true)} className="btn-primer-primary w-auto px-4">
+        <button type="button" onClick={() => setOpen(true)} className="btn-primer-primary btn-auto px-4">
           + Apply Leave
         </button>
       </div>

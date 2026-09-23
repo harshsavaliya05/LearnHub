@@ -359,6 +359,13 @@ body {
   opacity: 0.65;
 }
 
+/* Auto-width buttons: Tailwind `w-auto` loses to the unlayered width:100%
+   above, so use .btn-auto (same specificity, later in file = wins). */
+.btn-primer-primary.btn-auto,
+.btn-primer-secondary.btn-auto {
+  width: auto;
+}
+
 .btn-primer-primary:focus-visible,
 .btn-primer-secondary:focus-visible {
   outline: 2px solid var(--gh-blue-text);
