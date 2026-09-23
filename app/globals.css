@@ -810,7 +810,6 @@ textarea.primer-textarea-compact {
   color: var(--gh-ink);
   border-color: rgba(255, 255, 255, 0.38);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.10));
-  transform: translateY(-1px);
 }
 
 .admin-dialog-close:disabled {
@@ -961,7 +960,6 @@ textarea.primer-textarea-compact {
 .admin-dialog-actions .btn-primer-secondary:hover:not(:disabled),
 .admin-dialog .btn-primer-primary:hover:not(:disabled),
 .admin-dialog .btn-primer-secondary:hover:not(:disabled) {
-  transform: translateY(-1px);
   box-shadow:
     0 16px 32px -18px rgba(0, 0, 0, 0.85),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
@@ -4054,7 +4052,7 @@ a.course3d {
   background:
     radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 44%),
     radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--lh-acc-bright) 40%, transparent), color-mix(in srgb, var(--lh-acc) 35%, #0d1117) 78%);
-  color: color-mix(in srgb, var(--lh-acc-bright) 55%, #fff);
+  color: color-mix(in srgb, var(--lh-acc-bright) 22%, #fff);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -4500,7 +4498,6 @@ button.att-cal-cell:hover {
 }
 
 .att-pill-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
   border-color: rgba(88, 166, 255, 0.55);
   background: linear-gradient(180deg, rgba(88, 166, 255, 0.24), rgba(88, 166, 255, 0.08));
   box-shadow:
@@ -4509,7 +4506,7 @@ button.att-cal-cell:hover {
 }
 
 .att-pill-btn:active:not(:disabled) {
-  transform: translateY(0);
+  filter: brightness(0.94);
 }
 
 .att-pill-btn.att-pill-btn-danger {
@@ -4522,12 +4519,12 @@ button.att-cal-cell:hover {
 }
 
 .att-pill-btn.att-pill-btn-accent {
-  color: #58a6ff;
+  color: var(--lh-acc-bright);
 }
 
 .att-pill-btn.att-pill-btn-accent:hover:not(:disabled) {
-  border-color: rgba(88, 166, 255, 0.60);
-  background: linear-gradient(180deg, rgba(88, 166, 255, 0.28), rgba(88, 166, 255, 0.10));
+  border-color: color-mix(in srgb, var(--lh-acc-bright) 60%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lh-acc-bright) 28%, transparent), color-mix(in srgb, var(--lh-acc-bright) 10%, transparent));
 }
 
 [data-theme="light"] .att-pill-btn {
@@ -4656,7 +4653,7 @@ button.att-cal-cell:hover {
 
 /* ---------- premium collapsible sidebar rail ---------- */
 .rail-link:hover {
-  transform: translateY(-1px);
+  filter: brightness(1.08);
 }
 
 .rail-active {
