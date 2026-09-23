@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { JourneyBar } from "@/components/profile/JourneyBar";
 import type { DailyTask } from "@/lib/supabase/daily_tasks";
 
 const STATUS_PILL: Record<DailyTask["status"], string> = {
@@ -26,10 +27,10 @@ const STATUS_ACCENT: Record<DailyTask["status"], string> = {
 function TaskProgressBar({ value }: { value: number }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="task-bar dt-glow min-w-0 flex-1" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={`Progress ${value} percent`}>
-        <i style={{ width: `${value}%` }} />
+      <div className="min-w-0 flex-1">
+        <JourneyBar pct={value} />
       </div>
-      <span className="t-text text-sm font-extrabold tabular-nums">{value}%</span>
+      <span className="t-text shrink-0 text-sm font-extrabold tabular-nums">{value}%</span>
     </div>
   );
 }

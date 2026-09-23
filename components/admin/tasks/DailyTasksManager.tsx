@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { PremiumSelect } from "@/components/portal/PremiumSelect";
+import { JourneyBar } from "@/components/profile/JourneyBar";
 import type { InternMember } from "@/lib/supabase/attendance";
 import {
   createDailyTask,
@@ -353,10 +354,10 @@ export function DailyTasksManager({
                   </div>
                   {t.description ? <p className="t-muted text-[13px]">{t.description}</p> : null}
                   <div className="flex items-center gap-3">
-                    <div className="task-bar min-w-0 flex-1">
-                      <i style={{ width: `${t.progress}%` }} />
+                    <div className="min-w-0 flex-1">
+                      <JourneyBar pct={t.progress} />
                     </div>
-                    <span className="t-text text-[13px] font-extrabold tabular-nums">{t.progress}%</span>
+                    <span className="t-text shrink-0 text-[13px] font-extrabold tabular-nums">{t.progress}%</span>
                   </div>
                   {t.issues ? (
                     <p className="att-monitor text-[13px] t-text">
