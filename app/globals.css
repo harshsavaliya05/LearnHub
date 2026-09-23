@@ -6093,6 +6093,11 @@ html[data-width="boxed"] .portal-main {
   border-top: 1px solid var(--gh-border);
 }
 
+/* Active nav icon follows the theme accent (collapsed rail + expanded). */
+.rail-link.t-navlink-active > svg {
+  color: var(--lh-acc-bright);
+}
+
 /* ---------- Premium expanded sidebar group ---------- */
 .side-group {
   border-radius: 14px;
