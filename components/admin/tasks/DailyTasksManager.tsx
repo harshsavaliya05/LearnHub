@@ -378,6 +378,7 @@ export function DailyTasksManager({
                   ) : t.status === "reported" ? (
                     <p className="att-monitor t-faint text-[13px]">No issues — smooth day.</p>
                   ) : null}
+                  </div>
                 </div>
               ))}
             </div>
