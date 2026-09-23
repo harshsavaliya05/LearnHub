@@ -125,6 +125,13 @@ export function getSnapshot(): Snapshot {
   return snapshot;
 }
 
+/** Static server snapshot (required 3rd arg of useSyncExternalStore). */
+const SERVER_SNAPSHOT: Snapshot = { theme: "dark", nav: "rail", width: "fluid", accent: "green" };
+
+export function getServerSnapshot(): Snapshot {
+  return SERVER_SNAPSHOT;
+}
+
 function applyAccent(accent: AccentId, theme: ThemeMode) {
   if (typeof document === "undefined") return;
   const def = ACCENTS.find((a) => a.id === accent) ?? ACCENTS[0];

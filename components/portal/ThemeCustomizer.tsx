@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { lockBodyScroll } from "./lockBodyScroll";
 import {
   ACCENTS,
+  getServerSnapshot,
   getSnapshot,
   initCustomizer,
   resetCustomizer,
@@ -41,7 +42,7 @@ function GearIcon() {
  * accent color. Everything persists to localStorage.
  */
 export function ThemeCustomizer() {
-  const snap = useSyncExternalStore(subscribe, getSnapshot);
+  const snap = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 

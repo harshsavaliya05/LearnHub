@@ -10,7 +10,7 @@ import type { NavItem } from "./nav";
 import { ProfileMenu } from "./ProfileMenu";
 import { ThemeCustomizer } from "./ThemeCustomizer";
 import { ThemeToggle } from "./ThemeToggle";
-import { getSnapshot, setNav, subscribe } from "./themeStore";
+import { getServerSnapshot, getSnapshot, setNav, subscribe } from "./themeStore";
 
 type PortalShellProps = {
   /** Small pill next to the wordmark, e.g. "HR ADMIN" / "LEARN". */
@@ -417,7 +417,7 @@ export function PortalShell({
   const pathname = usePathname();
   // Icon rail by default; expands to icon+text on toggle. Synced through the
   // theme store so the Theme Customizer drawer drives the same state.
-  const snap = useSyncExternalStore(subscribe, getSnapshot);
+  const snap = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const collapsed = snap.nav === "rail";
   const toggleTip = useRailTip();
   const toggleLabel = collapsed ? "Expand" : "Collapse";

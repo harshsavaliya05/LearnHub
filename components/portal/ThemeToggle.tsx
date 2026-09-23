@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { getSnapshot, setTheme, subscribe } from "./themeStore";
+import { getServerSnapshot, getSnapshot, setTheme, subscribe } from "./themeStore";
 
 /**
  * Day/Night morph toggle (dribbble style): sky pill track with twinkling
@@ -11,7 +11,7 @@ import { getSnapshot, setTheme, subscribe } from "./themeStore";
  * Customizer drawer drives the same state.
  */
 export function ThemeToggle() {
-  const snap = useSyncExternalStore(subscribe, getSnapshot);
+  const snap = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const theme = snap.theme;
 
   const toggle = () => {
