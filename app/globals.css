@@ -5872,7 +5872,7 @@ html[data-width="boxed"] .portal-main {
   height: 44px;
   border-radius: 10px 0 0 10px;
   color: #fff;
-  background: linear-gradient(160deg, var(--lh-acc-bright), var(--lh-acc));
+  background: linear-gradient(160deg, var(--lh-acc), color-mix(in srgb, var(--lh-acc) 65%, #000));
   box-shadow:
     -4px 0 18px color-mix(in srgb, var(--lh-acc-bright) 45%, transparent),
     0 1px 0 rgba(255, 255, 255, 0.25) inset;
