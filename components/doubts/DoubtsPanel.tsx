@@ -304,7 +304,7 @@ export function DoubtsPanel({
           {mode === "hr" ? "Doubt inbox" : "Ask a doubt"}
         </h1>
         <div className="flex items-center gap-2">
-          <span className={`att-pill shrink-0 ${live ? "att-pill-green" : "att-pill-muted"}`}>
+          <span className={`att-pill shrink-0 ${live ? "att-pill-accent" : "att-pill-muted"}`}>
             <span className="dot" /> {live ? "Realtime Active" : "Connecting…"}
           </span>
           {mode === "intern" ? (

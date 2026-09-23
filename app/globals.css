@@ -386,7 +386,7 @@ body {
   padding: 0 20px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: var(--gh-green);
+  background-color: var(--lh-acc);
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
@@ -399,11 +399,12 @@ body {
 }
 
 .btn-primer-auto:hover:not(:disabled) {
-  background-color: var(--gh-green-hover);
+  background-color: var(--lh-acc-hover);
 }
 
 .btn-primer-auto:active:not(:disabled) {
-  background-color: #1a7f37;
+  background-color: var(--lh-acc);
+  filter: brightness(0.85);
 }
 
 .btn-primer-auto:disabled {
@@ -937,7 +938,7 @@ textarea.primer-textarea-compact {
 .admin-dialog-option input[type="radio"] {
   width: 17px;
   height: 17px;
-  accent-color: var(--gh-green);
+  accent-color: var(--lh-acc-bright);
 }
 
 .admin-dialog-option .primer-input {
