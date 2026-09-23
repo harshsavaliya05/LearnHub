@@ -3460,7 +3460,7 @@ a.course3d {
 }
 
 .journey-head {
-  filter: drop-shadow(0 0 6px rgba(63, 185, 80, 0.9));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--lh-acc-bright) 90%, transparent));
   animation: journey-pulse 1.6s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;

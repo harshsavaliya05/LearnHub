@@ -10,15 +10,14 @@ const WAVE =
  * length with a flowing shimmer (process feel) + glowing head dot.
  * Pure SVG + CSS, responsive (viewBox scales), reduced-motion safe.
  *
- * Color is driven by an optional gradient trio (leaderboard passes the
- * current rank's colors). Default stays classic green so course/profile
- * usages render exactly as before.
+ * Default gradient follows the customizer accent (CSS vars, resolved live).
+ * Leaderboard passes explicit rank colors, which always win.
  */
 export function JourneyBar({
   pct,
-  from = "#238636",
-  mid = "#3fb950",
-  to = "#1a7f37",
+  from = "var(--lh-acc)",
+  mid = "var(--lh-acc-bright)",
+  to = "var(--lh-acc)",
 }: {
   pct: number;
   from?: string;
@@ -29,6 +28,11 @@ export function JourneyBar({
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const trackRef = useRef<SVGPathElement>(null);
   const [head, setHead] = useState({ x: 8, y: 42 });
+  // Hex colors (leaderboard ranks) get a matching glow; the default accent
+  // vars fall back to the CSS .journey-head glow so nothing hardcodes green.
+  const customGlow = mid.startsWith("#")
+    ? { filter: `drop-shadow(0 0 6px ${mid}E6)` }
+    : undefined;
 
   useEffect(() => {
     const el = trackRef.current;
@@ -52,9 +56,9 @@ export function JourneyBar({
     >
       <defs>
         <linearGradient id={`${uid}-g`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={from} />
-          <stop offset="0.55" stopColor={mid} />
-          <stop offset="1" stopColor={to} />
+          <stop offset="0" style={{ stopColor: from }} />
+          <stop offset="0.55" style={{ stopColor: mid }} />
+          <stop offset="1" style={{ stopColor: to }} />
         </linearGradient>
         <mask id={`${uid}-m`}>
           <path
@@ -101,9 +105,8 @@ export function JourneyBar({
           cx={head.x}
           cy={head.y}
           r="7"
-          fill={mid}
+          style={{ fill: mid, ...customGlow }}
           className="journey-head"
-          style={{ filter: `drop-shadow(0 0 6px ${mid}E6)` }}
         />
       ) : null}
       {v >= 100 ? (
@@ -111,9 +114,9 @@ export function JourneyBar({
           cx={head.x}
           cy={head.y}
           r="7"
-          fill={mid}
+          style={{ fill: mid, ...customGlow }}
           opacity="0.9"
-          style={{ filter: `drop-shadow(0 0 6px ${mid}E6)` }}
+          className="journey-head"
         />
       ) : null}
     </svg>
