@@ -97,7 +97,7 @@ function Row({
     >
       {/* header: who + what + status */}
       <div className="flex items-start gap-3">
-        <span className="t-active t-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-extrabold">
+        <span className="t-active t-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-full avatar-3d text-xs font-extrabold">
           {initials(row.intern_name, row.intern_email)}
         </span>
         <div className="min-w-0 flex-1">
@@ -122,7 +122,7 @@ function Row({
       <div className="t-border-muted mt-1.5 flex items-center gap-3 rounded-xl border bg-[var(--gh-canvas)] p-3">
         <span
           aria-hidden="true"
-          className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold"
+          className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full avatar-3d text-[10px] font-extrabold"
         >
           PDF
         </span>

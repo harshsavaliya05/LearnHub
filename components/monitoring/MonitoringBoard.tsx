@@ -115,7 +115,7 @@ export function MonitoringBoard() {
                   <div className="flex items-center gap-3">
                     <span
                       aria-hidden="true"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--gh-active)] text-sm font-extrabold t-text"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full avatar-3d bg-[var(--gh-active)] text-sm font-extrabold t-text"
                     >
                       {(r.name ?? "I").trim().charAt(0).toUpperCase()}
                     </span>

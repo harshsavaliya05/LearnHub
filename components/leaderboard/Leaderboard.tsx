@@ -264,7 +264,7 @@ export function Leaderboard({
         <div className="t-card flex flex-col items-center gap-2 rounded-xl border t-border p-10 text-center">
           <span
             aria-hidden="true"
-            className="t-active t-accent flex h-14 w-14 items-center justify-center rounded-full text-xl font-extrabold"
+            className="t-active t-accent flex h-14 w-14 items-center justify-center rounded-full avatar-3d text-xl font-extrabold"
           >
             #
           </span>

@@ -99,7 +99,7 @@ export function LeaveApprovals({ pending, allInternal, allLeaves }: LeaveApprova
           {pending.map((l) => (
             <article key={l.id} className="att-tile p-5">
               <div className="flex items-center gap-3">
-                <span className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold">
+                <span className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full avatar-3d text-xs font-extrabold">
                   {nameOf(l.user_id).slice(0, 2).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -295,7 +295,7 @@ function LeaveDetailDialog({
         <div className="admin-dialog-body">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="t-active t-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold">
+              <span className="t-active t-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-full avatar-3d text-sm font-extrabold">
                 {name.slice(0, 2).toUpperCase()}
               </span>
               <div className="min-w-0">

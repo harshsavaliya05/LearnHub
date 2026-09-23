@@ -99,7 +99,7 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className="t-text flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--lh-acc)] to-[#0d419d] font-extrabold"
+      className="t-text flex shrink-0 items-center justify-center rounded-full avatar-3d bg-gradient-to-br from-[var(--lh-acc)] to-[#0d419d] font-extrabold"
       style={{ width: size, height: size, fontSize: size * 0.4 }}
     >
       {initial}

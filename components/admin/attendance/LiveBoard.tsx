@@ -169,7 +169,7 @@ export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoa
             return (
               <article key={intern.id} className="att-tile p-4">
                 <div className="flex items-center gap-3">
-                  <span className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold">
+                  <span className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full avatar-3d text-xs font-extrabold">
                     {initials(intern.full_name ?? null, intern.email)}
                   </span>
                   <div className="min-w-0 flex-1">

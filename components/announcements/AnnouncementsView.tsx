@@ -77,7 +77,7 @@ function FeedItem({
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--gh-active)] text-sm font-extrabold t-text"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full avatar-3d bg-[var(--gh-active)] text-sm font-extrabold t-text"
           >
             {initialOf(item.author_name)}
           </span>

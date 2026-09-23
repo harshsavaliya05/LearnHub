@@ -5760,6 +5760,51 @@ button.att-cal-cell:hover {
   }
 }
 
+/* ---------- 3D animated theme ring for initial avatars ---------- */
+/* Overlay-only ring (no layout shift): add `avatar-3d` to any round
+   initial avatar on intern + HR sides and it follows the theme accent. */
+.avatar-3d {
+  position: relative;
+  border-radius: 9999px;
+}
+
+.avatar-3d::after {
+  content: "";
+  position: absolute;
+  inset: -2.5px;
+  border-radius: inherit;
+  padding: 2.5px;
+  background: conic-gradient(from var(--av-angle, 0deg),
+      transparent 0 52%,
+      color-mix(in srgb, var(--lh-acc-bright) 85%, transparent) 76%,
+      #fff 86%,
+      transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: av-spin 3.4s linear infinite;
+  pointer-events: none;
+}
+
+@property --av-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes av-spin {
+  to {
+    --av-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-3d::after {
+    animation: none;
+  }
+}
+
 /* ---------- Theme Customizer accent pack ---------- */
 :root {
   --lh-acc: #238636;

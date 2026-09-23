@@ -229,7 +229,7 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
                     } hover:bg-[rgba(255,255,255,0.03)]`}
                   >
                     <div className="flex w-48 shrink-0 items-center gap-2.5 px-4 py-2.5">
-                      <span className="t-active t-accent flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold">
+                      <span className="t-active t-accent flex h-8 w-8 shrink-0 items-center justify-center rounded-full avatar-3d text-[11px] font-extrabold">
                         {initials(intern.full_name ?? null, intern.email)}
                       </span>
                       <div className="min-w-0">

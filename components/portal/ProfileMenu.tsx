@@ -72,7 +72,7 @@ export function ProfileMenu({ email, displayName, avatarUrl, profileHref, compac
         title={email ?? label}
         className="pf-btn"
       >
-        <span className="pf-avatar">
+        <span className={`pf-avatar${avatarUrl ? "" : " avatar-3d"}`}>
           {avatarUrl ? (
             // Plain <img>: avoids next.config remote-pattern changes for GitHub CDNs.
             <img src={avatarUrl} alt="" aria-hidden="true" loading="lazy" />
@@ -101,7 +101,7 @@ export function ProfileMenu({ email, displayName, avatarUrl, profileHref, compac
       {open ? (
         <div role="menu" aria-label="Account" className={`pf-pop${placement === "below" ? " pf-pop-below" : ""}`}>
           <div className="pf-head">
-            <span className="pf-avatar pf-avatar-sm">
+            <span className={`pf-avatar pf-avatar-sm${avatarUrl ? "" : " avatar-3d"}`}>
               {avatarUrl ? (
                 <img src={avatarUrl} alt="" aria-hidden="true" loading="lazy" />
               ) : (

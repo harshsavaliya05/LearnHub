@@ -91,7 +91,7 @@ export function RegularizeQueue({ requests }: RegularizeQueueProps) {
                       } hover:bg-[rgba(255,255,255,0.03)]`}
                     >
                       <div className="flex w-52 shrink-0 items-center gap-2.5 pr-3">
-                        <span className="t-active t-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold">
+                        <span className="t-active t-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-full avatar-3d text-xs font-extrabold">
                           {(r.member?.full_name ?? r.member?.email ?? "?").slice(0, 2).toUpperCase()}
                         </span>
                         <div className="min-w-0">
