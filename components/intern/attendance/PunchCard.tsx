@@ -132,7 +132,7 @@ export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
             </>
           ) : completed ? (
             <>
-              <span className={`att-pill ${today?.is_auto_checkout ? "att-pill-amber" : "att-pill-green"}`}>
+              <span className={`att-pill ${today?.is_auto_checkout ? "att-pill-amber" : "att-pill-accent"}`}>
                 <span className="dot" /> {today?.is_auto_checkout ? "Auto Punch-Out" : "Completed Today"}
               </span>
               <p className="att-monitor text-sm t-muted">

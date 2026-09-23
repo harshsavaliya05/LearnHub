@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 export type SlidingTab = {
   id: string;
   label: string;
-  icon?: string;
+  icon?: ReactNode;
   href?: string;
 };
 
