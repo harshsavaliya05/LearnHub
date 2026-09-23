@@ -24,13 +24,6 @@ const STATUS_ACCENT: Record<DailyTask["status"], string> = {
   missing: "#f85149",
 };
 
-const STATUS_ACCENT: Record<DailyTask["status"], string> = {
-  assigned: "#6e7681",
-  in_progress: "#d29922",
-  reported: "#3fb950",
-  missing: "#f85149",
-};
-
 function TaskProgressBar({ value }: { value: number }) {
   return (
     <div className="flex items-center gap-3">
