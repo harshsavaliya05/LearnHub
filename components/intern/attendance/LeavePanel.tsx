@@ -24,7 +24,7 @@ function leaveDays(start: string, end: string): number {
 function statusPill(status: string): string {
   switch (status) {
     case "approved":
-      return "att-pill-green";
+      return "att-pill-accent";
     case "rejected":
       return "att-pill-red";
     default:

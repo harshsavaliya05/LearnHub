@@ -1,7 +1,7 @@
 import { SubmissionsInbox } from "@/components/admin/SubmissionsInbox";
 import { listAssignmentSubmissions } from "@/lib/supabase/courses";
 
-/** HR assignment inbox: review intern PDF submissions. */
+/** HR assignment inbox: review intern repo submissions. */
 export default async function AdminSubmissionsPage() {
   const rows = await listAssignmentSubmissions();
 
@@ -15,7 +15,7 @@ export default async function AdminSubmissionsPage() {
           Assignment Submissions
         </h1>
         <p className="t-muted max-w-xl text-sm leading-6">
-          Interns upload finished work as PDF — open it here, leave feedback,
+          Interns submit finished work as a GitHub repo link — open it here, leave feedback,
           approve or ask for changes.
         </p>
       </div>

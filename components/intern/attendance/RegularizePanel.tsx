@@ -92,7 +92,7 @@ export function RegularizePanel({ requests }: { requests: AttendanceLog[] }) {
                   </p>
                 </div>
                 <div className="flex w-36 shrink-0 justify-end">
-                  <span className={`att-pill ${r.is_regularized ? "att-pill-green" : "att-pill-amber"}`}>
+                  <span className={`att-pill ${r.is_regularized ? "att-pill-accent" : "att-pill-amber"}`}>
                     <span className="dot" />
                     {r.is_regularized ? "Regularized" : "Pending"}
                   </span>

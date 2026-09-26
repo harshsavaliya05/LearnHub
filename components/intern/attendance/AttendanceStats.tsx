@@ -57,7 +57,7 @@ export function AttendanceStats({
 
   const tiles = [
     { label: "Total Hours", value: formatMinutes(stats.totalMinutes), sub: "this month", color: "#58a6ff", icon: "M12 7v5l3.5 2M12 3.5a8.5 8.5 0 1 0 8.5 8.5" },
-    { label: "On Time", value: String(stats.presentCount), sub: "punched in early", color: "#3fb950", icon: "m8.5 12.2 2.4 2.4 4.6-5.4M12 3.5a8.5 8.5 0 1 0 8.5 8.5" },
+    { label: "On Time", value: String(stats.presentCount), sub: "punched in early", color: "var(--lh-acc-bright)", icon: "m8.5 12.2 2.4 2.4 4.6-5.4M12 3.5a8.5 8.5 0 1 0 8.5 8.5" },
     { label: "Late", value: String(stats.lateCount), sub: "after cut-off", color: "#d29922", icon: "M12 4 2.8 20h18.4L12 4ZM12 10v4.5M12 17.4v.3" },
     { label: "Half Days", value: String(stats.halfDayCount), sub: "short days", color: "#db6d28", icon: "M12 12V3.5A8.5 8.5 0 0 1 20.5 12H12ZM12 3.5a8.5 8.5 0 1 0 8.5 8.5" },
     { label: "Avg Punch In", value: stats.avgIn || "—", sub: monthLabel, color: "#58a6ff", icon: "M6 10a6 6 0 0 1 12 0c0 4 1.5 5 1.5 5h-15S6 14 6 10ZM10 19a2.2 2.2 0 0 0 4 0" },
@@ -72,7 +72,7 @@ export function AttendanceStats({
           <div className="mt-5 flex flex-wrap items-start justify-around gap-6">
             <StatRing
               pct={attendanceRate}
-              color="#3fb950"
+              color="var(--lh-acc-bright)"
               label="Attendance"
               sub={`${presentCount} days logged`}
             />
@@ -98,7 +98,7 @@ export function AttendanceStats({
             <span
               className="dt-stat-ico"
               aria-hidden="true"
-              style={{ color: t.color, background: `${t.color}24`, boxShadow: `0 0 16px -4px ${t.color}` }}
+              style={{ color: t.color, background: `color-mix(in srgb, ${t.color} 14%, transparent)`, boxShadow: `0 0 16px -4px color-mix(in srgb, ${t.color} 55%, transparent)` }}
             >
               <svg
                 viewBox="0 0 24 24"

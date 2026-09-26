@@ -17,40 +17,126 @@ import {
 import { LEVELS, levelFor, nextLevel } from "@/lib/supabase/gamification-shared";
 
 const LEVEL_COLORS: Record<string, string> = {
-  Rookie: "#3fb950",
-  Explorer: "#58a6ff",
-  Builder: "#ff9ecf",
-  Pro: "#a371f7",
-  Master: "#f0b72f",
+  Platinum: "#3fb950",
+  Diamond: "#58a6ff",
+  Heroic: "#ff9ecf",
+  Master: "#a371f7",
+  Grandmaster: "#f0b72f",
 };
 
 /** Wave gradient trio per rank: the hero wave grows in the rank's color. */
 const LEVEL_WAVE: Record<string, { from: string; mid: string; to: string }> = {
-  Rookie: { from: "#238636", mid: "#3fb950", to: "#1a7f37" },
-  Explorer: { from: "#1f6feb", mid: "#58a6ff", to: "#1a4b8f" },
-  Builder: { from: "#c14b8a", mid: "#ff9ecf", to: "#8f2f63" },
-  Pro: { from: "#6e40c9", mid: "#a371f7", to: "#4c2a9e" },
-  Master: { from: "#9e6a03", mid: "#f0b72f", to: "#7a5200" },
+  Platinum: { from: "#238636", mid: "#3fb950", to: "#1a7f37" },
+  Diamond: { from: "#1f6feb", mid: "#58a6ff", to: "#1a4b8f" },
+  Heroic: { from: "#c14b8a", mid: "#ff9ecf", to: "#8f2f63" },
+  Master: { from: "#6e40c9", mid: "#a371f7", to: "#4c2a9e" },
+  Grandmaster: { from: "#9e6a03", mid: "#f0b72f", to: "#7a5200" },
 };
 
-function medal(rank: number): { bg: string; fg: string; label: string; coin: string } {
-  if (rank === 1) return { bg: "lb-coin-gold", fg: "text-black", label: "1", coin: "gold" };
-  if (rank === 2) return { bg: "lb-coin-silver", fg: "text-black", label: "2", coin: "silver" };
-  if (rank === 3) return { bg: "lb-coin-bronze", fg: "text-black", label: "3", coin: "bronze" };
-  return { bg: "lb-coin-plain", fg: "t-muted", label: `${rank}`, coin: "plain" };
+/** Premium 3D king crown: metallic gold body, tip orbs, twinkling jewels. */
+function KingBadge3D() {
+  return (
+    <svg viewBox="0 0 64 60" className="kb-badge" role="img" aria-label="Champion king badge">
+      <defs>
+        <linearGradient id="kbBody" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#6b4502" />
+          <stop offset="0.28" stopColor="#f0b72f" />
+          <stop offset="0.5" stopColor="#ffe9a8" />
+          <stop offset="0.72" stopColor="#f0b72f" />
+          <stop offset="1" stopColor="#6b4502" />
+        </linearGradient>
+        <linearGradient id="kbBand" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffe9a8" />
+          <stop offset="0.45" stopColor="#c98f1b" />
+          <stop offset="1" stopColor="#6b4502" />
+        </linearGradient>
+        <linearGradient id="kbShine" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.75" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="kbGemRed" cx="0.35" cy="0.3" r="0.9">
+          <stop offset="0" stopColor="#ffb3b3" />
+          <stop offset="0.45" stopColor="#e03131" />
+          <stop offset="1" stopColor="#5f0d0d" />
+        </radialGradient>
+        <radialGradient id="kbGemBlue" cx="0.35" cy="0.3" r="0.9">
+          <stop offset="0" stopColor="#b3d4ff" />
+          <stop offset="0.45" stopColor="#2f7fe0" />
+          <stop offset="1" stopColor="#0d2a5f" />
+        </radialGradient>
+        <radialGradient id="kbGemGreen" cx="0.35" cy="0.3" r="0.9">
+          <stop offset="0" stopColor="#b3f0c0" />
+          <stop offset="0.45" stopColor="#2fa35f" />
+          <stop offset="1" stopColor="#0d4a26" />
+        </radialGradient>
+        <radialGradient id="kbOrb" cx="0.35" cy="0.3" r="0.9">
+          <stop offset="0" stopColor="#fff6c8" />
+          <stop offset="0.5" stopColor="#f0b72f" />
+          <stop offset="1" stopColor="#7a5200" />
+        </radialGradient>
+        <filter id="kbBlur" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="3" />
+        </filter>
+        <clipPath id="kbClip">
+          <path d="M10,46 L8,22 L17,30 L24,14 L28,26 L32,12 L36,26 L40,14 L47,30 L56,22 L54,46 Z" />
+          <rect x="10" y="46" width="44" height="8" rx="2" />
+        </clipPath>
+      </defs>
+
+      <ellipse cx="32" cy="55" rx="20" ry="3.5" fill="#f0b72f" opacity="0.4" filter="url(#kbBlur)" />
+
+      <path
+        d="M10,46 L8,22 L17,30 L24,14 L28,26 L32,12 L36,26 L40,14 L47,30 L56,22 L54,46 Z"
+        fill="url(#kbBody)"
+        stroke="#5f3d02"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M10,46 L8,22 L14,27 L14,46 Z" fill="#000000" opacity="0.22" />
+      <path d="M54,46 L56,22 L50,27 L50,46 Z" fill="#000000" opacity="0.22" />
+      <path d="M30,20 L34,20 L33,44 L31,44 Z" fill="#ffffff" opacity="0.18" />
+
+      <g clipPath="url(#kbClip)">
+        <rect className="kb-shine" x="-18" y="0" width="16" height="60" fill="url(#kbShine)" />
+      </g>
+
+      <circle cx="8" cy="22" r="2.2" fill="url(#kbOrb)" stroke="#5f3d02" strokeWidth="0.8" />
+      <circle cx="24" cy="14" r="2.8" fill="url(#kbOrb)" stroke="#5f3d02" strokeWidth="0.8" />
+      <circle cx="32" cy="12" r="3" fill="url(#kbOrb)" stroke="#5f3d02" strokeWidth="0.8" />
+      <circle cx="40" cy="14" r="2.8" fill="url(#kbOrb)" stroke="#5f3d02" strokeWidth="0.8" />
+      <circle cx="56" cy="22" r="2.2" fill="url(#kbOrb)" stroke="#5f3d02" strokeWidth="0.8" />
+
+      <circle cx="22" cy="39" r="3" fill="url(#kbGemBlue)" stroke="#0d2a5f" strokeWidth="0.8" />
+      <circle cx="32" cy="38" r="4.5" fill="url(#kbGemRed)" stroke="#5f0d0d" strokeWidth="1" />
+      <circle cx="42" cy="39" r="3" fill="url(#kbGemGreen)" stroke="#0d4a26" strokeWidth="0.8" />
+      <circle className="kb-gem" cx="21" cy="38" r="0.9" fill="#ffffff" />
+      <circle className="kb-gem" cx="30.5" cy="36.2" r="1.2" fill="#ffffff" style={{ animationDelay: "0.7s" }} />
+      <circle className="kb-gem" cx="41" cy="38" r="0.9" fill="#ffffff" style={{ animationDelay: "1.4s" }} />
+
+      <rect x="10" y="46" width="44" height="8" rx="2" fill="url(#kbBand)" stroke="#5f3d02" strokeWidth="1.2" />
+      <rect x="10" y="46" width="44" height="1.4" fill="#ffe9a8" opacity="0.85" />
+      <circle cx="24" cy="50.5" r="1.3" fill="#5f3d02" opacity="0.85" />
+      <circle cx="32" cy="50.5" r="1.3" fill="#5f3d02" opacity="0.85" />
+      <circle cx="40" cy="50.5" r="1.3" fill="#5f3d02" opacity="0.85" />
+    </svg>
+  );
 }
 
-function CrownMark() {
+function PodiumAvatar({ name, color, big, glow }: { name: string; color: string; big?: boolean; glow?: boolean }) {
+  const size = big ? "h-16 w-16 text-xl" : "h-12 w-12 text-sm";
   return (
-    <svg
+    <span
       aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="lb-crown"
-      fill="currentColor"
+      className={`t-active flex shrink-0 items-center justify-center rounded-full font-extrabold ${size}`}
+      style={{
+        border: `2px solid ${color}`,
+        color,
+        boxShadow: glow ? `0 0 24px ${color}66` : `0 0 12px ${color}44`,
+      }}
     >
-      <path d="M2.5 7.5 6 11l3-4 3 5 3-5 3 4 3.5-3.5L19 18H5L2.5 7.5Z" />
-      <rect x="5" y="19" width="14" height="1.6" rx="0.8" />
-    </svg>
+      {initialOf(name)}
+    </span>
   );
 }
 
@@ -125,14 +211,13 @@ export function Leaderboard({
       window.clearInterval(timer);
       void supabase.removeChannel(channel);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshSilent]);
 
   const board = boards[scope];
 
   const level = levelFor(mine.total);  const upcoming = nextLevel(mine.total);
-  const wave = LEVEL_WAVE[level.name] ?? LEVEL_WAVE.Rookie;
-  const levelColor = LEVEL_COLORS[level.name] ?? LEVEL_COLORS.Rookie;
+  const wave = LEVEL_WAVE[level.name] ?? LEVEL_WAVE.Platinum;
+  const levelColor = LEVEL_COLORS[level.name] ?? LEVEL_COLORS.Platinum;
   const toNext = upcoming ? Math.max(0, upcoming.min - mine.total) : 0;
   const span = upcoming ? Math.max(1, upcoming.min - level.min) : 1;
   const levelPct = upcoming ? Math.min(100, Math.round(((mine.total - level.min) / span) * 100)) : 100;
@@ -280,49 +365,26 @@ export function Leaderboard({
         </div>
       ) : (
         <ol className="lb-board flex flex-col gap-3">
-          {board.map((row, i) => {
-            const m = medal(row.rank);
+          {board.map((row) => {
             const isMe = row.user_id === userId;
-            const isChamp = row.rank === 1;
             const idLabel = row.employee_id ?? row.name;
-            return (
-              <li
-                key={row.user_id}
-                className={`lb-row ${isChamp ? "lb-champ" : row.rank === 2 ? "lb-second" : row.rank === 3 ? "lb-third" : ""}${isMe ? " lb-me" : ""}`}
-                style={{ animationDelay: `${Math.min(i, 12) * 70}ms` }}
-              >
-                {isChamp ? (
+            // Rank 1 keeps the classic champion row (3D gold medal, inferno ring).
+            if (row.rank === 1) {
+              return (
+                <li key={row.user_id} className={`lb-row lb-champ${isMe ? " lb-me" : ""}`}>
                   <span aria-hidden="true" className="lb-champ-shine" />
-                ) : null}
-                <span className="lb-row-inner flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
-                  {/* RANK zone */}
-                  <span className="lb-rank">
-                    {isChamp ? <CrownMark /> : null}
-                    <span
-                      aria-label={row.rank <= 3 ? `${m.label} place` : `Rank ${row.rank}`}
-                      className={`lb-coin flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold tabular-nums ${m.bg} ${m.fg}`}
-                    >
-                      #{m.label}
+                  <span className="lb-row-inner flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
+                    <span className="lb-rank">
+                      <KingBadge3D />
+                      <span className="lb-rank-cap">Rank</span>
                     </span>
-                    <span className="lb-rank-cap">Rank</span>
-                  </span>
-
-                  <span aria-hidden="true" className="lb-sep" />
-
-                  {/* PROFILE zone */}
-                  <span className="lb-profile min-w-0">
-                    <span
-                      aria-hidden="true"
-                      className={`lb-avatarslot${isChamp ? " lb-inferno" : ""}`}
-                      style={
-                        {
-                          "--lb-ring": isChamp
-                            ? "#f0b72f"
-                            : (LEVEL_COLORS[levelFor(row.total).name] ?? "#58a6ff"),
-                        } as CSSProperties
-                      }
-                    >
-                      {isChamp ? (
+                    <span aria-hidden="true" className="lb-sep" />
+                    <span className="lb-profile min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className="lb-avatarslot lb-inferno"
+                        style={{ "--lb-ring": "#f0b72f" } as CSSProperties}
+                      >
                         <span className="lb-flames">
                           <i />
                           <i />
@@ -331,54 +393,97 @@ export function Leaderboard({
                           <i />
                           <i />
                         </span>
-                      ) : (
-                        <span className="lb-orbit">
-                          <span className="lb-orbit-dot" />
+                        <span className="lb-idavatar">
+                          <span className="lb-idavatar-in">{initialOf(idLabel)}</span>
                         </span>
-                      )}
-                      <span className="lb-idavatar">
-                        <span className="lb-idavatar-in">{initialOf(idLabel)}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="lb-id block truncate">{idLabel}</span>
+                        <span className="lb-subrow">
+                          <span className="lb-rankpill lb-rankpill-gold">
+                            #1
+                            <span className="lb-rankpill-cap">Rank</span>
+                          </span>
+                          <span
+                            className="lb-levelpill"
+                            style={
+                              {
+                                "--lb-lvl": LEVEL_COLORS[levelFor(row.total).name] ?? "#58a6ff",
+                              } as CSSProperties
+                            }
+                          >
+                            <span aria-hidden="true" className="lb-levelpill-dot" />
+                            {levelFor(row.total).name}
+                          </span>
+                        </span>
                       </span>
                     </span>
-                    <span className="min-w-0">
-                      <span className="lb-id block truncate">{idLabel}</span>
-                      <span className="lb-subrow">
-                        <span className={`lb-rankpill${isChamp ? " lb-rankpill-gold" : ""}`}>
-                          #{row.rank}
-                          <span className="lb-rankpill-cap">Rank</span>
-                        </span>
+                    <span className="flex-1" />
+                    {isMe ? (
+                      <span className="lb-you shrink-0">
+                        <span aria-hidden="true" className="lb-you-dot" />
+                        You
+                      </span>
+                    ) : null}
+                    <span className="lb-xp shrink-0 text-sm font-extrabold tabular-nums">
+                      {row.total} <span className="text-[11px] font-bold opacity-70">XP</span>
+                    </span>
+                  </span>
+                </li>
+              );
+            }
+            const lvlColor = LEVEL_COLORS[levelFor(row.total).name] ?? "#58a6ff";
+            const leaderTotal = Math.max(1, board[0]?.total ?? 1);
+            const barPct = Math.max(2, Math.min(100, Math.round((row.total / leaderTotal) * 100)));
+            return (
+                <li
+                  key={row.user_id}
+                  className={`att-tile px-4 py-3 transition-colors duration-200 sm:px-5 hover:border-[color-mix(in_srgb,var(--lh-acc-bright)_45%,transparent)]${isMe ? " lb-me" : ""}`}
+                  style={
+                    isMe
+                      ? { borderColor: "#f0b72f", boxShadow: "0 0 20px rgba(240,183,47,0.25)" }
+                      : undefined
+                  }
+                >
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <span className="t-faint w-8 shrink-0 text-center text-sm font-extrabold tabular-nums">
+                      #{row.rank}
+                    </span>
+                    <PodiumAvatar name={idLabel} color={lvlColor} />
+                    <span className="min-w-0 flex-1">
+                      <span className="t-text block truncate text-sm font-extrabold tracking-tight">
+                        {idLabel}
+                      </span>
+                      <span className="mt-1 flex items-center gap-2">
                         <span
                           className="lb-levelpill"
-                          style={
-                            {
-                              "--lb-lvl": LEVEL_COLORS[levelFor(row.total).name] ?? "#58a6ff",
-                            } as CSSProperties
-                          }
+                          style={{ "--lb-lvl": lvlColor } as CSSProperties}
                         >
                           <span aria-hidden="true" className="lb-levelpill-dot" />
                           {levelFor(row.total).name}
                         </span>
+                        {isMe ? (
+                          <span className="lb-you shrink-0">
+                            <span aria-hidden="true" className="lb-you-dot" />
+                            You
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="mt-2 block h-1 overflow-hidden rounded-full bg-[var(--gh-canvas)]">
+                        <span
+                          className="block h-full rounded-full"
+                          style={{ width: `${barPct}%`, background: lvlColor }}
+                        />
                       </span>
                     </span>
-                  </span>
-
-                  <span className="flex-1" />
-
-                  {/* BADGES + SCORE zone */}
-                  {isMe ? (
-                    <span className="lb-you shrink-0">
-                      <span aria-hidden="true" className="lb-you-dot" />
-                      You
+                    <span className="t-text shrink-0 text-sm font-extrabold tabular-nums">
+                      {row.total} <span className="t-faint text-[11px] font-bold">XP</span>
                     </span>
-                  ) : null}
-                  <span className="lb-xp shrink-0 text-sm font-extrabold tabular-nums">
-                    {row.total} <span className="text-[11px] font-bold opacity-70">XP</span>
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
       )}
     </div>
   );

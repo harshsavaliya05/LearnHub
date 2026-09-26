@@ -4,7 +4,7 @@
 -- XP rules (mirrored in lib/supabase/gamification.ts XP_POINTS):
 --   topic_complete    +10  (Mark Complete)
 --   quiz_correct       +5  (correct answer, first attempt only)
---   assignment_submit +15  (PDF submitted)
+--   assignment_submit +15  (repo link submitted)
 --   approval_bonus    +25  (HR approves the submission)
 
 -- 1. XP ledger: one row per earning event (UNIQUE guard = no double XP).

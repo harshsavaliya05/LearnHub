@@ -1,6 +1,6 @@
 import { DailyTasksManager } from "@/components/admin/tasks/DailyTasksManager";
 import { AttHeader } from "@/components/intern/attendance/AttHeader";
-import { listInterns } from "@/lib/supabase/attendance";
+import { listInterns, listRepoUrlsByDate } from "@/lib/supabase/attendance";
 import { listDailyTasksByDate } from "@/lib/supabase/daily_tasks";
 
 function todayKey(): string {
@@ -14,16 +14,20 @@ function todayKey(): string {
 /** HR console: assign day-work per intern, review date-wise reports. */
 export default async function AdminDailyTasksPage() {
   const date = todayKey();
-  const [interns, tasks] = await Promise.all([listInterns(), listDailyTasksByDate(date)]);
+  const [interns, tasks, repoUrls] = await Promise.all([
+    listInterns(),
+    listDailyTasksByDate(date),
+    listRepoUrlsByDate(date),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
       <AttHeader
         kicker="Work"
         title="Daily Tasks"
-        sub="Assign today's work per intern — reports land here at punch-out."
+        sub="Assign today's work per intern — reports + repo links land here."
       />
-      <DailyTasksManager interns={interns} initialDate={date} initialTasks={tasks} />
+      <DailyTasksManager interns={interns} initialDate={date} initialTasks={tasks} initialRepoUrls={repoUrls} />
     </div>
   );
 }

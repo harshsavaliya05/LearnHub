@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 
 import { PremiumSelect } from "@/components/portal/PremiumSelect";
 import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
-import { JourneyBar } from "@/components/profile/JourneyBar";
 import type { InternMember } from "@/lib/supabase/attendance";
+import { listRepoUrlsByDate } from "@/lib/supabase/attendance";
 import {
   createDailyTask,
   deleteDailyTask,
@@ -50,6 +50,16 @@ function internLabel(r: DailyTaskRow): string {
   return r.intern_name?.trim() || r.intern_email?.split("@")[0] || "Intern";
 }
 
+function prettyDay(date: string, today: string): string {
+  if (date === today) return "Today";
+  return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 /**
  * HR console: assign one task to one intern, review date-wise progress +
  * issues. Grouped by intern so a full day fits on one screen.
@@ -58,13 +68,16 @@ export function DailyTasksManager({
   interns,
   initialDate,
   initialTasks,
+  initialRepoUrls,
 }: {
   interns: InternMember[];
   initialDate: string;
   initialTasks: DailyTaskRow[];
+  initialRepoUrls: Record<string, string>;
 }) {
   const [date, setDate] = useState(initialDate);
   const [tasks, setTasks] = useState<DailyTaskRow[]>(initialTasks);
+  const [repoUrls, setRepoUrls] = useState<Record<string, string>>(initialRepoUrls);
   const [loading, setLoading] = useState(false);
 
   const [internId, setInternId] = useState("");
@@ -84,8 +97,12 @@ export function DailyTasksManager({
     setDate(next);
     setLoading(true);
     setNotice(null);
-    const rows = await listDailyTasksByDate(next);
+    const [rows, urls] = await Promise.all([
+      listDailyTasksByDate(next),
+      listRepoUrlsByDate(next),
+    ]);
     setTasks(rows);
+    setRepoUrls(urls);
     setLoading(false);
   };
 
@@ -312,14 +329,20 @@ export function DailyTasksManager({
 
       {/* Date-wise review */}
       <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="t-text text-base font-extrabold tracking-tight">
-            {date === todayKey() ? "Today" : date}
+            {prettyDay(date, todayKey())}
+            {date !== todayKey() ? (
+              <span className="t-faint ml-2 text-[13px] font-semibold tabular-nums">{date}</span>
+            ) : null}
           </h2>
-          <p className="att-monitor t-muted text-sm">
-            {tasks.length} task{tasks.length === 1 ? "" : "s"} · {byIntern.size} intern{byIntern.size === 1 ? "" : "s"}
-          </p>
-          {loading ? <p className="att-monitor t-faint text-sm">Loading…</p> : null}
+          <span className="att-pill att-pill-muted">
+            {tasks.length} task{tasks.length === 1 ? "" : "s"}
+          </span>
+          <span className="att-pill att-pill-muted">
+            {byIntern.size} intern{byIntern.size === 1 ? "" : "s"}
+          </span>
+          {loading ? <span className="t-faint text-[13px] font-semibold">Loading…</span> : null}
         </div>
 
         {tasks.length === 0 && !loading ? (
@@ -333,7 +356,23 @@ export function DailyTasksManager({
         {[...byIntern.values()].map((group, gi) => (
           <div key={group[0].user_id} className="att-glass dt-rise" style={{ animationDelay: `${Math.min(gi * 80, 320)}ms` }}>
             <div className="flex flex-col gap-3 px-5 py-4 sm:px-6">
-              <p className="t-text text-sm font-extrabold">{internLabel(group[0])}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="t-text text-sm font-extrabold">{internLabel(group[0])}</p>
+                {repoUrls[group[0].user_id] ? (
+                  <a
+                    href={repoUrls[group[0].user_id]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="att-pill-btn att-pill-btn-accent !no-underline"
+                  >
+                    <span aria-hidden="true">⌥</span> Repo ↗
+                  </a>
+                ) : (
+                  <span className="att-pill att-pill-muted">
+                    <span className="dot" /> No repo link
+                  </span>
+                )}
+              </div>
               {group.map((t, ti) => (
                 <div
                   key={t.id}
@@ -346,7 +385,7 @@ export function DailyTasksManager({
                         {t.title.replace(/[_-]+/g, " ")}
                       </p>
                       <span className={`${STATUS_PILL[t.status]}${t.status === "missing" ? " dt-missing" : ""}`}>
-                        <span className="dot" /> {t.status.replace("_", " ")}
+                        <span className="dot" /> {t.status === "reported" ? "delivered" : t.status.replace("_", " ")}
                       </span>
                       {t.pdf_path ? (
                         <button
@@ -369,19 +408,6 @@ export function DailyTasksManager({
                       </button>
                     </div>
                   {t.description ? <p className="t-muted text-[13px]">{t.description}</p> : null}
-                  <div className="flex items-center gap-3">
-                    <div className="min-w-0 flex-1">
-                      <JourneyBar pct={t.progress} />
-                    </div>
-                    <span className="t-text shrink-0 text-[13px] font-extrabold tabular-nums">{t.progress}%</span>
-                  </div>
-                  {t.issues ? (
-                    <p className="att-monitor text-[13px] t-text">
-                      <span className="font-bold">Issue:</span> {t.issues}
-                    </p>
-                  ) : t.status === "reported" ? (
-                    <p className="att-monitor t-faint text-[13px]">No issues — smooth day.</p>
-                  ) : null}
                   </div>
                 </div>
               ))}

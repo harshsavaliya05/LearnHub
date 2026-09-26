@@ -15,11 +15,11 @@ export const XP_POINTS: Record<XpKind, number> = {
 export type Level = { name: string; min: number };
 
 export const LEVELS: Level[] = [
-  { name: "Rookie", min: 0 },
-  { name: "Explorer", min: 50 },
-  { name: "Builder", min: 150 },
-  { name: "Pro", min: 300 },
-  { name: "Master", min: 600 },
+  { name: "Platinum", min: 0 },
+  { name: "Diamond", min: 50 },
+  { name: "Heroic", min: 150 },
+  { name: "Master", min: 300 },
+  { name: "Grandmaster", min: 600 },
 ];
 
 export function levelFor(total: number): Level {

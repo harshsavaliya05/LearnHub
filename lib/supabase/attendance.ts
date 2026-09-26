@@ -5,10 +5,8 @@ import { revalidatePath } from "next/cache";
 import { dateKey } from "./attendance-utils";
 import {
   markMyTasksInProgress,
-  markMyTasksMissing,
+  markMyTasksReported,
   markUserTasksMissing,
-  submitMyTaskReports,
-  type TaskReport,
 } from "./daily_tasks";
 import { isHr } from "./roles";
 import { createClient } from "./server";
@@ -26,6 +24,7 @@ export type AttendanceLog = {
   status: AttendanceStatus;
   work_notes: string | null;
   rating: "productive" | "normal" | "blocked" | null;
+  repo_url: string | null;
   is_regularized: boolean;
   regularize_reason: string | null;
   is_auto_checkout: boolean;
@@ -54,6 +53,16 @@ export type AttendanceSettings = {
 };
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
+
+const LOG_COLUMNS =
+  "id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,repo_url,is_regularized,regularize_reason,is_auto_checkout";
+/** Pre-migration databases lack repo_url — retry without it instead of failing. */
+const LOG_COLUMNS_LEGACY = LOG_COLUMNS.replace(",repo_url", "");
+
+function withRepoUrl<T>(row: T | null): (T & { repo_url: string | null }) | null {
+  if (!row) return null;
+  return { repo_url: null, ...row };
+}
 
 export type InternMember = {
   id: string;
@@ -184,6 +193,9 @@ function friendlyError(message: string): string {
   if (/relation .* does not exist|Could not find the table/i.test(message)) {
     return "Tables missing. Run lib/supabase/attendance.sql in Supabase SQL Editor.";
   }
+  if (/repo_url|column .* does not exist|Could not find .* column/i.test(message)) {
+    return "Database needs an update. Run lib/supabase/attendance.sql in Supabase SQL Editor, then try again.";
+  }
   return "Something went wrong. Please try again.";
 }
 
@@ -260,28 +272,33 @@ export async function punchIn(): Promise<ActionResult> {
   return { ok: true };
 }
 
-export async function punchOut(input: {
-  work_notes?: string;
-  rating?: "productive" | "normal" | "blocked";
-  tasks?: TaskReport[];
-}): Promise<ActionResult> {
+export async function punchOut(): Promise<ActionResult> {
   const userId = await getCurrentUserId();
   if (!userId) return { ok: false, message: "Sign in first." };
 
   const supabase = await createClient();
-  const { data: log } = await supabase
+  const guard = await supabase
     .from("attendance_logs")
-    .select("id,status,check_in_time")
+    .select("id,status,check_in_time,repo_url")
     .eq("user_id", userId)
     .eq("date", todayKey())
     .maybeSingle();
+  if (guard.error && /repo_url/i.test(guard.error.message)) {
+    return { ok: false, message: "Database needs an update. Ask HR to run lib/supabase/attendance.sql in Supabase SQL Editor, then try again." };
+  }
+  const log = guard.data;
 
   if (!log) return { ok: false, message: "Punch in first, then punch out." };
   if (log.status === "leave") {
     return { ok: false, message: "You're on approved leave today — punch is disabled." };
   }
   if (!log.check_in_time) return { ok: false, message: "Missing check-in time." };
+  if (!(log.repo_url as string | null)?.trim()) {
+    return { ok: false, message: "Add your GitHub repo link in Daily Tasks first, then punch out." };
+  }
 
+  // Punch-out needs only the repo link — per-task reporting is gone.
+  // (HR assigns the task, intern delivers the repo.)
   const now = new Date();
   const checkIn = new Date(log.check_in_time);
   const totalMinutes = Math.max(0, Math.round((now.getTime() - checkIn.getTime()) / 60000));
@@ -299,30 +316,90 @@ export async function punchOut(input: {
     }
   }
 
-  const workNotes = input.work_notes?.trim() || null;
   const { error } = await supabase
     .from("attendance_logs")
     .update({
       check_out_time: now.toISOString(),
       total_minutes: totalMinutes,
       status,
-      work_notes: workNotes,
-      rating: input.rating ?? null,
     })
     .eq("id", log.id);
   if (error) return { ok: false, message: friendlyError(error.message) };
-  // Task reports first (→ reported), leftovers become missing (forgotten).
-  if (input.tasks && input.tasks.length > 0) {
-    await submitMyTaskReports(input.tasks);
-  }
-  await markMyTasksMissing();
+  // Repo link = work delivered → today's open tasks become reported.
+  // (No punch-out without it, so auto-checkout stays the only missing path.)
+  await markMyTasksReported();
   revalidatePath("/attendance");
   revalidatePath("/daily-tasks");
   return { ok: true };
 }
 
-export async function deleteTodayLog(): Promise<ActionResult> {
+/** Day-level GitHub repo link: intern pastes it in Daily Tasks. Punch-out requires it. */
+export async function saveMyRepoUrl(url: string): Promise<ActionResult> {
   const userId = await getCurrentUserId();
+  if (!userId) return { ok: false, message: "Sign in first." };
+  const cleaned = url.trim().slice(0, 500);
+  if (!cleaned) return { ok: false, message: "Paste your GitHub repo link." };
+  if (!/^https:\/\/github\.com\/[^/\s]+\/[^/\s]+/.test(cleaned)) {
+    return { ok: false, message: "That doesn't look like a GitHub repo link (https://github.com/user/repo)." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("attendance_logs")
+    .update({ repo_url: cleaned, updated_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("date", todayKey())
+    .not("check_in_time", "is", null);
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath("/attendance");
+  revalidatePath("/daily-tasks");
+  revalidatePath("/admin/daily-tasks");
+  return { ok: true };
+}
+
+/** Intern history: own repo links for the last `days` days (date → url). */
+export async function getMyRepoUrls(days = 20): Promise<Record<string, string>> {
+  const userId = await getCurrentUserId();
+  if (!userId) return {};
+  const n = Math.max(1, Math.min(60, Math.floor(days) || 20));
+  const to = todayKey();
+  const d = new Date();
+  d.setDate(d.getDate() - (n - 1));
+  const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const supabase = await createClient();
+  const first = await supabase
+    .from("attendance_logs")
+    .select("date,repo_url")
+    .eq("user_id", userId)
+    .gte("date", from)
+    .lte("date", to)
+    .not("repo_url", "is", null);
+  // Migration not run yet (no repo_url column) — nothing to show.
+  if (first.error) return {};
+  const rows = first.data;
+  const out: Record<string, string> = {};
+  for (const r of (rows ?? []) as { date: string; repo_url: string | null }[]) {
+    if (r.repo_url?.trim()) out[r.date] = r.repo_url.trim();
+  }
+  return out;
+}
+
+/** HR: repo links for every intern on a date (user_id → url). */export async function listRepoUrlsByDate(date: string): Promise<Record<string, string>> {
+  if (!(await isHr())) return {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return {};
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("attendance_logs")
+    .select("user_id,repo_url")
+    .eq("date", date)
+    .not("repo_url", "is", null);
+  const out: Record<string, string> = {};
+  for (const r of (data ?? []) as { user_id: string; repo_url: string | null }[]) {
+    if (r.repo_url?.trim()) out[r.user_id] = r.repo_url.trim();
+  }
+  return out;
+}
+
+export async function deleteTodayLog(): Promise<ActionResult> {  const userId = await getCurrentUserId();
   if (!userId) return { ok: false, message: "Sign in first." };
 
   const supabase = await createClient();
@@ -363,22 +440,39 @@ export async function getMyMonth(year: number, month: number): Promise<{
   const endDate = new Date(year, month, 0);
   const end = `${year}-${String(month).padStart(2, "0")}-${String(endDate.getDate()).padStart(2, "0")}`;
 
-  const [logsRes, leavesRes] = await Promise.all([
-    supabase
+  const leavesReq = supabase
+    .from("leave_requests")
+    .select("id,user_id,leave_type,start_date,end_date,reason,status,reviewed_by,review_comment,created_at")
+    .eq("user_id", userId);
+
+  const firstLogs = await supabase
+    .from("attendance_logs")
+    .select(LOG_COLUMNS)
+    .eq("user_id", userId)
+    .gte("date", start)
+    .lte("date", end);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let logRows: Array<Record<string, any>> | null = (firstLogs.data ?? null) as Array<
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    Record<string, any>
+  > | null;
+  // Migration not run yet (no repo_url column) — retry without it.
+  if (firstLogs.error && /repo_url/i.test(firstLogs.error.message)) {
+    const retry = await supabase
       .from("attendance_logs")
-      .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason,is_auto_checkout")
+      .select(LOG_COLUMNS_LEGACY)
       .eq("user_id", userId)
       .gte("date", start)
-      .lte("date", end),
-    supabase
-      .from("leave_requests")
-      .select("id,user_id,leave_type,start_date,end_date,reason,status,reviewed_by,review_comment,created_at")
-      .eq("user_id", userId),
-  ]);
+      .lte("date", end);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    logRows = (retry.data ?? null) as Array<Record<string, any>> | null;
+  }
+  const leavesRes = await leavesReq;
 
   const logs: Record<string, AttendanceLog> = {};
-  for (const log of logsRes.data ?? []) {
-    logs[log.date] = log as AttendanceLog;
+  for (const log of logRows ?? []) {
+    const row = ("repo_url" in log ? log : withRepoUrl(log)) as AttendanceLog;
+    logs[row.date] = row;
   }
 
   const leaves = (leavesRes.data ?? []) as LeaveRequest[];
@@ -426,13 +520,23 @@ export async function getMyToday(): Promise<AttendanceLog | null> {
   await autoCheckoutOlderLogs();
 
   const supabase = await createClient();
-  const { data } = await supabase
+  const first = await supabase
     .from("attendance_logs")
-    .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason,is_auto_checkout")
+    .select(LOG_COLUMNS)
     .eq("user_id", userId)
     .eq("date", todayKey())
     .maybeSingle();
-  return (data ?? null) as AttendanceLog | null;
+  if (!first.error) return (first.data ?? null) as AttendanceLog | null;
+  // Migration not run yet (no repo_url column) — retry without it.
+  if (!/repo_url/i.test(first.error.message)) return null;
+  const retry = await supabase
+    .from("attendance_logs")
+    .select(LOG_COLUMNS_LEGACY)
+    .eq("user_id", userId)
+    .eq("date", todayKey())
+    .maybeSingle();
+  if (retry.error) return null;
+  return withRepoUrl(retry.data) as AttendanceLog | null;
 }
 
 /* ---------- Intern: leave ---------- */
@@ -830,7 +934,7 @@ export async function getMyRegularizations(): Promise<AttendanceLog[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("attendance_logs")
-    .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason,is_auto_checkout")
+    .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,repo_url,is_regularized,regularize_reason,is_auto_checkout")
     .eq("user_id", userId)
     .not("regularize_reason", "is", null)
     .order("date", { ascending: false })
@@ -845,7 +949,7 @@ export async function getPendingRegularizations(): Promise<
   const [logsRes, roster] = await Promise.all([
     supabase
       .from("attendance_logs")
-      .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,is_regularized,regularize_reason,is_auto_checkout")
+      .select("id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,repo_url,is_regularized,regularize_reason,is_auto_checkout")
       .eq("is_regularized", false)
       .not("regularize_reason", "is", null)
       .order("date", { ascending: false })

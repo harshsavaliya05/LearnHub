@@ -76,6 +76,116 @@ export async function getMyTodayTasks(): Promise<DailyTask[]> {
   return (data ?? []) as DailyTask[];
 }
 
+/** Today's key (YYYY-MM-DD, server local). Exported for pages that need it client-side. */
+export async function getTodayKey(): Promise<string> {
+  return todayKey();
+}
+
+/** Intern history: own tasks for the last `days` days (today included). */
+export async function getMyRecentTasks(days = 20): Promise<DailyTask[]> {
+  const user = await getServerUser();
+  if (!user) return [];
+  const n = Math.max(1, Math.min(60, Math.floor(days) || 20));
+  const to = todayKey();
+  const d = new Date();
+  d.setDate(d.getDate() - (n - 1));
+  const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("daily_tasks")
+    .select("*")
+    .eq("user_id", user.id)
+    .gte("date", from)
+    .lte("date", to)
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: true });
+  if (error) return [];
+  return (data ?? []) as DailyTask[];
+}
+
+/**
+ * Today submit: intern reports one of today's tasks from Daily Tasks
+ * (slider + issues). Punch-out requires every today-task to be reported.
+ */
+export async function submitTodayTaskReport(input: {
+  id: string;
+  progress: number;
+  issues?: string;
+}): Promise<ActionResult> {
+  const user = await getServerUser();
+  if (!user) return { ok: false, message: "Sign in first." };
+  const progress = Math.max(0, Math.min(100, Math.round(input.progress || 0)));
+  const supabase = await createClient();
+  const { data: row } = await supabase
+    .from("daily_tasks")
+    .select("id,date,status")
+    .eq("id", input.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const task = row as { id: string; date: string; status: DailyTaskStatus } | null;
+  if (!task) return { ok: false, message: "Task not found." };
+  if (task.date !== todayKey())
+    return { ok: false, message: "Only today's tasks can be reported here." };
+  if (!["assigned", "in_progress", "missing"].includes(task.status))
+    return { ok: false, message: "Already reported." };
+  const { error } = await supabase
+    .from("daily_tasks")
+    .update({
+      progress,
+      issues: input.issues?.trim() || null,
+      status: "reported",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", input.id)
+    .eq("user_id", user.id);
+  if (error) return { ok: false, message: taskError(error.message) };
+  revalidatePath("/daily-tasks");
+  revalidatePath("/admin/daily-tasks");
+  return { ok: true };
+}
+
+/**
+ * Late submit: intern reports an open task from a past date
+ * (missed yesterday → submit today). Today's tasks go through
+ * submitTodayTaskReport above.
+ */
+export async function reportPastTask(input: {
+  id: string;
+  progress: number;
+  issues?: string;
+}): Promise<ActionResult> {
+  const user = await getServerUser();
+  if (!user) return { ok: false, message: "Sign in first." };
+  const progress = Math.max(0, Math.min(100, Math.round(input.progress || 0)));
+  const supabase = await createClient();
+  const { data: row } = await supabase
+    .from("daily_tasks")
+    .select("id,date,status")
+    .eq("id", input.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const task = row as { id: string; date: string; status: DailyTaskStatus } | null;
+  if (!task) return { ok: false, message: "Task not found." };
+  if (task.date >= todayKey())
+    return { ok: false, message: "Today's tasks are reported from the Today view." };
+  if (!["assigned", "in_progress", "missing"].includes(task.status))
+    return { ok: false, message: "Already reported." };
+  const { error } = await supabase
+    .from("daily_tasks")
+    .update({
+      progress,
+      issues: input.issues?.trim() || null,
+      status: "reported",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", input.id)
+    .eq("user_id", user.id);
+  if (error) return { ok: false, message: taskError(error.message) };
+  revalidatePath("/daily-tasks");
+  revalidatePath("/admin/daily-tasks");
+  return { ok: true };
+}
+
 /** Punch-in hook: assigned → in_progress (reveal). Silent, best-effort. */
 export async function markMyTasksInProgress(): Promise<void> {
   try {
@@ -93,7 +203,7 @@ export async function markMyTasksInProgress(): Promise<void> {
   }
 }
 
-/** Punch-out: save the intern's per-task slider + issues (→ reported). */
+/** Legacy punch-out batch saver (popup removed — reports now happen in Daily Tasks). Kept for compatibility. */
 export async function submitMyTaskReports(reports: TaskReport[]): Promise<void> {
   try {
     const user = await getServerUser();
@@ -120,26 +230,29 @@ export async function submitMyTaskReports(reports: TaskReport[]): Promise<void> 
 }
 
 /**
- * Anything still open at punch-out / auto-checkout → missing (forgotten
- * report). Progress stays as-is so partial work isn't lost.
+ * Punch-out hook: repo link submitted = day's work delivered.
+ * Open tasks become reported at 100% — no per-task sliders anymore.
  */
-export async function markMyTasksMissing(): Promise<void> {
+export async function markMyTasksReported(): Promise<void> {
   try {
     const user = await getServerUser();
     if (!user) return;
     const supabase = await createClient();
     await supabase
       .from("daily_tasks")
-      .update({ status: "missing", updated_at: new Date().toISOString() })
+      .update({ status: "reported", progress: 100, updated_at: new Date().toISOString() })
       .eq("user_id", user.id)
       .eq("date", todayKey())
       .in("status", ["assigned", "in_progress"]);
   } catch {
-    /* silent */
+    /* silent — attendance punch-out already succeeded */
   }
 }
 
-/** Auto-checkout hook: mark one intern's open tasks missing for a date. */
+/**
+ * Auto-checkout hook: day ended with no punch-out and no repo link →
+ * open tasks become missing. Kept for the auto-checkout path only.
+ */
 export async function markUserTasksMissing(userId: string, date: string): Promise<void> {
   try {
     const supabase = await createClient();

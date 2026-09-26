@@ -8,28 +8,21 @@ import { DialogPortal, PremiumSelect, SearchBar } from "@/components/portal";
 
 import { Avatar, EmptyState, StatusPill } from "./cards";
 
-const uniq = (rows: DirectoryRow[], pick: (r: DirectoryRow) => string | null) =>
-  [...new Set(rows.map(pick).filter((v): v is string => Boolean(v)))].sort();
+const PER_PAGE = 10;
+
 
 export function DirectoryClient({ rows }: { rows: DirectoryRow[] }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
-  const [batch, setBatch] = useState("");
-  const [dept, setDept] = useState("");
-  const [mentor, setMentor] = useState("");
   const [att, setAtt] = useState("");
   const [invite, setInvite] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const batches = useMemo(() => uniq(rows, (r) => r.profile.batch), [rows]);
-  const depts = useMemo(() => uniq(rows, (r) => r.profile.department), [rows]);
-  const mentors = useMemo(() => uniq(rows, (r) => r.profile.mentor), [rows]);
+  const allRows = rows;
 
-  const filtered = rows.filter((r) => {
+  const filtered = allRows.filter((r) => {
     const p = r.profile;
     if (status && p.status !== status) return false;
-    if (batch && p.batch !== batch) return false;
-    if (dept && p.department !== dept) return false;
-    if (mentor && p.mentor !== mentor) return false;
     if (att === "high" && (r.attendancePct ?? 101) < 85) return false;
     if (att === "mid" && ((r.attendancePct ?? -1) < 60 || (r.attendancePct ?? 101) >= 85)) return false;
     if (att === "low" && (r.attendancePct ?? 101) >= 60) return false;
@@ -42,20 +35,45 @@ export function DirectoryClient({ rows }: { rows: DirectoryRow[] }) {
   });
 
   const counts = {
-    all: rows.length,
-    active: rows.filter((r) => r.profile.status === "active").length,
-    pending: rows.filter((r) => r.profile.status === "pending").length,
-    completed: rows.filter((r) => r.profile.status === "completed").length,
+    all: allRows.length,
+    active: allRows.filter((r) => r.profile.status === "active").length,
+    pending: allRows.filter((r) => r.profile.status === "pending").length,
+    completed: allRows.filter((r) => r.profile.status === "completed").length,
   };
+
+  // Pagination: 10 per page, clamps when filters shrink the list.
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * PER_PAGE;
+  const pageRows = filtered.slice(start, start + PER_PAGE);
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Stat pills */}
-      <div className="flex flex-wrap gap-2">
-        <span className="att-pill att-pill-green"><span className="dot" /> {counts.all} total</span>
-        <span className="att-pill att-pill-blue"><span className="dot" /> {counts.active} active</span>
-        <span className="att-pill att-pill-amber"><span className="dot" /> {counts.pending} pending</span>
-        <span className="att-pill att-pill-muted"><span className="dot" /> {counts.completed} completed</span>
+      {/* Stat pills — click to filter by status */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+        {([
+          ["", `att-pill-muted`, `${counts.all} total`, false],
+          ["active", `att-pill-accent`, `${counts.active} active`, true],
+          ["pending", `att-pill-amber`, `${counts.pending} pending`, true],
+          ["completed", `att-pill-muted`, `${counts.completed} completed`, false],
+        ] as const).map(([value, cls, label, dot]) => {
+          const on = status === value || (value === "" && !status);
+          return (
+            <button
+              key={value || "all"}
+              type="button"
+              onClick={() => {
+                setStatus(status === value ? "" : value);
+                setPage(1);
+              }}
+              aria-pressed={on}
+              className={`att-pill ${cls} cursor-pointer`}
+              style={on ? { boxShadow: "0 0 0 1.5px currentColor" } : undefined}
+            >
+              {dot ? <span className="dot" /> : null} {label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Search + invite */}
@@ -77,18 +95,6 @@ export function DirectoryClient({ rows }: { rows: DirectoryRow[] }) {
           { value: "completed", label: "Completed" },
           { value: "inactive", label: "Inactive" },
         ]} />
-        <PremiumSelect label="Batch filter" value={batch} onChange={setBatch} className="!w-auto min-w-36" options={[
-          { value: "", label: "Batch: All" },
-          ...batches.map((b) => ({ value: b, label: b })),
-        ]} />
-        <PremiumSelect label="Department filter" value={dept} onChange={setDept} className="!w-auto min-w-36" options={[
-          { value: "", label: "Department: All" },
-          ...depts.map((d) => ({ value: d, label: d })),
-        ]} />
-        <PremiumSelect label="Mentor filter" value={mentor} onChange={setMentor} className="!w-auto min-w-36" options={[
-          { value: "", label: "Mentor: All" },
-          ...mentors.map((m) => ({ value: m, label: m })),
-        ]} />
         <PremiumSelect label="Attendance filter" value={att} onChange={setAtt} className="!w-auto min-w-36" options={[
           { value: "", label: "Attendance: All" },
           { value: "high", label: "85% and above" },
@@ -96,10 +102,10 @@ export function DirectoryClient({ rows }: { rows: DirectoryRow[] }) {
           { value: "low", label: "Below 60%" },
           { value: "none", label: "No punches yet" },
         ]} />
-        {(q || status || batch || dept || mentor || att) ? (
+        {(q || status || att) ? (
           <button
             type="button"
-            onClick={() => { setQ(""); setStatus(""); setBatch(""); setDept(""); setMentor(""); setAtt(""); }}
+            onClick={() => { setQ(""); setStatus(""); setAtt(""); }}
             className="att-pill-btn att-pill-btn-danger"
           >
             Clear
@@ -112,7 +118,7 @@ export function DirectoryClient({ rows }: { rows: DirectoryRow[] }) {
         <EmptyState title="No interns match" sub="Adjust search or filters — or invite a new intern." />
       ) : (
         <div className="flex flex-col gap-3">
-          {filtered.map(({ profile: p, attendancePct, markedDays, projectsCount, enrolledCount }, i) => (
+          {pageRows.map(({ profile: p, attendancePct, markedDays, projectsCount, enrolledCount }, i) => (
             <article
               key={p.id}
               className="dir-card"
@@ -185,7 +191,38 @@ export function DirectoryClient({ rows }: { rows: DirectoryRow[] }) {
           ))}
         </div>
       )}
-      <p className="t-faint text-xs">Showing {filtered.length} of {rows.length} interns · {markedDaysNote(filtered)}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="t-faint text-xs">
+          Showing {filtered.length === 0 ? 0 : start + 1}–{Math.min(start + PER_PAGE, filtered.length)} of {filtered.length} interns · {markedDaysNote(filtered)}
+        </p>
+        {totalPages > 1 ? (
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="att-pill-btn"
+              style={{ height: 32, padding: "0 14px", fontSize: 12 }}
+              aria-label="Previous page"
+            >
+              ‹ Prev
+            </button>
+            <span className="t-muted text-xs font-bold tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="att-pill-btn"
+              style={{ height: 32, padding: "0 14px", fontSize: 12 }}
+              aria-label="Next page"
+            >
+              Next ›
+            </button>
+          </div>
+        ) : null}
+      </div>
 
       {invite ? <InviteDialog onClose={() => setInvite(false)} /> : null}
     </div>

@@ -3,10 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 
 import { ConfirmDialog } from "@/components/portal";
-import { lockBodyScroll } from "@/components/portal/lockBodyScroll";
 import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
 import { FlipClock } from "./FlipClock";
 import {
@@ -16,21 +14,19 @@ import {
   type AttendanceLog,
   type AttendanceSettings,
 } from "@/lib/supabase/attendance";
-import type { DailyTask, TaskReport } from "@/lib/supabase/daily_tasks";
+import type { DailyTask } from "@/lib/supabase/daily_tasks";
 
 type PunchCardProps = {
   today: AttendanceLog | null;
   settings: AttendanceSettings | null;
   tasks: DailyTask[];
-  pdfUrls: Record<string, string>;
 };
 
-export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
+export function PunchCard({ today, settings, tasks }: PunchCardProps) {
   const router = useRouter();
   const [now, setNow] = useState(() => new Date());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showNotes, setShowNotes] = useState(false);
   const [showUndo, setShowUndo] = useState(false);
 
   useEffect(() => {
@@ -78,12 +74,11 @@ export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
     router.refresh();
   };
 
-  const handlePunchOut = async (notes: string, rating: "productive" | "normal" | "blocked", reports: TaskReport[]) => {
+  const handlePunchOut = async () => {
     setBusy(true);
     setError(null);
-    const res = await punchOut({ work_notes: notes, rating, tasks: reports });
+    const res = await punchOut();
     setBusy(false);
-    setShowNotes(false);
     if (!res.ok) {
       setError(res.message);
       return;
@@ -165,34 +160,42 @@ export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
             </>
           ) : checkedIn ? (
             <>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <span
                   className={`att-pill ${
-                    statusText === "late" ? "att-pill-amber" : "att-pill-green"
+                    statusText === "late" ? "att-pill-amber" : "att-pill-accent"
                   }`}
                 >
                   <span className="dot" /> {statusText === "late" ? "Late Arrival" : "On Time"}
                 </span>
-                <span className={`att-pill ${statusText === "late" ? "att-pill-amber" : "att-pill-green"}`}>
+                <span className="att-pill att-pill-accent">
                   <span className="dot" /> Active now
                 </span>
               </div>
-              <p className="att-monitor text-sm t-muted">
-                Working for{" "}
-                <span className="t-text text-base font-extrabold tabular-nums">
-                  {formatMinutes(activeMinutes)}
-                </span>
-              </p>
-              {settings?.auto_checkout_time && settings.auto_checkout_time !== "00:00:00" ? (
-                <p className="att-monitor text-xs t-faint">
-                  Auto punch-out at{" "}
-                  {new Date(`1970-01-01T${settings.auto_checkout_time}`).toLocaleTimeString("en-IN", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: true,
-                  })}
+              <div className="flex flex-col items-center gap-1 text-center">
+                <p className="att-monitor text-sm t-muted">
+                  Working for{" "}
+                  <span className="t-text text-base font-extrabold tabular-nums">
+                    {formatMinutes(activeMinutes)}
+                  </span>
                 </p>
-              ) : null}
+                {settings?.auto_checkout_time && settings.auto_checkout_time !== "00:00:00" ? (
+                  <p className="att-monitor text-xs t-faint flex items-center gap-1.5">
+                    <span aria-hidden="true">⏱</span>
+                    <span>
+                      Auto punch-out at{" "}
+                      {new Date(`1970-01-01T${settings.auto_checkout_time}`).toLocaleTimeString(
+                        "en-IN",
+                        {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: true,
+                        },
+                      )}
+                    </span>
+                  </p>
+                ) : null}
+              </div>
             </>
           ) : (
             <>
@@ -212,7 +215,7 @@ export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
             <button
               type="button"
               disabled={busy || completed || onLeave}
-              onClick={() => (checkedIn ? setShowNotes(true) : handlePunchIn())}
+              onClick={() => (checkedIn ? handlePunchOut() : handlePunchIn())}
               className={`att-punch-capsule ${checkedIn ? "att-punch-capsule-out" : ""}`}
             >
               <span className="att-punch-cap">
@@ -244,22 +247,11 @@ export function PunchCard({ today, settings, tasks, pdfUrls }: PunchCardProps) {
               prefetch
               className="att-pill-btn att-pill-btn-accent"
             >
-              ✓ Today&apos;s {tasks.length} task{tasks.length === 1 ? "" : "s"} → report at punch-out
+              ✓ Today&apos;s {tasks.length} task{tasks.length === 1 ? "" : "s"} → paste repo link in Daily Tasks, then punch out
             </Link>
           ) : null}
         </div>
       </div>
-
-      {showNotes ? (
-        <WorkNotesModal
-          busy={busy}
-          today={today}
-          tasks={tasks}
-          pdfUrls={pdfUrls}
-          onCancel={() => setShowNotes(false)}
-          onConfirm={handlePunchOut}
-        />
-      ) : null}
 
       {showUndo ? (
         <ConfirmDialog
@@ -333,213 +325,5 @@ function GlanceIcon({ d }: { d: string }) {
     >
       <path d={d} />
     </svg>
-  );
-}
-
-function WorkNotesModal({
-  busy,
-  today,
-  tasks,
-  pdfUrls,
-  onCancel,
-  onConfirm,
-}: {
-  busy: boolean;
-  today: AttendanceLog | null;
-  tasks: DailyTask[];
-  pdfUrls: Record<string, string>;
-  onCancel: () => void;
-  onConfirm: (notes: string, rating: "productive" | "normal" | "blocked", reports: TaskReport[]) => void;
-}) {
-  const [notes, setNotes] = useState(today?.work_notes ?? "");
-  const [rating, setRating] = useState<"productive" | "normal" | "blocked">(
-    (today?.rating as "productive" | "normal" | "blocked") ?? "normal",
-  );
-  const [reports, setReports] = useState<TaskReport[]>(() =>
-    tasks
-      .filter((t) => t.status === "assigned" || t.status === "in_progress")
-      .map((t) => ({ id: t.id, progress: t.progress, issues: "" })),
-  );
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, onCancel]);
-
-  useEffect(() => {
-    if (!mounted) return;
-    return lockBodyScroll();
-  }, [mounted]);
-
-  // Portaled to document.body: the punch card is a glass panel with
-  // backdrop-filter + overflow hidden, which traps position:fixed children
-  // inside the card. The portal keeps this popup fullscreen-centered.
-  if (!mounted) return null;
-
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Daily work summary"
-      className="admin-dialog admin-dialog-backdrop"
-      onClick={() => !busy && onCancel()}
-    >
-      <div className="admin-dialog-shell" onClick={(e) => e.stopPropagation()}>
-        <div className="admin-dialog-body">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="admin-dialog-kicker">EOD Standup · Punch Out</p>
-              <h2 className="admin-dialog-title">What did you learn or build today?</h2>
-              <p className="admin-dialog-subtitle">
-                Drop a short daily summary — HR gets the report automatically, no email needed.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => !busy && onCancel()}
-              aria-label="Close dialog"
-              className="admin-dialog-close"
-            >
-              ×
-            </button>
-          </div>
-
-          <label className="admin-dialog-field">
-            Today&apos;s work notes
-            <textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Completed JavaScript Promise quiz, built Assignment 2…"
-              className="primer-input"
-              disabled={busy}
-            />
-          </label>
-
-          {reports.length > 0 ? (
-            <div className="flex flex-col gap-3">
-              <p className="admin-dialog-field">
-                Today&apos;s tasks — how much got done, any blockers?
-              </p>
-              {reports.map((r) => {
-                const task = tasks.find((t) => t.id === r.id);
-                if (!task) return null;
-                return (
-                  <div key={r.id} className="flex flex-col gap-2 rounded-xl t-active px-3 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="t-text min-w-0 flex-1 text-sm font-bold">{task.title}</p>
-                      {pdfUrls[r.id] ? (
-                        <a
-                          href={pdfUrls[r.id]}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="t-accent text-xs font-bold !no-underline hover:underline"
-                        >
-                          View PDF ↗
-                        </a>
-                      ) : null}
-                    </div>
-                    <label className="flex items-center gap-3">
-                      <span className="t-muted w-12 shrink-0 text-xs font-bold">Done</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={5}
-                        value={r.progress}
-                        disabled={busy}
-                        onChange={(e) =>
-                          setReports((prev) =>
-                            prev.map((p) =>
-                              p.id === r.id ? { ...p, progress: Number(e.target.value) } : p,
-                            ),
-                          )
-                        }
-                        aria-label={`Progress for ${task.title}`}
-                        className="task-slider min-w-0 flex-1"
-                      />
-                      <span className="t-text w-11 shrink-0 text-right text-sm font-extrabold tabular-nums">
-                        {r.progress}%
-                      </span>
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={r.issues}
-                      disabled={busy}
-                      onChange={(e) =>
-                        setReports((prev) =>
-                          prev.map((p) =>
-                            p.id === r.id ? { ...p, issues: e.target.value } : p,
-                          ),
-                        )
-                      }
-                      placeholder="Any problems faced? (leave empty if all smooth)…"
-                      aria-label={`Issues faced in ${task.title}`}
-                      className="primer-input"
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-
-          <div className="flex flex-col gap-2">
-            <p className="admin-dialog-field">How was your day?</p>
-            <div className="flex flex-col gap-2">
-              {([
-                ["productive", "Productive ⭐"],
-                ["normal", "Normal"],
-                ["blocked", "Need Help"],
-              ] as const).map(([value, label]) => (
-                <label
-                  key={value}
-                  className={`admin-dialog-option ${
-                    rating === value ? "!border-[rgba(88,166,255,0.55)]" : ""
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="rating"
-                    value={value}
-                    checked={rating === value}
-                    onChange={() => setRating(value)}
-                  />
-                  <span className="text-sm font-semibold t-text">{label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="admin-dialog-actions">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={onCancel}
-              className="btn-primer-secondary flex-1"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onConfirm(notes, rating, reports)}
-              className="btn-primer-primary flex-1"
-            >
-              {busy ? "Saving…" : "Punch Out"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>,
-    document.body,
   );
 }

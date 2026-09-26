@@ -11,6 +11,7 @@ export type NavItem = {
  * sidebar, mobile nav and active state are all automatic.
  */
 export const adminNav: NavItem[] = [
+  { href: "/admin/dashboard", label: "Dashboard" },
   { href: "/admin", label: "Overview" },
   { href: "/leaderboard", label: "Leaderboard" },
   {
@@ -26,9 +27,11 @@ export const adminNav: NavItem[] = [
   { href: "/admin/attendance", label: "Attendance" },
   { href: "/admin/daily-tasks", label: "Daily Tasks" },
   { href: "/admin/announcements", label: "Announcements" },
+  { href: "/admin/meetings", label: "Meetings" },
 ];
 
 export const internNav: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/courses", label: "Courses" },
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/doubts", label: "Doubts" },
@@ -36,4 +39,5 @@ export const internNav: NavItem[] = [
   { href: "/daily-tasks", label: "Daily Tasks" },
   { href: "/announcements", label: "Announcements" },
   { href: "/submissions", label: "Submissions" },
+  { href: "/meetings", label: "Meetings" },
 ];

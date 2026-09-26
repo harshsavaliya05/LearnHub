@@ -75,8 +75,13 @@ function Row({
     onChanged();
   };
 
-  const openPdf = async () => {
+  const openSubmission = async () => {
     if (opening) return;
+    // Repo-link rows open directly; legacy PDF rows go through a signed URL.
+    if (row.repo_url) {
+      window.open(row.repo_url, "_blank", "noopener,noreferrer");
+      return;
+    }
     setOpening(true);
     setError(null);
     const res = await getSubmissionFileUrl(row.id);
@@ -123,14 +128,27 @@ function Row({
       <div className="t-border-muted mt-1.5 flex items-center gap-3 rounded-xl border bg-[var(--gh-canvas)] p-3">
         <span
           aria-hidden="true"
-          className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full avatar-3d text-[10px] font-extrabold"
+          className="t-active t-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold"
+          style={{ border: "1.5px solid color-mix(in srgb, var(--lh-acc-bright) 55%, transparent)" }}
         >
-          PDF
+          ⌥
         </span>
         <div className="min-w-0 flex-1">
-          <p className="t-muted truncate font-mono text-xs" title={row.file_name}>
-            {row.file_name}
-          </p>
+          {row.repo_url ? (
+            <a
+              href={row.repo_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="t-accent block text-xs font-bold break-all !no-underline hover:underline"
+              title={row.repo_url}
+            >
+              {row.repo_url} ↗
+            </a>
+          ) : (
+            <p className="t-muted truncate font-mono text-xs" title={row.file_name ?? ""}>
+              {row.file_name}
+            </p>
+          )}
           <p className="t-faint mt-0.5 text-[11px] font-semibold">
             {new Date(row.submitted_at).toLocaleString("en-IN", {
               day: "numeric",
@@ -140,8 +158,8 @@ function Row({
             })}
           </p>
         </div>
-        <button type="button" onClick={openPdf} disabled={opening} className="btn-mini shrink-0 disabled:opacity-60">
-          {opening ? "Opening…" : "View PDF"}
+        <button type="button" onClick={openSubmission} disabled={opening} className="btn-mini shrink-0 disabled:opacity-60">
+          {opening ? "Opening…" : row.repo_url ? "Open repo" : "View PDF"}
         </button>
       </div>
 
@@ -215,7 +233,7 @@ function Row({
   );
 }
 
-/** HR inbox: every intern PDF submission with approve / ask-changes review. */
+/** HR inbox: every intern repo submission with approve / ask-changes review. */
 export function SubmissionsInbox({ initial }: { initial: SubmissionReviewRow[] }) {
   const [rows, setRows] = useState(initial);
   const [courseParam, setCourseParam] = useTabParam("course", "all");
@@ -288,7 +306,7 @@ export function SubmissionsInbox({ initial }: { initial: SubmissionReviewRow[] }
               title={rows.length === 0 ? "No submissions yet" : "Nothing matches these filters"}
               sub={
                 rows.length === 0
-                  ? "Intern PDFs appear here as soon as they upload an assignment."
+                  ? "Intern repo links appear here as soon as they submit an assignment."
                   : "Try a different status or course filter."
               }
             />

@@ -7,7 +7,7 @@ import { createClient, getServerUser } from "./server";
 import { isHr } from "./roles";
 
 /**
- * XP ledger: topic completion, correct quizzes, assignment PDFs and HR
+ * XP ledger: topic completion, correct quizzes, assignment repo links and HR
  * approvals earn points. UNIQUE(user_id, kind, ref_id) in SQL guarantees
  * no double XP (re-submit, re-approve, re-mark are all free).
  */
@@ -36,6 +36,76 @@ export async function awardXp(userId: string, kind: XpKind, refId: string): Prom
   } catch (e) {
     console.warn(`[learnhub] xp award failed: ${(e as Error)?.message ?? e}`);
     return false;
+  }
+}
+
+/**
+ * Backfill: re-create XP rows for past actions that never got recorded
+ * (e.g. awards attempted before the gamification SQL was applied).
+ * UNIQUE(user_id, kind, ref_id) makes re-runs free — only missing rows
+ * are inserted. Called automatically on every leaderboard visit.
+ */
+export async function syncMyXp(): Promise<{ awarded: number }> {
+  try {
+    const me = await getServerUser();
+    if (!me || (await isHr())) return { awarded: 0 };
+    const supabase = await createClient();
+
+    const [topicsRes, quizRes, subRes] = await Promise.all([
+      supabase.from("topic_progress").select("topic_id").eq("user_id", me.id).limit(2000),
+      supabase
+        .from("quiz_attempts")
+        .select("quiz_id")
+        .eq("user_id", me.id)
+        .eq("is_correct", true)
+        .limit(2000),
+      supabase
+        .from("assignment_submissions")
+        .select("id,assignment_id,status")
+        .eq("user_id", me.id)
+        .limit(2000),
+    ]);
+    if (topicsRes.error || quizRes.error || subRes.error) return { awarded: 0 };
+
+    const want: Array<{ kind: XpKind; ref_id: string; points: number }> = [];
+    for (const t of (topicsRes.data ?? []) as Array<{ topic_id: string }>) {
+      want.push({ kind: "topic_complete", ref_id: t.topic_id, points: XP_POINTS.topic_complete });
+    }
+    for (const q of (quizRes.data ?? []) as Array<{ quiz_id: string }>) {
+      want.push({ kind: "quiz_correct", ref_id: q.quiz_id, points: XP_POINTS.quiz_correct });
+    }
+    for (const s of (subRes.data ?? []) as Array<{ id: string; assignment_id: string; status: string }>) {
+      want.push({ kind: "assignment_submit", ref_id: s.assignment_id, points: XP_POINTS.assignment_submit });
+      if (s.status === "reviewed") {
+        want.push({ kind: "approval_bonus", ref_id: s.id, points: XP_POINTS.approval_bonus });
+      }
+    }
+    if (want.length === 0) return { awarded: 0 };
+
+    const { data: existing } = await supabase
+      .from("xp_events")
+      .select("kind,ref_id")
+      .eq("user_id", me.id)
+      .limit(5000);
+    if (!existing) return { awarded: 0 };
+    const have = new Set(
+      (existing as Array<{ kind: string; ref_id: string }>).map((r) => `${r.kind}:${r.ref_id}`),
+    );
+    const missing = want.filter((w) => !have.has(`${w.kind}:${w.ref_id}`));
+    if (missing.length === 0) return { awarded: 0 };
+
+    const { error } = await supabase
+      .from("xp_events")
+      .insert(missing.map((m) => ({ user_id: me.id, ...m })));
+    if (error) {
+      console.warn(`[learnhub] xp sync failed: ${error.message}`);
+      return { awarded: 0 };
+    }
+    revalidatePath("/leaderboard");
+    return { awarded: missing.length };
+  } catch (e) {
+    console.warn(`[learnhub] xp sync failed: ${(e as Error)?.message ?? e}`);
+    return { awarded: 0 };
   }
 }
 
@@ -170,6 +240,9 @@ export async function getLeaderboardBundle(): Promise<LeaderboardBundle> {
   if (!me) return fallback;
   const supabase = await createClient();
   const hr = await isHr();
+  // Repair gap: past actions that never recorded XP get backfilled here,
+  // so the board is self-healing on every visit.
+  if (!hr) await syncMyXp();
 
   const weekSince = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
   const [allRes, weekRes, xpRes] = await Promise.all([

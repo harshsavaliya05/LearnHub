@@ -27,8 +27,10 @@ CREATE TABLE IF NOT EXISTS public.quiz_attempts (
 CREATE INDEX IF NOT EXISTS quiz_attempts_user_idx ON public.quiz_attempts (user_id);
 CREATE INDEX IF NOT EXISTS quiz_attempts_topic_idx ON public.quiz_attempts (topic_id);
 
--- 3. Assignment PDF submissions (one live row per intern per assignment;
--- resubmit replaces the file until HR reviews it)
+-- 3. Assignment submissions (one live row per intern per assignment;
+-- resubmit replaces the entry until HR reviews it).
+-- New flow: intern submits a GitHub repo link (no PDF uploads — keeps the
+-- site light). file_path/file_name stay for legacy PDF rows (read-only).
 CREATE TABLE IF NOT EXISTS public.assignment_submissions (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -44,6 +46,10 @@ CREATE TABLE IF NOT EXISTS public.assignment_submissions (
   reviewed_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   UNIQUE (user_id, assignment_id)
 );
+-- Migration for existing databases (safe to re-run): repo-link flow.
+ALTER TABLE public.assignment_submissions ADD COLUMN IF NOT EXISTS repo_url TEXT;
+ALTER TABLE public.assignment_submissions ALTER COLUMN file_path DROP NOT NULL;
+ALTER TABLE public.assignment_submissions ALTER COLUMN file_name DROP NOT NULL;
 CREATE INDEX IF NOT EXISTS assignment_submissions_user_idx ON public.assignment_submissions (user_id);
 CREATE INDEX IF NOT EXISTS assignment_submissions_assignment_idx ON public.assignment_submissions (assignment_id);
 CREATE INDEX IF NOT EXISTS assignment_submissions_status_idx ON public.assignment_submissions (status);

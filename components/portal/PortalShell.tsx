@@ -97,10 +97,23 @@ function NavIcon({ label, className = "h-[18px] w-[18px]" }: { label: string; cl
         <path d="M17 9.5a4 4 0 0 1 0 5M19.5 7.5a7 7 0 0 1 0 9" />
       </>
     ),
+    meetings: (
+      <>
+        <rect x="2.5" y="6" width="13" height="12" rx="2.5" />
+        <path d="m15.5 10.5 6-3.5v10l-6-3.5" />
+      </>
+    ),
     "daily tasks": (
       <>
         <rect x="4" y="4" width="16" height="16" rx="3" />
         <path d="m8.5 12.2 2.4 2.4 4.6-5.4" />
+      </>
+    ),
+    dashboard: (
+      <>
+        <path d="M4 15a8 8 0 1 1 16 0" />
+        <path d="m12 15 3.5-4.5" />
+        <path d="M4 19h16" />
       </>
     ),
   };

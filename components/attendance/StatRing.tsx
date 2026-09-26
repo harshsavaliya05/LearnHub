@@ -40,8 +40,9 @@ export function StatRing({
 }) {
   const v = Math.max(0, Math.min(100, Math.round(pct)));
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const light = shade(color, 0.45);
-  const dark = shade(color, -0.35);
+  const isCssVar = color.startsWith("var(") || color.startsWith("color-mix");
+  const light = isCssVar ? `color-mix(in srgb, ${color} 45%, #fff)` : shade(color, 0.45);
+  const dark = isCssVar ? `color-mix(in srgb, ${color} 60%, #000)` : shade(color, -0.35);
 
   return (
     <div className="flex min-w-[110px] flex-col items-center gap-1.5">

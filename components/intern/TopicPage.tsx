@@ -64,7 +64,7 @@ export function TopicPage({
   const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
 
   // Gate: Mark Complete unlocks only when every quiz is attempted and every
-  // assignment has a PDF submitted. Theory-only topics stay always open.
+  // assignment has a repo link submitted. Theory-only topics stay always open.
   const pendingQuizzes = topic.quizzes.filter((q) => !locks[q.id]).length;
   const pendingAssignments = topic.assignments.filter((a) => !subs[a.id]).length;
   const canComplete = pendingQuizzes === 0 && pendingAssignments === 0;
@@ -202,7 +202,7 @@ export function TopicPage({
           hint={
             canComplete
               ? null
-              : `Finish ${pendingQuizzes > 0 ? `${pendingQuizzes} quiz${pendingQuizzes === 1 ? "" : "zes"}` : ""}${pendingQuizzes > 0 && pendingAssignments > 0 ? " + " : ""}${pendingAssignments > 0 ? `${pendingAssignments} assignment PDF${pendingAssignments === 1 ? "" : "s"}` : ""} to unlock`
+              : `Finish ${pendingQuizzes > 0 ? `${pendingQuizzes} quiz${pendingQuizzes === 1 ? "" : "zes"}` : ""}${pendingQuizzes > 0 && pendingAssignments > 0 ? " + " : ""}${pendingAssignments > 0 ? `${pendingAssignments} assignment repo link${pendingAssignments === 1 ? "" : "s"}` : ""} to unlock`
           }
           onChanged={(nowDone) => setDoneCount((c) => c + (nowDone ? 1 : -1))}
         />

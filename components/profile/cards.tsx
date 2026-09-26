@@ -111,7 +111,7 @@ export function Avatar({
 
 export function StatusPill({ status }: { status: string }) {
   const map: Record<string, string> = {
-    active: "att-pill-green",
+    active: "att-pill-accent",
     pending: "att-pill-amber",
     completed: "att-pill-blue",
     inactive: "att-pill-muted",

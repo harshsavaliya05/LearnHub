@@ -1,11 +1,16 @@
 import { DailyTasksView } from "@/components/intern/tasks/DailyTasksView";
 import { AttHeader } from "@/components/intern/attendance/AttHeader";
-import { getMyToday } from "@/lib/supabase/attendance";
-import { getMyTodayTasks, getTaskPdfUrl } from "@/lib/supabase/daily_tasks";
+import { getMyRepoUrls, getMyToday } from "@/lib/supabase/attendance";
+import { getMyRecentTasks, getTaskPdfUrl, getTodayKey } from "@/lib/supabase/daily_tasks";
 
-/** Intern day board: tasks revealed at punch-in, reported at punch-out. */
+/** Intern day board: today + last 20 days, revealed at punch-in, reported here. */
 export default async function DailyTasksPage() {
-  const [today, tasks] = await Promise.all([getMyToday(), getMyTodayTasks()]);
+  const [today, tasks, todayKey, repoUrls] = await Promise.all([
+    getMyToday(),
+    getMyRecentTasks(20),
+    getTodayKey(),
+    getMyRepoUrls(20),
+  ]);
   const punchedIn = Boolean(today?.check_in_time);
 
   // Private-bucket links resolve server-side (short-lived signed URLs).
@@ -24,9 +29,9 @@ export default async function DailyTasksPage() {
       <AttHeader
         kicker="Work"
         title="Daily Tasks"
-        sub="HR assigns your day-work — punch in to reveal, punch out to report."
+        sub="HR assigns the task, you deliver the repo link — then punch out."
       />
-      <DailyTasksView tasks={tasks} punchedIn={punchedIn} pdfUrls={pdfUrls} />
+      <DailyTasksView tasks={tasks} todayKey={todayKey} punchedIn={punchedIn} pdfUrls={pdfUrls} repoUrl={today?.repo_url ?? null} repoUrls={repoUrls} />
     </div>
   );
 }

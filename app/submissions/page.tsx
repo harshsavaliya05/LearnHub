@@ -4,7 +4,7 @@ import { MySubmissions } from "@/components/intern/MySubmissions";
 import { listMyAllSubmissions } from "@/lib/supabase/courses";
 import { getUserRole } from "@/lib/supabase/roles";
 
-/** Intern submissions inbox: own PDFs + HR status/feedback in one place. */
+/** Intern submissions inbox: own repo links + HR status/feedback in one place. */
 export default async function InternSubmissionsPage() {
   if ((await getUserRole()) === "hr") redirect("/admin/submissions");
   const rows = await listMyAllSubmissions();

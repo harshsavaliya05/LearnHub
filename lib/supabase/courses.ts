@@ -1333,21 +1333,22 @@ export async function submitQuizAttempt(
 export type Submission = {
   id: string;
   assignment_id: string;
-  file_name: string;
-  file_path: string;
+  file_name: string | null;
+  file_path: string | null;
+  repo_url: string | null;
   status: "submitted" | "reviewed" | "needs_changes";
   feedback: string | null;
   submitted_at: string;
 };
 
-/** Own PDF submissions for a topic's assignments. */
+/** Own assignment submissions (repo links) for a topic's assignments. */
 export async function getMySubmissions(topicId: string): Promise<Submission[]> {
   const me = await getServerUser();
   if (!me) return [];
   const supabase = await createClient();
   const { data } = await supabase
     .from("assignment_submissions")
-    .select("id,assignment_id,file_name,file_path,status,feedback,submitted_at")
+    .select("id,assignment_id,file_name,file_path,repo_url,status,feedback,submitted_at")
     .eq("user_id", me.id)
     .eq("topic_id", topicId);
   return (data ?? []) as Submission[];
@@ -1355,7 +1356,8 @@ export async function getMySubmissions(topicId: string): Promise<Submission[]> {
 
 export type MySubmissionRow = {
   id: string;
-  file_name: string;
+  file_name: string | null;
+  repo_url: string | null;
   status: "submitted" | "reviewed" | "needs_changes";
   feedback: string | null;
   submitted_at: string;
@@ -1376,13 +1378,14 @@ export async function listMyAllSubmissions(): Promise<MySubmissionRow[]> {
   const supabase = await createClient();
   const { data: subs } = await supabase
     .from("assignment_submissions")
-    .select("id,assignment_id,file_name,status,feedback,submitted_at")
+    .select("id,assignment_id,file_name,repo_url,status,feedback,submitted_at")
     .eq("user_id", me.id)
     .order("submitted_at", { ascending: false });
   const subList = (subs ?? []) as Array<{
     id: string;
     assignment_id: string;
-    file_name: string;
+    file_name: string | null;
+    repo_url: string | null;
     status: "submitted" | "reviewed" | "needs_changes";
     feedback: string | null;
     submitted_at: string;
@@ -1440,6 +1443,7 @@ export async function listMyAllSubmissions(): Promise<MySubmissionRow[]> {
     return {
       id: s.id,
       file_name: s.file_name,
+      repo_url: s.repo_url,
       status: s.status,
       feedback: s.feedback,
       submitted_at: s.submitted_at,
@@ -1453,28 +1457,25 @@ export async function listMyAllSubmissions(): Promise<MySubmissionRow[]> {
 }
 
 const ASSIGNMENT_BUCKET = "assignment-pdfs";
-const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 /**
- * Intern uploads a completed assignment as PDF and submits it.
- * Resubmit replaces the file until HR reviews it.
+ * Intern submits a completed assignment as a GitHub repo link.
+ * Resubmit replaces the link until HR reviews it. No file uploads —
+ * keeps storage empty and pages light.
  */
-export async function submitAssignmentPdf(
+export async function submitAssignmentRepo(
   assignmentId: string,
   topicId: string,
   courseSlug: string,
-  formData: FormData,
+  url: string,
 ): Promise<ActionResult> {
   const me = await getServerUser();
   if (!me) return { ok: false, message: "Sign in first." };
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, message: "Choose a PDF file first." };
+  const cleaned = url.trim().slice(0, 500);
+  if (!cleaned) return { ok: false, message: "Paste your GitHub repo link." };
+  if (!/^https:\/\/github\.com\/[^/\s]+\/[^/\s]+/.test(cleaned)) {
+    return { ok: false, message: "That doesn't look like a GitHub repo link (https://github.com/user/repo)." };
   }
-  const isPdf =
-    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-  if (!isPdf) return { ok: false, message: "Only PDF files are accepted." };
-  if (file.size > MAX_PDF_BYTES) return { ok: false, message: "PDF must be under 10 MB." };
 
   const supabase = await createClient();
   const { data: assignment } = await supabase
@@ -1485,27 +1486,21 @@ export async function submitAssignmentPdf(
   const aRow = (assignment ?? null) as { id: string; topic_id: string } | null;
   if (!aRow || aRow.topic_id !== topicId) return { ok: false, message: "Assignment not found." };
 
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) || "assignment.pdf";
-  const path = `${me.id}/${assignmentId}/${Date.now()}-${safeName}`;
-  const { error: uploadError } = await supabase.storage
-    .from(ASSIGNMENT_BUCKET)
-    .upload(path, file, { contentType: "application/pdf", upsert: false });
-  if (uploadError) return { ok: false, message: friendlyError(uploadError.message) };
-
   const { data: existing } = await supabase
     .from("assignment_submissions")
-    .select("id,file_path")
+    .select("id")
     .eq("user_id", me.id)
     .eq("assignment_id", assignmentId)
     .maybeSingle();
-  const prev = (existing ?? null) as { id: string; file_path: string } | null;
+  const prev = (existing ?? null) as { id: string } | null;
 
   const row = {
     user_id: me.id,
     assignment_id: assignmentId,
     topic_id: topicId,
-    file_path: path,
-    file_name: file.name,
+    repo_url: cleaned,
+    file_path: null,
+    file_name: null,
     status: "submitted",
     feedback: null,
     submitted_at: new Date().toISOString(),
@@ -1515,14 +1510,7 @@ export async function submitAssignmentPdf(
   const { error: dbError } = prev
     ? await supabase.from("assignment_submissions").update(row).eq("id", prev.id)
     : await supabase.from("assignment_submissions").insert(row);
-  if (dbError) {
-    await supabase.storage.from(ASSIGNMENT_BUCKET).remove([path]);
-    return { ok: false, message: friendlyError(dbError.message) };
-  }
-  if (prev) {
-    // Old PDF cleanup (best effort, never fails the submit).
-    await supabase.storage.from(ASSIGNMENT_BUCKET).remove([prev.file_path]);
-  }
+  if (dbError) return { ok: false, message: friendlyError(dbError.message) };
   // Submitting earns XP once per assignment (re-submits are dup-guarded).
   await awardXp(me.id, "assignment_submit", assignmentId);
   revalidatePath(`/courses/${courseSlug}/topics/${topicId}`);
@@ -1530,7 +1518,7 @@ export async function submitAssignmentPdf(
   return { ok: true };
 }
 
-/** Short-lived private download link for a submission PDF (owner or HR). */
+/** Short-lived private download link for a legacy submission PDF (owner or HR). */
 export async function getSubmissionFileUrl(
   submissionId: string,
 ): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
@@ -1539,13 +1527,18 @@ export async function getSubmissionFileUrl(
   const supabase = await createClient();
   const { data } = await supabase
     .from("assignment_submissions")
-    .select("id,user_id,file_path")
+    .select("id,user_id,file_path,repo_url")
     .eq("id", submissionId)
     .single();
-  const sub = (data ?? null) as { id: string; user_id: string; file_path: string } | null;
+  const sub = (data ?? null) as { id: string; user_id: string; file_path: string | null; repo_url: string | null } | null;
   if (!sub) return { ok: false, message: "Submission not found." };
   if (sub.user_id !== me.id && !(await isHr())) {
     return { ok: false, message: "Not allowed." };
+  }
+  if (!sub.file_path) {
+    // Repo-link submission — open the link directly, no file to sign.
+    if (sub.repo_url) return { ok: true, url: sub.repo_url };
+    return { ok: false, message: "No file attached." };
   }
   const { data: signed, error } = await supabase.storage
     .from(ASSIGNMENT_BUCKET)
@@ -1564,13 +1557,14 @@ export type SubmissionReviewRow = {
   user_id: string;
   intern_name: string;
   intern_email: string;
-  file_name: string;
+  file_name: string | null;
+  repo_url: string | null;
   status: "submitted" | "reviewed" | "needs_changes";
   feedback: string | null;
   submitted_at: string;
 };
 
-/** HR inbox: every intern's PDF submissions, filterable by course + status. */
+/** HR inbox: every intern's assignment submissions, filterable by course + status. */
 export async function listAssignmentSubmissions(
   courseId?: string,
   status?: string,
@@ -1612,7 +1606,7 @@ export async function listAssignmentSubmissions(
 
   let query = supabase
     .from("assignment_submissions")
-    .select("id,user_id,assignment_id,file_name,status,feedback,submitted_at")
+    .select("id,user_id,assignment_id,file_name,repo_url,status,feedback,submitted_at")
     .in(
       "assignment_id",
       assignmentList.map((a) => a.id),
@@ -1624,7 +1618,8 @@ export async function listAssignmentSubmissions(
     id: string;
     user_id: string;
     assignment_id: string;
-    file_name: string;
+    file_name: string | null;
+    repo_url: string | null;
     status: "submitted" | "reviewed" | "needs_changes";
     feedback: string | null;
     submitted_at: string;
@@ -1659,6 +1654,7 @@ export async function listAssignmentSubmissions(
       intern_name: p?.full_name ?? p?.email ?? "Intern",
       intern_email: p?.email ?? "",
       file_name: s.file_name,
+      repo_url: s.repo_url,
       status: s.status,
       feedback: s.feedback,
       submitted_at: s.submitted_at,
@@ -1694,5 +1690,132 @@ export async function reviewSubmission(
   const internId = (target as { user_id?: string } | null)?.user_id;
   if (status === "reviewed" && internId) await awardXp(internId, "approval_bonus", id);
   revalidatePath("/admin/submissions");
+  revalidatePath("/admin/dashboard");
   return { ok: true };
+}
+
+/* ---------- HR ops dashboard aggregates (fail-soft: [] / zeros) ---------- */
+
+export type OpsSubmission = {
+  id: string;
+  user_id: string;
+  intern_name: string;
+  assignment_title: string;
+  status: "submitted" | "reviewed" | "needs_changes";
+  submitted_at: string;
+};
+
+/** Recent submissions + pending-review count for the HR ops board. */
+export async function getSubmissionQueue(limit = 6): Promise<{ recent: OpsSubmission[]; pending: number }> {
+  if (!(await isHr())) return { recent: [], pending: 0 };
+  const supabase = await createClient();
+  const n = Math.max(1, Math.min(20, Math.floor(limit) || 6));
+  const [{ data: subs }, { count }] = await Promise.all([
+    supabase
+      .from("assignment_submissions")
+      .select("id,user_id,assignment_id,status,submitted_at")
+      .order("submitted_at", { ascending: false })
+      .limit(n),
+    supabase
+      .from("assignment_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "submitted"),
+  ]);
+  const rows = (subs ?? []) as Array<{
+    id: string;
+    user_id: string;
+    assignment_id: string;
+    status: OpsSubmission["status"];
+    submitted_at: string;
+  }>;
+  const userIds = [...new Set(rows.map((s) => s.user_id))];
+  const assignmentIds = [...new Set(rows.map((s) => s.assignment_id))];
+  const [profilesRes, assignmentsRes] = await Promise.all([
+    userIds.length > 0
+      ? supabase.from("profiles").select("id,full_name,email").in("id", userIds)
+      : Promise.resolve({ data: [] as Array<{ id: string; full_name: string | null; email: string }> }),
+    assignmentIds.length > 0
+      ? supabase.from("assignments").select("id,title").in("id", assignmentIds)
+      : Promise.resolve({ data: [] as Array<{ id: string; title: string }> }),
+  ]);
+  const names = new Map(
+    ((profilesRes.data ?? []) as Array<{ id: string; full_name: string | null; email: string }>).map(
+      (p) => [p.id, p.full_name?.trim() || p.email.split("@")[0]],
+    ),
+  );
+  const titles = new Map(
+    ((assignmentsRes.data ?? []) as Array<{ id: string; title: string }>).map((a) => [a.id, a.title]),
+  );
+  return {
+    recent: rows.map((s) => ({
+      id: s.id,
+      user_id: s.user_id,
+      intern_name: names.get(s.user_id) ?? "Intern",
+      assignment_title: titles.get(s.assignment_id) ?? "Assignment",
+      status: s.status,
+      submitted_at: s.submitted_at,
+    })),
+    pending: count ?? 0,
+  };
+}
+
+export type TodayLearning = { learners: number; topicsDone: number; quizzesDone: number };
+
+/** Who learned today: distinct interns behind today's completions + attempts. */
+export async function getTodayLearning(): Promise<TodayLearning> {
+  if (!(await isHr())) return { learners: 0, topicsDone: 0, quizzesDone: 0 };
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const iso = start.toISOString();
+  const supabase = await createClient();
+  const [{ data: topics }, { data: attempts }] = await Promise.all([
+    supabase.from("topic_progress").select("user_id").gte("completed_at", iso).limit(2000),
+    supabase.from("quiz_attempts").select("user_id").gte("attempted_at", iso).limit(2000),
+  ]);
+  const users = new Set<string>();
+  for (const r of ((topics ?? []) as Array<{ user_id: string }>)) users.add(r.user_id);
+  for (const r of ((attempts ?? []) as Array<{ user_id: string }>)) users.add(r.user_id);
+  return {
+    learners: users.size,
+    topicsDone: (topics ?? []).length,
+    quizzesDone: (attempts ?? []).length,
+  };
+}
+
+export type TrackSlice = {
+  id: string;
+  title: string;
+  icon: string | null;
+  enrolled: number;
+  avgProgress: number;
+  completed: number;
+};
+
+/** Per-course enrollment + progress averages for the cohort track view. */
+export async function getTrackDistribution(): Promise<TrackSlice[]> {
+  if (!(await isHr())) return [];
+  const supabase = await createClient();
+  const [{ data: enrollments }, { data: courses }] = await Promise.all([
+    supabase.from("enrollments").select("course_id,progress,completed").limit(5000),
+    supabase.from("courses").select("id,title,icon").order("title").limit(50),
+  ]);
+  const byCourse = new Map<string, Array<{ progress: number; completed: boolean }>>();
+  for (const e of ((enrollments ?? []) as Array<{ course_id: string; progress: number; completed: boolean }>)) {
+    const arr = byCourse.get(e.course_id) ?? [];
+    arr.push({ progress: e.progress ?? 0, completed: e.completed ?? false });
+    byCourse.set(e.course_id, arr);
+  }
+  return ((courses ?? []) as Array<{ id: string; title: string; icon: string | null }>)
+    .map((c) => {
+      const list = byCourse.get(c.id) ?? [];
+      return {
+        id: c.id,
+        title: c.title,
+        icon: c.icon,
+        enrolled: list.length,
+        avgProgress: list.length ? Math.round(list.reduce((s, e) => s + e.progress, 0) / list.length) : 0,
+        completed: list.filter((e) => e.completed).length,
+      };
+    })
+    .filter((t) => t.enrolled > 0);
 }

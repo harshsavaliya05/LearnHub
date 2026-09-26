@@ -1,7 +1,10 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
 
-import { JourneyBar } from "@/components/profile/JourneyBar";
 import type { DailyTask } from "@/lib/supabase/daily_tasks";
+import { saveMyRepoUrl } from "@/lib/supabase/attendance";
 
 const STATUS_PILL: Record<DailyTask["status"], string> = {
   assigned: "att-pill att-pill-muted",
@@ -13,7 +16,7 @@ const STATUS_PILL: Record<DailyTask["status"], string> = {
 const STATUS_LABEL: Record<DailyTask["status"], string> = {
   assigned: "Assigned",
   in_progress: "In Progress",
-  reported: "Reported",
+  reported: "Delivered",
   missing: "Missing",
 };
 
@@ -24,179 +27,367 @@ const STATUS_ACCENT: Record<DailyTask["status"], string> = {
   missing: "#f85149",
 };
 
-function TaskProgressBar({ value }: { value: number }) {
+const HISTORY_DAYS = 20;
+
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function fmtKey(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function shiftKey(key: string, delta: number): string {
+  const d = new Date(`${key}T00:00:00`);
+  d.setDate(d.getDate() + delta);
+  return fmtKey(d);
+}
+
+function minKey(today: string): string {
+  return shiftKey(today, -(HISTORY_DAYS - 1));
+}
+
+function prettyDate(key: string, today: string): string {
+  if (key === today) return "Today";
+  if (key === shiftKey(today, -1)) return "Yesterday";
+  return new Date(`${key}T00:00:00`).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** Today only: push work to GitHub, paste the link. Punch-out needs it. */
+function RepoLinkForm({ initialUrl }: { initialUrl: string | null }) {
+  const [url, setUrl] = useState(initialUrl ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(Boolean(initialUrl));
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    const res = await saveMyRepoUrl(url);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    setSaved(true);
+  };
+
   return (
-    <div className="flex items-center gap-3">
-      <div className="min-w-0 flex-1">
-        <JourneyBar pct={value} />
+    <div className="dt-card dt-rise" style={{ "--dt-accent": "var(--lh-acc-bright)" } as React.CSSProperties}>
+      <div className="flex flex-col gap-3 px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="dt-num" aria-hidden="true">⌥</span>
+          <div className="min-w-0 flex-1">
+            <p className="t-faint text-[11px] font-bold uppercase tracking-[0.14em]">
+              Today&apos;s delivery
+            </p>
+            <h2 className="t-text text-base font-extrabold tracking-tight">
+              GitHub repo link
+            </h2>
+          </div>
+          {saved ? (
+            <span className="att-pill att-pill-accent">
+              <span className="dot" /> Linked
+            </span>
+          ) : (
+            <span className="att-pill att-pill-amber">
+              <span className="dot" /> Required for punch-out
+            </span>
+          )}
+        </div>
+        <p className="t-muted text-sm">
+          Push today&apos;s work to a GitHub repo and paste the link here — then punch out from Attendance.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="url"
+            value={url}
+            disabled={busy}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              setSaved(false);
+            }}
+            placeholder="https://github.com/username/today-work"
+            aria-label="Today's GitHub repo link"
+            className="primer-input min-w-0 flex-1"
+          />
+          <button
+            type="button"
+            disabled={busy || !url.trim()}
+            onClick={submit}
+            className="btn-primer-primary btn-auto shrink-0 px-5"
+          >
+            {busy ? "Saving…" : saved ? "Update link" : "Save link"}
+          </button>
+        </div>
+        {error ? <p className="flash flash-error">{error}</p> : null}
       </div>
-      <span className="t-text shrink-0 text-sm font-extrabold tabular-nums">{value}%</span>
+    </div>
+  );
+}
+
+/** Past dates: the repo link delivered that day (read-only). */
+function PastRepoBox({ date, url }: { date: string; url: string | undefined }) {
+  return (
+    <div className="dt-card dt-rise" style={{ "--dt-accent": "var(--lh-acc-bright)" } as React.CSSProperties}>
+      <div className="flex flex-col gap-2 px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="dt-num" aria-hidden="true">⌥</span>
+          <div className="min-w-0 flex-1">
+            <p className="t-faint text-[11px] font-bold uppercase tracking-[0.14em]">
+              Delivery · {date}
+            </p>
+            <h2 className="t-text text-base font-extrabold tracking-tight">
+              GitHub repo link
+            </h2>
+          </div>
+          {url ? (
+            <span className="att-pill att-pill-accent">
+              <span className="dot" /> Delivered
+            </span>
+          ) : (
+            <span className="att-pill att-pill-muted">
+              <span className="dot" /> No link submitted
+            </span>
+          )}
+        </div>
+        {url ? (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="t-accent text-sm font-bold break-all !no-underline hover:underline"
+          >
+            {url} ↗
+          </a>
+        ) : null}
+      </div>
     </div>
   );
 }
 
 /**
- * Intern's day board: today's Daily Tasks, revealed at punch-in.
- * Reporting happens in the punch-out popup — this page is the live view.
+ * Intern's day board: today + last 20 days. HR assigns the task,
+ * the intern delivers a GitHub repo link — that is the whole exchange.
  */
 export function DailyTasksView({
   tasks,
+  todayKey,
   punchedIn,
   pdfUrls,
+  repoUrl,
+  repoUrls,
 }: {
   tasks: DailyTask[];
+  todayKey: string;
   punchedIn: boolean;
   pdfUrls: Record<string, string>;
+  repoUrl: string | null;
+  repoUrls: Record<string, string>;
 }) {
-  if (!punchedIn) {
-    return (
-      <section className="dt-hero dt-rise">
-        <div className="relative z-[1] flex flex-col items-center gap-4 px-6 py-14 text-center">
-          <span className="dt-orb dt-orb-lock" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
-              <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
-              <circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none" />
-            </svg>
-          </span>
-          <span className="att-pill att-pill-muted">
-            <span className="dot" /> Locked
-          </span>
-          <h2 className="t-text text-2xl font-extrabold tracking-tight text-balance">Punch in to reveal today&apos;s tasks</h2>
-          <p className="att-monitor t-muted max-w-md text-sm">
-            HR assigns your day-work every morning. It shows up here the moment you punch in.
-          </p>
-          <div className="mx-auto w-full max-w-xs">
-            <Link href="/attendance" prefetch className="btn-primer-primary">
-              Go to Punch In / Out
-            </Link>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  const [selected, setSelected] = useState(todayKey);
+  const earliest = useMemo(() => minKey(todayKey), [todayKey]);
+  const isToday = selected === todayKey;
 
-  if (tasks.length === 0) {
-    return (
-      <section className="dt-hero dt-rise">
-        <div className="relative z-[1] flex flex-col items-center gap-4 px-6 py-14 text-center">
-          <span className="dt-orb" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-              <path d="m5 12.5 4.5 4.5L19 7.5" />
-            </svg>
-          </span>
-          <span className="att-pill att-pill-green">
-            <span className="dot" /> All clear
-          </span>
-          <h2 className="t-text text-2xl font-extrabold tracking-tight text-balance">No tasks for today</h2>
-          <p className="att-monitor t-muted max-w-md text-sm">
-            HR hasn&apos;t assigned anything today. Anything new will show up here — continue your course work till then.
-          </p>
-          <div className="mx-auto w-full max-w-xs">
-            <Link href="/courses" prefetch className="btn-primer-secondary">
-              Continue learning
-            </Link>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  const dayTasks = useMemo(
+    () => tasks.filter((t) => t.date === selected),
+    [tasks, selected],
+  );
 
-  const done = tasks.filter((t) => t.status === "reported").length;
-  const avg = Math.round(tasks.reduce((s, t) => s + t.progress, 0) / tasks.length);
+  const nav = (delta: number) => {
+    const next = shiftKey(selected, delta);
+    if (next < earliest || next > todayKey) return;
+    setSelected(next);
+  };
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-3">
-        <div
-          className="dt-stat dt-rise"
+      {/* History navigator */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => nav(-1)}
+          disabled={selected <= earliest}
+          className="att-pill-btn"
+          style={{ width: 36, height: 34, padding: 0 }}
+          aria-label="Previous day"
         >
-          <span className="dt-stat-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 6h11M9 12h11M9 18h11" />
-              <circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none" />
-              <circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none" />
-              <circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none" />
-            </svg>
-          </span>
-          <span className="relative min-w-0">
-            <span className="dt-stat-num t-text block tabular-nums">{tasks.length}</span>
-            <span className="dt-stat-label block">Tasks today</span>
-          </span>
-        </div>
-        <div
-          className="dt-stat dt-rise"
-          style={{ animationDelay: "70ms" }}
+          ‹
+        </button>
+        <input
+          type="date"
+          value={selected}
+          min={earliest}
+          max={todayKey}
+          onChange={(e) => e.target.value && setSelected(e.target.value)}
+          className="primer-input !w-auto"
+          aria-label="Pick a date"
+        />
+        <button
+          type="button"
+          onClick={() => nav(1)}
+          disabled={selected >= todayKey}
+          className="att-pill-btn"
+          style={{ width: 36, height: 34, padding: 0 }}
+          aria-label="Next day"
         >
-          <span className="dt-stat-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="8.5" />
-              <path d="m8.5 12.2 2.4 2.4 4.6-5.4" />
-            </svg>
+          ›
+        </button>
+        {isToday ? (
+          <span className="att-pill att-pill-accent">
+            <span className="dot" /> {prettyDate(selected, todayKey)}
           </span>
-          <span className="relative min-w-0">
-            <span className="dt-stat-num t-text block tabular-nums">{done}</span>
-            <span className="dt-stat-label block">Reported</span>
-          </span>
-        </div>
-        <div
-          className="dt-stat dt-rise"
-          style={{ animationDelay: "140ms" }}
-        >
-          <span className="dt-stat-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 12h4l2.5-6 4 12L16 12h5" />
-            </svg>
-          </span>
-          <span className="relative min-w-0">
-            <span className="dt-stat-num t-text block tabular-nums">{avg}%</span>
-            <span className="dt-stat-label block">Avg progress</span>
-          </span>
-        </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setSelected(todayKey)}
+            className="att-pill-btn"
+            style={{ height: 34 }}
+          >
+            {prettyDate(selected, todayKey)} · Back to today
+          </button>
+        )}
       </div>
 
-      <p className="att-monitor t-muted text-sm">
-        Fill progress + issues in the punch-out popup when you finish.
-      </p>
-
-      {tasks.map((t, i) => (
-        <section
-          key={t.id}
-          className="dt-card dt-rise"
-          style={{ "--dt-accent": STATUS_ACCENT[t.status], animationDelay: `${Math.min(200 + i * 90, 560)}ms` } as React.CSSProperties}
-        >
-          <div className="flex flex-col gap-3 px-5 py-4 sm:px-6">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="dt-num" aria-hidden="true">{i + 1}</span>
-              <h2 className="t-text min-w-0 flex-1 text-base font-extrabold tracking-tight" title={t.title}>{t.title.replace(/[_-]+/g, " ")}</h2>
-              <span className={`${STATUS_PILL[t.status]}${t.status === "missing" ? " dt-missing" : ""}`}>
-                <span className="dot" /> {STATUS_LABEL[t.status]}
-              </span>
+      {isToday && !punchedIn ? (
+        <section className="dt-hero dt-rise">
+          <div className="relative z-[1] flex flex-col items-center gap-4 px-6 py-14 text-center">
+            <span className="dt-orb dt-orb-lock" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+                <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
+                <circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <span className="att-pill att-pill-muted">
+              <span className="dot" /> Locked
+            </span>
+            <h2 className="t-text text-2xl font-extrabold tracking-tight text-balance">Punch in to reveal today&apos;s tasks</h2>
+            <p className="att-monitor t-muted max-w-md text-sm">
+              HR assigns your day-work every morning. It shows up here the moment you punch in.
+            </p>
+            <div className="mx-auto w-full max-w-xs">
+              <Link href="/attendance" prefetch className="btn-primer-primary">
+                Go to Punch In / Out
+              </Link>
             </div>
-            {t.description ? (
-              <p className="t-muted text-sm">{t.description}</p>
-            ) : null}
-            {t.pdf_path && pdfUrls[t.id] ? (
-              <div>
-                <a
-                  href={pdfUrls[t.id]}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="att-pill-btn att-pill-btn-accent !no-underline"
-                >
-                  <span aria-hidden="true">▤</span> View task PDF
-                </a>
+          </div>
+        </section>
+      ) : dayTasks.length === 0 ? (
+        <section className="dt-hero dt-rise">
+          <div className="relative z-[1] flex flex-col items-center gap-4 px-6 py-14 text-center">
+            <span className="dt-orb" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <span className="att-pill att-pill-accent">
+              <span className="dot" /> All clear
+            </span>
+            <h2 className="t-text text-2xl font-extrabold tracking-tight text-balance">
+              {isToday ? "No tasks for today" : `No tasks on ${prettyDate(selected, todayKey)}`}
+            </h2>
+            <p className="att-monitor t-muted max-w-md text-sm">
+              {isToday
+                ? "HR hasn't assigned anything today. Anything new will show up here — continue your course work till then."
+                : "Nothing was assigned on this date."}
+            </p>
+            {isToday ? (
+              <div className="mx-auto w-full max-w-xs">
+                <Link href="/courses" prefetch className="btn-primer-secondary">
+                  Continue learning
+                </Link>
               </div>
-            ) : null}
-            <TaskProgressBar value={t.progress} />
-            {t.issues ? (
-              <p className="att-monitor rounded-lg t-active px-3 py-2 text-[13px] t-text">
-                <span className="font-bold">Issue faced:</span> {t.issues}
-              </p>
             ) : null}
           </div>
         </section>
-      ))}
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="dt-stat dt-rise">
+              <span className="dt-stat-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 6h11M9 12h11M9 18h11" />
+                  <circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none" />
+                  <circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none" />
+                  <circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <span className="relative min-w-0">
+                <span className="dt-stat-num t-text block tabular-nums">{dayTasks.length}</span>
+                <span className="dt-stat-label block">HR task{dayTasks.length === 1 ? "" : "s"}{isToday ? " today" : ""}</span>
+              </span>
+            </div>
+            <div className="dt-stat dt-rise" style={{ animationDelay: "70ms" }}>
+              <span className="dt-stat-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 19c-4.5-1-7-3.5-7-8a5 5 0 0 1 5-5c.8 0 1.5.2 2 .5A5.5 5.5 0 0 1 20 8.5c0 1-.3 2-.8 2.7L9 19Z" />
+                  <path d="M9 19 20 8.5" />
+                </svg>
+              </span>
+              <span className="relative min-w-0">
+                <span className="dt-stat-num t-text block tabular-nums">
+                  {(isToday ? repoUrl : repoUrls[selected]) ? "Linked" : "Pending"}
+                </span>
+                <span className="dt-stat-label block">Repo delivery</span>
+              </span>
+            </div>
+          </div>
+
+          {isToday ? (
+            <RepoLinkForm initialUrl={repoUrl} />
+          ) : (
+            <>
+              <PastRepoBox date={prettyDate(selected, todayKey)} url={repoUrls[selected]} />
+              <p className="att-monitor t-muted text-sm">
+                Showing {prettyDate(selected, todayKey)} — past work is read-only.
+              </p>
+            </>
+          )}
+
+          {dayTasks.map((t, i) => (
+            <section
+              key={t.id}
+              className="dt-card dt-rise"
+              style={{ "--dt-accent": STATUS_ACCENT[t.status], animationDelay: `${Math.min(200 + i * 90, 560)}ms` } as React.CSSProperties}
+            >
+              <div className="flex flex-col gap-3 px-5 py-4 sm:px-6">
+                <div className="flex flex-wrap items-start gap-2.5">
+                  <span className="dt-num" aria-hidden="true">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="t-faint text-[11px] font-bold uppercase tracking-[0.14em]">
+                      HR task · {prettyDate(t.date, todayKey)}
+                    </p>
+                    <h2 className="t-text text-base font-extrabold tracking-tight" title={t.title}>{t.title.replace(/[_-]+/g, " ")}</h2>
+                  </div>
+                  <span className={`${STATUS_PILL[t.status]}${t.status === "missing" ? " dt-missing" : ""}`}>
+                    <span className="dot" /> {STATUS_LABEL[t.status]}
+                  </span>
+                </div>
+                {t.description ? (
+                  <p className="t-muted text-sm">{t.description}</p>
+                ) : null}
+                {t.pdf_path && pdfUrls[t.id] ? (
+                  <div>
+                    <a
+                      href={pdfUrls[t.id]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="att-pill-btn att-pill-btn-accent !no-underline"
+                    >
+                      <span aria-hidden="true">▤</span> View task PDF
+                    </a>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          ))}
+        </>
+      )}
     </div>
   );
 }

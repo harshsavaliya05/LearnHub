@@ -124,3 +124,6 @@ CREATE POLICY "HR can update settings" ON public.attendance_settings
 -- Migrations for existing databases (safe to re-run)
 ALTER TABLE public.attendance_settings ADD COLUMN IF NOT EXISTS auto_checkout_time TIME NOT NULL DEFAULT '18:30:00';
 ALTER TABLE public.attendance_logs ADD COLUMN IF NOT EXISTS is_auto_checkout BOOLEAN NOT NULL DEFAULT FALSE;
+-- Day-level GitHub repo link: intern pushes day work to a repo, pastes the
+-- link in Daily Tasks. Punch-out is blocked until it is set.
+ALTER TABLE public.attendance_logs ADD COLUMN IF NOT EXISTS repo_url TEXT;

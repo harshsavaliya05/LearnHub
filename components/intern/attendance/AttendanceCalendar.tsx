@@ -118,7 +118,7 @@ export function AttendanceCalendar({
                 ‹
               </button>
               {monthOffset === 0 ? (
-                <span className="att-pill att-pill-green">Today</span>
+                <span className="att-pill att-pill-accent">Today</span>
               ) : (
                 <button
                   type="button"
@@ -198,7 +198,7 @@ export function AttendanceCalendar({
       </section>
 
       <div className="flex flex-wrap gap-3">
-        <LegendSquare dot="dot-green" label="Present" />
+        <LegendSquare dot="dot-accent" label="Present" />
         <LegendSquare dot="dot-amber" label="Late" />
         <LegendSquare dot="dot-orange" label="Half Day" />
         <LegendSquare dot="dot-red" label="Leave" />

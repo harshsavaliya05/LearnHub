@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import type { Submission } from "@/lib/supabase/courses";
 import type { Assignment } from "@/lib/supabase/courses";
 import {
   getSubmissionFileUrl,
-  submitAssignmentPdf,
+  submitAssignmentRepo,
 } from "@/lib/supabase/courses";
 
 function statusPill(status: Submission["status"]) {
@@ -42,62 +42,31 @@ function AssignmentUploader({
   submission: Submission | undefined;
   onSubmitted: () => void;
 }) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [drag, setDrag] = useState(false);
+  const [url, setUrl] = useState(submission?.repo_url ?? "");
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const pick = (f: File | undefined | null) => {
-    setError(null);
-    if (!f) {
-      setFile(null);
-      return;
-    }
-    const isPdf = f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) {
-      setFile(null);
-      setError("Only PDF files are accepted.");
-      return;
-    }
-    if (f.size > 10 * 1024 * 1024) {
-      setFile(null);
-      setError("PDF must be under 10 MB.");
-      return;
-    }
-    setFile(f);
-  };
-
-  const clearFile = () => {
-    setFile(null);
-    setError(null);
-    if (fileRef.current) fileRef.current.value = "";
-  };
-
-  const fmtSize = (bytes: number) => {
-    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  };
-
-  const upload = async () => {
-    if (!file || busy) return;
+  const submit = async () => {
+    if (busy) return;
     setBusy(true);
     setError(null);
-    const form = new FormData();
-    form.append("file", file);
-    const res = await submitAssignmentPdf(assignment.id, topicId, courseSlug, form);
+    const res = await submitAssignmentRepo(assignment.id, topicId, courseSlug, url);
     setBusy(false);
     if (!res.ok) {
       setError(res.message);
       return;
     }
-    clearFile();
     onSubmitted();
   };
 
-  const openPdf = async () => {
+  const openPrevious = async () => {
     if (!submission || opening) return;
+    // Repo-link rows open directly; legacy PDF rows go through a signed URL.
+    if (submission.repo_url) {
+      window.open(submission.repo_url, "_blank", "noopener,noreferrer");
+      return;
+    }
     setOpening(true);
     const res = await getSubmissionFileUrl(submission.id);
     setOpening(false);
@@ -121,17 +90,31 @@ function AssignmentUploader({
 
       {submission ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="t-muted max-w-full truncate font-mono">
-            📄 {submission.file_name}
-          </span>
-          <button
-            type="button"
-            onClick={openPdf}
-            disabled={opening}
-            className="btn-mini"
-          >
-            {opening ? "Opening…" : "View PDF"}
-          </button>
+          {submission.repo_url ? (
+            <a
+              href={submission.repo_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="t-accent max-w-full truncate font-mono !no-underline hover:underline"
+              title={submission.repo_url}
+            >
+              ⌥ {submission.repo_url} ↗
+            </a>
+          ) : (
+            <>
+              <span className="t-muted max-w-full truncate font-mono">
+                📄 {submission.file_name}
+              </span>
+              <button
+                type="button"
+                onClick={openPrevious}
+                disabled={opening}
+                className="btn-mini"
+              >
+                {opening ? "Opening…" : "View PDF"}
+              </button>
+            </>
+          )}
         </div>
       ) : null}
 
@@ -144,100 +127,32 @@ function AssignmentUploader({
 
       {reviewed ? (
         <p className="t-green text-xs font-semibold">
-          ✓ Approved by HR — no further upload needed.
+          ✓ Approved by HR — nothing more needed.
         </p>
       ) : (
         <div className="flex flex-col gap-2.5">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/pdf,.pdf"
-            aria-label={`PDF file for ${assignment.title}`}
-            onChange={(e) => pick(e.target.files?.[0])}
-            className="hidden"
-          />
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label={file ? `Selected file ${file.name}. Press Enter to change.` : "Choose a PDF file to upload"}
-            onClick={() => fileRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                fileRef.current?.click();
-              }
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDrag(true);
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDrag(false);
-              pick(e.dataTransfer.files?.[0]);
-            }}
-            className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
-              drag
-                ? "border-[var(--gh-accent-strong)] bg-[var(--gh-active)]"
-                : "t-border-muted bg-[var(--gh-canvas)] hover:border-[var(--gh-accent-strong)]"
-            }`}
-          >
-            {file ? (
-              <div className="flex w-full items-center gap-3 text-left">
-                <span
-                  aria-hidden="true"
-                  className="t-active t-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-extrabold"
-                >
-                  PDF
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="t-text truncate text-sm font-bold" title={file.name}>
-                    {file.name}
-                  </p>
-                  <p className="t-faint mt-0.5 font-mono text-xs">
-                    {fmtSize(file.size)} · ready to upload
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Remove selected file"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    clearFile();
-                  }}
-                  className="btn-mini shrink-0"
-                >
-                  Remove
-                </button>
-              </div>
-            ) : (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="flex h-12 w-12 items-center justify-center rounded-full border t-border-muted bg-[var(--gh-active)]"
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="t-accent">
-                    <path d="M12 16V4m0 0 4 4m-4-4-4 4" />
-                    <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-                  </svg>
-                </span>
-                <p className="t-text text-sm font-bold">
-                  Drag &amp; drop your PDF here
-                </p>
-                <p className="t-faint text-xs">
-                  or <span className="t-accent font-bold">browse files</span> · max 10 MB
-                </p>
-              </>
-            )}
-          </div>
+          <label className="admin-dialog-field">
+            GitHub repo link
+            <input
+              type="url"
+              value={url}
+              disabled={busy}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setError(null);
+              }}
+              placeholder="https://github.com/username/assignment-1"
+              aria-label={`GitHub repo link for ${assignment.title}`}
+              className="primer-input"
+            />
+          </label>
           <button
             type="button"
-            onClick={upload}
-            disabled={busy || !file}
+            onClick={submit}
+            disabled={busy || !url.trim()}
             className="btn-primer-primary disabled:opacity-50"
           >
-            {busy ? "Uploading…" : submission ? "Resubmit PDF" : "Upload & submit PDF"}
+            {busy ? "Submitting…" : submission ? "Update repo link" : "Submit repo link"}
           </button>
         </div>
       )}
@@ -248,8 +163,8 @@ function AssignmentUploader({
       ) : null}
       {reviewed ? null : (
         <p className="t-faint text-[11px]">
-          Complete the task, export as PDF (max 10 MB), upload here. HR reviews it
-          on their side.
+          Push your code to GitHub and paste the repo link here. HR reviews it
+          on their side — no file upload needed.
         </p>
       )}
     </div>
@@ -257,8 +172,8 @@ function AssignmentUploader({
 }
 
 /**
- * Assignment brief + PDF submission: intern uploads the finished work as PDF,
- * HR sees it in /admin/submissions and reviews it there.
+ * Assignment brief + repo-link submission: intern pastes the finished work's
+ * GitHub link, HR sees it in /admin/submissions and reviews it there.
  */
 export function AssignmentSection({
   assignments,

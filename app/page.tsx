@@ -28,10 +28,10 @@ export default async function Home({ searchParams }: HomeProps) {
   const initialUser = await getServerUser();
 
   // Signed-in visitors never stay on the login page: deterministic
-  // server-side routing (no client fetch race). HR → admin, rest → courses.
+  // server-side routing (no client fetch race). HR → dashboard, rest → dashboard.
   if (initialUser) {
     const role = await getUserRole();
-    redirect(role === "hr" ? "/admin" : "/courses");
+    redirect(role === "hr" ? "/admin/dashboard" : "/dashboard");
   }
 
   return (
