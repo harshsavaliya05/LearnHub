@@ -43,6 +43,7 @@ export function VoicePlayer({
   const [dur, setDur] = useState(durationSecs || 0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const waveRef = useRef<HTMLDivElement | null>(null);
+  const lastCurRef = useRef(0);
   const heights = useMemo(() => waveHeights(seed), [seed]);
 
   useEffect(() => {
@@ -147,7 +148,14 @@ export function VoicePlayer({
             setPlaying(false);
             setCur(0);
           }}
-          onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
+          onTimeUpdate={(e) => {
+            // Throttle: 56-bar wave re-render max ~2Hz, not ~4Hz.
+            const t = e.currentTarget.currentTime;
+            if (Math.abs(t - lastCurRef.current) > 0.5) {
+              lastCurRef.current = t;
+              setCur(t);
+            }
+          }}
           onLoadedMetadata={(e) => {
             const d = e.currentTarget.duration;
             if (Number.isFinite(d) && d > 0) setDur(d);

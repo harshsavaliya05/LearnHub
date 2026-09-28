@@ -1488,11 +1488,11 @@ export async function submitAssignmentRepo(
 
   const { data: existing } = await supabase
     .from("assignment_submissions")
-    .select("id")
+    .select("id,file_path")
     .eq("user_id", me.id)
     .eq("assignment_id", assignmentId)
     .maybeSingle();
-  const prev = (existing ?? null) as { id: string } | null;
+  const prev = (existing ?? null) as { id: string; file_path: string | null } | null;
 
   const row = {
     user_id: me.id,
@@ -1511,6 +1511,10 @@ export async function submitAssignmentRepo(
     ? await supabase.from("assignment_submissions").update(row).eq("id", prev.id)
     : await supabase.from("assignment_submissions").insert(row);
   if (dbError) return { ok: false, message: friendlyError(dbError.message) };
+  if (prev?.file_path) {
+    // Legacy PDF replaced by a repo link — remove the orphan file.
+    await supabase.storage.from(ASSIGNMENT_BUCKET).remove([prev.file_path]);
+  }
   // Submitting earns XP once per assignment (re-submits are dup-guarded).
   await awardXp(me.id, "assignment_submit", assignmentId);
   revalidatePath(`/courses/${courseSlug}/topics/${topicId}`);

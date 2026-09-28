@@ -1,18 +1,17 @@
 "use client";
 
-import { useState } from "react";
-
 import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
 import { StatRing } from "@/components/attendance/StatRing";
 import { SlidingTabs } from "@/components/attendance/SlidingTabs";
 import { useTabParam } from "@/components/portal/useTabParam";
-import type { AttendanceLog, AttendanceSettings, InternMember, LeaveRequest } from "@/lib/supabase/attendance";
+import type { AttendanceLog, AttendanceSettings, InternMember, LeaveRequest, OfficeClosed } from "@/lib/supabase/attendance";
 
 type LiveBoardProps = {
   interns: InternMember[];
   todayLogs: AttendanceLog[];
   todayLeaves: LeaveRequest[];
   settings: AttendanceSettings | null;
+  closed: OfficeClosed;
 };
 
 const LEAVE_LABEL: Record<string, string> = {
@@ -34,8 +33,9 @@ function initials(name: string | null, email: string): string {
   return email.slice(0, 2).toUpperCase();
 }
 
-function statusOf(log: AttendanceLog | undefined, onLeave: boolean): { label: string; cls: string; color: string } {
+function statusOf(log: AttendanceLog | undefined, onLeave: boolean, closed: boolean): { label: string; cls: string; color: string } {
   if (onLeave) return { label: "On Leave", cls: "att-pill-red", color: "#f85149" };
+  if (!log && closed) return { label: "Holiday", cls: "att-pill-muted", color: "#58a6ff" };
   if (!log) return { label: "Absent", cls: "att-pill-muted", color: "var(--gh-muted)" };
   if (!log.check_in_time) return { label: "Not punched", cls: "att-pill-muted", color: "var(--gh-muted)" };
   if (log.check_in_time && !log.check_out_time) return { label: "Active", cls: "att-pill-green", color: "#3fb950" };
@@ -53,7 +53,7 @@ function statusOf(log: AttendanceLog | undefined, onLeave: boolean): { label: st
   }
 }
 
-export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoardProps) {
+export function LiveBoard({ interns, todayLogs, todayLeaves, settings, closed }: LiveBoardProps) {
   const [filterParam, setFilterParam] = useTabParam("f", "all");
   const filter = (["present", "leave", "absent"].includes(filterParam) ? filterParam : "all") as "all" | "present" | "leave" | "absent";
 
@@ -66,14 +66,14 @@ export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoa
     const log = logsByUser.get(intern.id);
     const leave = leaveByUser.get(intern.id);
     const onLeave = Boolean(leave);
-    const status = statusOf(log, onLeave);
+    const status = statusOf(log, onLeave, Boolean(closed));
     return { intern, log, leave, onLeave, status };
   });
 
   const total = merged.length;
   const activeCount = merged.filter((m) => m.log?.check_in_time && !m.log.check_out_time).length;
   const onLeaveCount = merged.filter((m) => m.onLeave).length;
-  const absentCount = merged.filter((m) => !m.log && !m.onLeave).length;
+  const absentCount = closed ? 0 : merged.filter((m) => !m.log && !m.onLeave).length;
   const presentCount = merged.filter(
     (m) => m.log?.check_in_time && m.log.check_out_time,
   ).length;
@@ -98,6 +98,11 @@ export function LiveBoard({ interns, todayLogs, todayLeaves, settings }: LiveBoa
 
   return (
     <div className="flex flex-col gap-6">
+      {closed ? (
+        <p className="flash flash-success">
+          Office closed today{closed.kind === "holiday" && closed.title ? ` — ${closed.title}` : " (weekly off)"} — no punch, no absent.
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="t-kicker text-xs font-semibold tracking-[0.14em] uppercase">HR workspace</p>

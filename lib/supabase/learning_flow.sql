@@ -122,6 +122,13 @@ CREATE POLICY "Users replace own assignment pdfs" ON storage.objects
   FOR UPDATE USING (
     bucket_id = 'assignment-pdfs'
     AND (storage.foldername(name))[1] = auth.uid()::text
+    -- No bait-and-switch: files under a reviewed submission are frozen.
+    AND NOT EXISTS (
+      SELECT 1 FROM public.assignment_submissions s
+      WHERE s.user_id = auth.uid()
+        AND s.assignment_id::text = (storage.foldername(name))[2]
+        AND s.status = 'reviewed'
+    )
   ) WITH CHECK (
     bucket_id = 'assignment-pdfs'
     AND (storage.foldername(name))[1] = auth.uid()::text
@@ -131,6 +138,13 @@ CREATE POLICY "Users delete own assignment pdfs" ON storage.objects
   FOR DELETE USING (
     bucket_id = 'assignment-pdfs'
     AND (storage.foldername(name))[1] = auth.uid()::text
+    -- Reviewed evidence can't be silently removed by the owner.
+    AND NOT EXISTS (
+      SELECT 1 FROM public.assignment_submissions s
+      WHERE s.user_id = auth.uid()
+        AND s.assignment_id::text = (storage.foldername(name))[2]
+        AND s.status = 'reviewed'
+    )
   );
 DROP POLICY IF EXISTS "HR read all assignment pdfs" ON storage.objects;
 CREATE POLICY "HR read all assignment pdfs" ON storage.objects

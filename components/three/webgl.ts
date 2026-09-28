@@ -11,9 +11,12 @@ export function isWebGLAvailable(): boolean {
 
   try {
     const canvas = document.createElement("canvas");
+    // NOTE: check for ANY context (WebGL2 returns WebGL2RenderingContext,
+    // which is NOT an instanceof WebGLRenderingContext — that classic check
+    // fails on every modern browser and wrongly disables all 3D).
     const gl =
       canvas.getContext("webgl2") ?? canvas.getContext("webgl") ?? canvas.getContext("experimental-webgl");
-    return gl !== null && gl instanceof WebGLRenderingContext;
+    return gl !== null;
   } catch {
     return false;
   }

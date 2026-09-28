@@ -49,6 +49,9 @@ CREATE TABLE IF NOT EXISTS public.attendance_settings (
   min_half_day_hours NUMERIC(3,1) NOT NULL DEFAULT 4.5,
   min_full_day_hours NUMERIC(3,1) NOT NULL DEFAULT 8.0,
   auto_checkout_time TIME NOT NULL DEFAULT '18:30:00',
+  break_start TIME NOT NULL DEFAULT '13:00:00',
+  break_end TIME NOT NULL DEFAULT '14:00:00',
+  weekly_off_weekday INT NOT NULL DEFAULT 0,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -61,16 +64,37 @@ CREATE INDEX IF NOT EXISTS attendance_logs_date_status_idx ON public.attendance_
 CREATE INDEX IF NOT EXISTS leave_requests_user_idx ON public.leave_requests (user_id);
 CREATE INDEX IF NOT EXISTS leave_requests_status_idx ON public.leave_requests (status);
 
+-- 4. Festival holidays (office closed — no absent, no punch)
+CREATE TABLE IF NOT EXISTS public.holidays (
+  date DATE NOT NULL PRIMARY KEY,
+  title TEXT NOT NULL,
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.holidays ENABLE ROW LEVEL SECURITY;
+
+-- Everyone signed in can see the holiday calendar.
+DROP POLICY IF EXISTS "Signed-in users read holidays" ON public.holidays;
+CREATE POLICY "Signed-in users read holidays" ON public.holidays
+  FOR SELECT TO authenticated USING (true);
+
+-- Only HR can add / remove holidays.
+DROP POLICY IF EXISTS "HR manage holidays" ON public.holidays;
+CREATE POLICY "HR manage holidays" ON public.holidays
+  FOR ALL TO authenticated USING (public.is_hr()) WITH CHECK (public.is_hr());
+
 -- RLS
 ALTER TABLE public.attendance_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.leave_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attendance_settings ENABLE ROW LEVEL SECURITY;
 
--- attendance_logs: everyone authenticated reads all (HR board needs cross-user
--- reads; interns see only attendance page filtered in the app layer).
+-- attendance_logs: interns read their own rows, HR reads everything.
+-- (Never USING(true): punch times, notes and ratings are private.)
 DROP POLICY IF EXISTS "Authenticated users can read attendance" ON public.attendance_logs;
-CREATE POLICY "Authenticated users can read attendance" ON public.attendance_logs
-  FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "Own attendance readable, HR reads all" ON public.attendance_logs;
+CREATE POLICY "Own attendance readable, HR reads all" ON public.attendance_logs
+  FOR SELECT TO authenticated USING (auth.uid() = user_id OR public.is_hr());
 
 -- Intern punch-in: insert own log
 DROP POLICY IF EXISTS "Interns can punch in" ON public.attendance_logs;
@@ -124,6 +148,11 @@ CREATE POLICY "HR can update settings" ON public.attendance_settings
 -- Migrations for existing databases (safe to re-run)
 ALTER TABLE public.attendance_settings ADD COLUMN IF NOT EXISTS auto_checkout_time TIME NOT NULL DEFAULT '18:30:00';
 ALTER TABLE public.attendance_logs ADD COLUMN IF NOT EXISTS is_auto_checkout BOOLEAN NOT NULL DEFAULT FALSE;
+-- Lunch break window: punch timer pauses, punch in/out both blocked inside it.
+ALTER TABLE public.attendance_settings ADD COLUMN IF NOT EXISTS break_start TIME NOT NULL DEFAULT '13:00:00';
+ALTER TABLE public.attendance_settings ADD COLUMN IF NOT EXISTS break_end TIME NOT NULL DEFAULT '14:00:00';
+-- Weekly off: 0=Sunday … 6=Saturday. HR changes it from Settings.
+ALTER TABLE public.attendance_settings ADD COLUMN IF NOT EXISTS weekly_off_weekday INT NOT NULL DEFAULT 0;
 -- Day-level GitHub repo link: intern pushes day work to a repo, pastes the
 -- link in Daily Tasks. Punch-out is blocked until it is set.
 ALTER TABLE public.attendance_logs ADD COLUMN IF NOT EXISTS repo_url TEXT;

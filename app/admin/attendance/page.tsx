@@ -47,6 +47,7 @@ async function LiveBoardData() {
         todayLogs={board.todayLogs}
         todayLeaves={board.todayLeaves}
         settings={board.settings}
+        closed={board.closed}
       />
     </div>
   );

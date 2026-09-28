@@ -52,18 +52,18 @@ export async function syncMyXp(): Promise<{ awarded: number }> {
     const supabase = await createClient();
 
     const [topicsRes, quizRes, subRes] = await Promise.all([
-      supabase.from("topic_progress").select("topic_id").eq("user_id", me.id).limit(2000),
+      supabase.from("topic_progress").select("topic_id").eq("user_id", me.id).limit(500),
       supabase
         .from("quiz_attempts")
         .select("quiz_id")
         .eq("user_id", me.id)
         .eq("is_correct", true)
-        .limit(2000),
+        .limit(500),
       supabase
         .from("assignment_submissions")
         .select("id,assignment_id,status")
         .eq("user_id", me.id)
-        .limit(2000),
+        .limit(500),
     ]);
     if (topicsRes.error || quizRes.error || subRes.error) return { awarded: 0 };
 
@@ -86,7 +86,7 @@ export async function syncMyXp(): Promise<{ awarded: number }> {
       .from("xp_events")
       .select("kind,ref_id")
       .eq("user_id", me.id)
-      .limit(5000);
+      .limit(2000);
     if (!existing) return { awarded: 0 };
     const have = new Set(
       (existing as Array<{ kind: string; ref_id: string }>).map((r) => `${r.kind}:${r.ref_id}`),
@@ -129,7 +129,7 @@ export async function getMyXp(): Promise<MyXp> {
     .select("kind,points,created_at")
     .eq("user_id", me.id)
     .order("created_at", { ascending: false })
-    .limit(2000);
+    .limit(500);
   const rows = (data ?? []) as XpEventRow[];
 
   // Rank: position among EVERY intern (the board function lists 0-XP
@@ -253,7 +253,7 @@ export async function getLeaderboardBundle(): Promise<LeaderboardBundle> {
       .select("kind,points,created_at")
       .eq("user_id", me.id)
       .order("created_at", { ascending: false })
-      .limit(2000),
+      .limit(500),
   ]);
 
   const allRows = (allRes.data ?? []) as BoardRpcRow[];

@@ -6,6 +6,14 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ConfirmDialog } from "@/components/portal";
 import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import {
+  breakRangeFor,
+  dayKind,
+  formatBreakLabel,
+  isInBreak,
+  weeklyOffName,
+  workingMinutes,
+} from "@/lib/supabase/attendance-utils";
 import { FlipClock } from "./FlipClock";
 import {
   deleteTodayLog,
@@ -13,6 +21,7 @@ import {
   punchOut,
   type AttendanceLog,
   type AttendanceSettings,
+  type Holiday,
 } from "@/lib/supabase/attendance";
 import type { DailyTask } from "@/lib/supabase/daily_tasks";
 
@@ -20,9 +29,10 @@ type PunchCardProps = {
   today: AttendanceLog | null;
   settings: AttendanceSettings | null;
   tasks: DailyTask[];
+  holidays: Holiday[];
 };
 
-export function PunchCard({ today, settings, tasks }: PunchCardProps) {
+export function PunchCard({ today, settings, tasks, holidays }: PunchCardProps) {
   const router = useRouter();
   const [now, setNow] = useState(() => new Date());
   const [busy, setBusy] = useState(false);
@@ -30,17 +40,60 @@ export function PunchCard({ today, settings, tasks }: PunchCardProps) {
   const [showUndo, setShowUndo] = useState(false);
 
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
+    const id = setInterval(() => {
+      // No work in background tab — kills CPU/battery drain.
+      if (document.hidden) return;
+      setNow(new Date());
+    }, 30000);
     return () => clearInterval(id);
   }, []);
 
+  const minuteStamp = Math.floor(now.getTime() / 60000);
   const activeMinutes = useMemo(() => {
     if (!today?.check_in_time || today.check_out_time) return 0;
-    return Math.max(
-      0,
-      Math.round((now.getTime() - new Date(today.check_in_time).getTime()) / 60000),
-    );
-  }, [today, now]);
+    const checkIn = new Date(today.check_in_time);
+    // Lunch break never counts: freeze the timer while the break runs.
+    const end =
+      settings && isInBreak(now, settings.break_start, settings.break_end)
+        ? (breakRangeFor(now, settings.break_start, settings.break_end)?.[0] ?? now)
+        : now;
+    return workingMinutes(checkIn, end, settings?.break_start, settings?.break_end);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today, minuteStamp, settings]);
+
+  const onBreak = useMemo(
+    () =>
+      Boolean(
+        !today?.check_out_time &&
+        settings &&
+        isInBreak(now, settings.break_start, settings.break_end),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [today, minuteStamp, settings],
+  );
+  const breakLabel = useMemo(
+    () => formatBreakLabel(settings?.break_start, settings?.break_end),
+    [settings],
+  );
+
+  // Office closed (weekly off / festival): no absent, no punch.
+  const holidaySet = useMemo(() => new Set(holidays.map((h) => h.date)), [holidays]);
+  // Day key changes once per day — don't key it on the full `now` object.
+  const dayStamp = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const todayKeyStr = useMemo(() => {
+    const d = now;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayStamp]);
+  const closedKind = useMemo(
+    () => dayKind(todayKeyStr, settings?.weekly_off_weekday ?? 0, holidaySet),
+    [todayKeyStr, settings, holidaySet],
+  );
+  const isClosed = closedKind !== "work";
+  const closedTitle = useMemo(
+    () => holidays.find((h) => h.date === todayKeyStr)?.title ?? "",
+    [holidays, todayKeyStr],
+  );
 
   const cutoffLabel = useMemo(() => {
     if (!settings) return "09:15 AM";
@@ -50,13 +103,18 @@ export function PunchCard({ today, settings, tasks }: PunchCardProps) {
     return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
   }, [settings]);
 
-  const indianDate = now.toLocaleDateString("en-IN", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
+  const indianDate = useMemo(
+    () =>
+      now.toLocaleDateString("en-IN", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Kolkata",
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [minuteStamp],
+  );
   const statusText = today?.status ?? "not_punched";
   const onLeave = today?.status === "leave";
   const checkedIn = Boolean(today?.check_in_time && !today.check_out_time);
@@ -115,7 +173,18 @@ export function PunchCard({ today, settings, tasks }: PunchCardProps) {
         ) : null}
 
         <div className="flex flex-col items-center gap-4">
-          {onLeave ? (
+          {isClosed ? (
+            <>
+              <span className="att-pill att-pill-muted">
+                <span className="dot" /> Office closed
+              </span>
+              <p className="att-monitor text-sm t-muted max-w-md text-center">
+                {closedKind === "holiday" && closedTitle
+                  ? `Today is a holiday (${closedTitle}) — no punch, no absent. Enjoy the day off.`
+                  : `Today is the weekly off (${weeklyOffName(settings?.weekly_off_weekday)}) — no punch, no absent.`}
+              </p>
+            </>
+          ) : onLeave ? (
             <>
               <span className="att-pill att-pill-red">
                 <span className="dot" /> On Leave
@@ -171,14 +240,24 @@ export function PunchCard({ today, settings, tasks }: PunchCardProps) {
                 <span className="att-pill att-pill-accent">
                   <span className="dot" /> Active now
                 </span>
+                {onBreak ? (
+                  <span className="att-pill att-pill-amber">
+                    <span className="dot" /> On lunch break
+                  </span>
+                ) : null}
               </div>
               <div className="flex flex-col items-center gap-1 text-center">
                 <p className="att-monitor text-sm t-muted">
-                  Working for{" "}
+                  {onBreak ? "Timer paused at " : "Working for "}
                   <span className="t-text text-base font-extrabold tabular-nums">
                     {formatMinutes(activeMinutes)}
                   </span>
                 </p>
+                {onBreak && breakLabel ? (
+                  <p className="att-monitor text-xs t-faint">
+                    Lunch break{` (${breakLabel})`} — punch is disabled till the break ends.
+                  </p>
+                ) : null}
                 {settings?.auto_checkout_time && settings.auto_checkout_time !== "00:00:00" ? (
                   <p className="att-monitor text-xs t-faint flex items-center gap-1.5">
                     <span aria-hidden="true">⏱</span>
@@ -203,10 +282,19 @@ export function PunchCard({ today, settings, tasks }: PunchCardProps) {
                 <span className="att-pill att-pill-muted">
                   <span className="dot" /> Not punched in yet
                 </span>
+                {onBreak ? (
+                  <span className="att-pill att-pill-amber">
+                    <span className="dot" /> On lunch break
+                  </span>
+                ) : null}
               </div>
               <p className="att-monitor text-sm t-muted">
-                On time before <span className="t-text font-extrabold">{cutoffLabel}</span>. Punch
-                in after that marks you late.
+                {onBreak && breakLabel ? (
+                  <>Lunch break{` (${breakLabel})`} — punch in after the break ends.</>
+                ) : (
+                  <>On time before <span className="t-text font-extrabold">{cutoffLabel}</span>. Punch
+                  in after that marks you late.</>
+                )}
               </p>
             </>
           )}
@@ -214,7 +302,7 @@ export function PunchCard({ today, settings, tasks }: PunchCardProps) {
           <div className={checkedIn ? "att-punch-ring ring-amber" : "att-punch-ring"}>
             <button
               type="button"
-              disabled={busy || completed || onLeave}
+              disabled={busy || completed || onLeave || onBreak || isClosed}
               onClick={() => (checkedIn ? handlePunchOut() : handlePunchIn())}
               className={`att-punch-capsule ${checkedIn ? "att-punch-capsule-out" : ""}`}
             >
@@ -223,9 +311,13 @@ export function PunchCard({ today, settings, tasks }: PunchCardProps) {
                   ? "On Leave"
                   : completed
                     ? "Punch Complete"
-                    : checkedIn
-                      ? "Punch Out"
-                      : "Punch In"}
+                    : isClosed
+                      ? "Closed"
+                      : onBreak
+                        ? "On Break"
+                        : checkedIn
+                          ? "Punch Out"
+                          : "Punch In"}
               </span>
             </button>
           </div>

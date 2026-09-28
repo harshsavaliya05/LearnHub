@@ -76,10 +76,17 @@ CREATE POLICY "Thread members send messages" ON public.doubt_messages
     )
   );
 
--- Messages: the other side marks read (owner or HR).
+-- Messages: the other side marks read (owner or HR). WITH CHECK mirrors
+-- USING so rows can't be moved across conversations on update.
 DROP POLICY IF EXISTS "Thread members mark read" ON public.doubt_messages;
 CREATE POLICY "Thread members mark read" ON public.doubt_messages
   FOR UPDATE USING (
+    EXISTS (
+      SELECT 1 FROM public.doubt_conversations c
+      WHERE c.id = doubt_messages.conversation_id
+        AND (c.intern_id = auth.uid() OR public.is_hr())
+    )
+  ) WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.doubt_conversations c
       WHERE c.id = doubt_messages.conversation_id

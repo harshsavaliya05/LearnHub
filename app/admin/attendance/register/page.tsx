@@ -45,6 +45,8 @@ async function RegisterData({ year, month }: { year: number; month: number }) {
       logs={data.logs}
       leaves={data.leaves}
       settings={data.settings}
+      holidays={data.holidays}
+      weeklyOff={data.weeklyOff}
       year={year}
       month={month}
     />

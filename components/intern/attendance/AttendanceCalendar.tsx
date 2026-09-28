@@ -2,13 +2,15 @@
 
 import { useMemo, useState } from "react";
 
-import { dateKey, formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import { dateKey, dayKind, formatMinutes, formatTime, weekdayOf } from "@/lib/supabase/attendance-utils";
 import { DialogPortal } from "@/components/portal";
-import type { AttendanceLog, LeaveRequest } from "@/lib/supabase/attendance";
+import type { AttendanceLog, Holiday, LeaveRequest } from "@/lib/supabase/attendance";
 
 type MonthData = {
   logs: Record<string, AttendanceLog>;
   leaves: LeaveRequest[];
+  holidays: Holiday[];
+  weeklyOff: number;
   stats: { presentCount: number; lateCount: number; halfDayCount: number; totalMinutes: number; avgIn: string | null };
 };
 
@@ -19,12 +21,20 @@ const STATUS_WORD: Record<string, { word: string; cls: string }> = {
   late: { word: "Late", cls: "mx-late" },
   half_day: { word: "Half", cls: "mx-half" },
   leave: { word: "Leave", cls: "mx-leave" },
+  holiday: { word: "Holiday", cls: "mx-holiday" },
   none: { word: "Absent", cls: "mx-absent" },
 };
 
-function dayStatus(dateKey: string, logs: Record<string, AttendanceLog>, leaveKeys: Set<string>): string {
+function dayStatus(
+  dateKey: string,
+  logs: Record<string, AttendanceLog>,
+  leaveKeys: Set<string>,
+  holidayKeys: Set<string>,
+  weeklyOff: number,
+): string {
   if (logs[dateKey]) return logs[dateKey].status;
   if (leaveKeys.has(dateKey)) return "leave";
+  if (dayKind(dateKey, weeklyOff, holidayKeys) !== "work") return "holiday";
   return "none";
 }
 
@@ -79,18 +89,28 @@ export function AttendanceCalendar({
   }, [curYear, curMonth]);
 
   const leaveKeys = useMemo(() => {
-    const s = new Set<string>();
+    const keys: string[] = [];
     for (const l of monthData.leaves) {
       if (l.status !== "approved") continue;
       const cursor = new Date(`${l.start_date}T00:00:00`);
       const end = new Date(`${l.end_date}T00:00:00`);
-      while (cursor <= end) {
-        s.add(dateKey(cursor));
+      for (let guard = 0; cursor <= end && guard < 366; guard++) {
+        keys.push(dateKey(cursor));
         cursor.setDate(cursor.getDate() + 1);
       }
     }
-    return s;
+    return new Set(keys);
   }, [monthData.leaves]);
+
+  const holidayKeys = useMemo(
+    () => new Set((monthData.holidays ?? []).map((h) => h.date)),
+    [monthData.holidays],
+  );
+  const weeklyOff = monthData.weeklyOff ?? 0;
+  const holidayTitle = useMemo(
+    () => new Map((monthData.holidays ?? []).map((h) => [h.date, h.title] as const)),
+    [monthData.holidays],
+  );
 
   const selectedLog = selected ? monthData.logs[selected] : null;
   const selectedLeave = selected
@@ -152,10 +172,10 @@ export function AttendanceCalendar({
                 </div>
               ))}
               {cells.map((cell, i) => {
-                const status = dayStatus(cell.dateKey, monthData.logs, leaveKeys);
+                const status = dayStatus(cell.dateKey, monthData.logs, leaveKeys, holidayKeys, weeklyOff);
                 const meta = STATUS_WORD[status] ?? STATUS_WORD.none;
                 const log = monthData.logs[cell.dateKey];
-                const dow = new Date(`${cell.dateKey}T00:00:00`).getDay();
+                const dow = weekdayOf(cell.dateKey);
                 const isWeekend = dow === 0 || dow === 6;
                 const isToday = cell.dateKey === todayKeyStr;
                 const isSelected = cell.dateKey === selected;
@@ -175,7 +195,9 @@ export function AttendanceCalendar({
                         ? "cell-half"
                         : status === "leave"
                           ? "cell-leave"
-                          : "";
+                          : status === "holiday"
+                            ? "cell-holiday"
+                            : "";
                 return (
                   <button
                     key={i}
@@ -203,6 +225,7 @@ export function AttendanceCalendar({
         <LegendSquare dot="dot-orange" label="Half Day" />
         <LegendSquare dot="dot-red" label="Leave" />
         <LegendSquare dot="dot-muted" label="Absent" />
+        <LegendSquare dot="dot-blue" label="Holiday / Off" />
       </div>
 
       {selected ? (
@@ -210,6 +233,8 @@ export function AttendanceCalendar({
           dateKey={selected}
           log={selectedLog}
           leave={selectedLeave}
+          holidayTitle={holidayTitle.get(selected) ?? null}
+          isOff={dayKind(selected, weeklyOff, holidayKeys) !== "work"}
           onClose={() => setSelected(null)}
         />
       ) : null}
@@ -230,11 +255,15 @@ function Dialog({
   dateKey,
   log,
   leave,
+  holidayTitle,
+  isOff,
   onClose,
 }: {
   dateKey: string;
   log?: AttendanceLog | null;
   leave?: LeaveRequest | null;
+  holidayTitle?: string | null;
+  isOff?: boolean;
   onClose: () => void;
 }) {
   const d = new Date(`${dateKey}T00:00:00`);
@@ -250,7 +279,13 @@ function Dialog({
                 {d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
               </h2>
               <p className="admin-dialog-subtitle">
-                {log ? `Status: ${statusLabel(log.status)}` : leave ? `Status: ${statusLabel("leave")} (approved leave)` : "No record — absent or weekend."}
+                {log
+                  ? `Status: ${statusLabel(log.status)}`
+                  : leave
+                    ? `Status: ${statusLabel("leave")} (approved leave)`
+                    : isOff
+                      ? `Office closed${holidayTitle ? ` — ${holidayTitle}` : " (weekly off)"}. No punch, no absent.`
+                      : "No record — absent."}
               </p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close dialog" className="admin-dialog-close">×</button>

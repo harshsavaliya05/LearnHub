@@ -43,8 +43,9 @@ function FlipGroup({ value, label }: { value: string; label: string }) {
 
 /**
  * 3D split-flap clock (flipclock.online style): glass digit cards, top flap
- * rotates down on every change. Pure CSS 3D, no libraries. Ticks from the
- * parent's 1s interval — seconds flap every second.
+ * rotates down on change. Pure CSS 3D, no libraries. Parent ticks every
+ * 30s (not every second) so there is zero per-second React + CSS work —
+ * hours/minutes flap only when the minute actually changes.
  */
 export function FlipClock({ now }: { now: Date }) {
   const s =
@@ -52,32 +53,26 @@ export function FlipClock({ now }: { now: Date }) {
       .toLocaleTimeString("en-IN", {
         hour: "2-digit",
         minute: "2-digit",
-        second: "2-digit",
         hour12: true,
         timeZone: "Asia/Kolkata",
       })
-      .match(/(\d+):(\d+):(\d+)\s*(am|pm)/i) ?? [];
+      .match(/(\d+):(\d+)\s*(am|pm)/i) ?? [];
 
   const hh = (s[1] ?? "00").padStart(2, "0");
   const mm = (s[2] ?? "00").padStart(2, "0");
-  const ss = (s[3] ?? "00").padStart(2, "0");
-  const meridiem = (s[4] ?? "").toLowerCase();
+  const meridiem = (s[3] ?? "").toLowerCase();
 
   return (
     <span
       className="flip-clock"
       role="timer"
-      aria-label={`Current time ${hh}:${mm}:${ss} ${meridiem}`}
+      aria-label={`Current time ${hh}:${mm} ${meridiem}`}
     >
       <FlipGroup value={hh} label={`${hh} hours`} />
       <span className="flip-colon" aria-hidden="true">
         :
       </span>
       <FlipGroup value={mm} label={`${mm} minutes`} />
-      <span className="flip-colon" aria-hidden="true">
-        :
-      </span>
-      <FlipGroup value={ss} label={`${ss} seconds`} />
       <span className="flip-ampm" aria-hidden="true">
         {meridiem}
       </span>

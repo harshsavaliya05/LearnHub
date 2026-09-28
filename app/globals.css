@@ -621,6 +621,12 @@ textarea.primer-textarea-compact {
   color: var(--gh-success-text);
 }
 
+/* Brand label: follows the customizer accent (HR ADMIN badge). */
+.primer-label-accent {
+  border-color: color-mix(in srgb, var(--lh-acc-bright) 50%, transparent);
+  color: var(--lh-acc-bright);
+}
+
 .primer-label-blue {
   border-color: rgba(88, 166, 255, 0.4);
   color: var(--gh-blue-text);
@@ -4490,6 +4496,13 @@ button.att-cal-cell:hover {
     linear-gradient(180deg, rgba(248, 81, 73, 0.14), rgba(13, 17, 23, 0.12));
 }
 
+.att-cal-cell.cell-holiday {
+  border-color: rgba(88, 166, 255, 0.45);
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(88, 166, 255, 0.22), transparent 60%),
+    linear-gradient(180deg, rgba(88, 166, 255, 0.14), rgba(13, 17, 23, 0.12));
+}
+
 .att-cal-cell.is-today {
   border-color: var(--gh-blue-text);
   box-shadow:
@@ -4557,6 +4570,11 @@ button.att-cal-cell:hover {
 .dot-red {
   background: #f85149;
   color: #f85149;
+}
+
+.dot-blue {
+  background: #58a6ff;
+  color: #58a6ff;
 }
 
 .dot-muted {
@@ -4770,6 +4788,10 @@ button.att-cal-cell:hover {
 
 .mx-leave {
   color: #f85149;
+}
+
+.mx-holiday {
+  color: #58a6ff;
 }
 
 .mx-absent {

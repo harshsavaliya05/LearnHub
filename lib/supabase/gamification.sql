@@ -23,10 +23,11 @@ CREATE INDEX IF NOT EXISTS xp_events_created_idx ON public.xp_events (created_at
 -- ---------- RLS ----------
 ALTER TABLE public.xp_events ENABLE ROW LEVEL SECURITY;
 
--- Every signed-in user reads the whole board (names come from profiles).
+-- Every user reads their own ledger; HR reads everything for the board.
+-- (Never open to all authenticated users: rows carry user_ids + history.)
 DROP POLICY IF EXISTS "Everyone reads xp events" ON public.xp_events;
-CREATE POLICY "Everyone reads xp events" ON public.xp_events
-  FOR SELECT USING (auth.uid() IS NOT NULL);
+CREATE POLICY "Own xp readable, HR reads all" ON public.xp_events
+  FOR SELECT USING (auth.uid() = user_id OR public.is_hr());
 
 -- Users earn their own XP; HR may insert the approval bonus for an intern.
 DROP POLICY IF EXISTS "Earn own xp or HR bonus" ON public.xp_events;

@@ -87,6 +87,7 @@ export function DoubtsPanel({
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  const liveRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // Refs for the realtime handler (single subscription, no re-sub churn).
@@ -207,11 +208,15 @@ export function DoubtsPanel({
         },
       )
       .subscribe((status) => {
-        setLive(status === "SUBSCRIBED");
+        const ok = status === "SUBSCRIBED";
+        liveRef.current = ok;
+        setLive(ok);
       });
     const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      if (liveRef.current) return;
       void refreshThreads();
-    }, 30000);
+    }, 60000);
     return () => {
       window.clearInterval(timer);
       void supabase.removeChannel(channel);

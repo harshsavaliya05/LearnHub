@@ -4,8 +4,8 @@ import type { CSSProperties } from "react";
 import { AttHeader } from "@/components/intern/attendance/AttHeader";
 import { CourseChart } from "@/components/intern/dashboard/GraphsCard";
 import { Pie3D } from "@/components/intern/dashboard/Pie3D";
-import { getMyMonth, getMyToday } from "@/lib/supabase/attendance";
-import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import { getMyMonth, getMyToday, getAttendanceSettings } from "@/lib/supabase/attendance";
+import { formatMinutes, formatTime, workingMinutes } from "@/lib/supabase/attendance-utils";
 import { getMyRecentTasks } from "@/lib/supabase/daily_tasks";
 import { getMyProfile, listMyEnrollments } from "@/lib/supabase/profiles";
 import { listCourses } from "@/lib/supabase/courses";
@@ -178,7 +178,7 @@ export default async function InternDashboardPage() {
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
-  const [user, today, tasks, enrollments, monthData, courses, myProfile] =
+  const [user, today, tasks, enrollments, monthData, courses, myProfile, settings] =
     await Promise.all([
       getServerUser(),
       getMyToday(),
@@ -187,6 +187,7 @@ export default async function InternDashboardPage() {
       getMyMonth(year, month),
       listCourses(),
       getMyProfile(),
+      getAttendanceSettings(),
     ]);
 
   const profile = myProfile?.profile ?? null;
@@ -214,12 +215,18 @@ export default async function InternDashboardPage() {
   const checkedIn = Boolean(today?.check_in_time);
   const checkedOut = Boolean(today?.check_out_time);
   const onLeave = today?.status === "leave";
-  // total_minutes is only written at punch-out — while active, show live elapsed.
+  // total_minutes is only written at punch-out — while active, show live
+  // elapsed (lunch break excluded, same as the punch card timer).
   const liveMinutes =
     checkedIn && !checkedOut && today?.check_in_time
       ? Math.max(
           today?.total_minutes ?? 0,
-          Math.max(0, Math.round((now.getTime() - new Date(today.check_in_time).getTime()) / 60000)),
+          workingMinutes(
+            new Date(today.check_in_time),
+            now,
+            settings?.break_start ?? null,
+            settings?.break_end ?? null,
+          ),
         )
       : (today?.total_minutes ?? 0);
   const todayMinutes = liveMinutes;

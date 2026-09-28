@@ -8,11 +8,12 @@ import { RosterIsland, type RosterRow } from "@/components/admin/dashboard/Roste
 import {
   getAdminDaySummary,
   getAdminLiveBoard,
+  getHolidays,
   getPendingLeaves,
   getPendingRegularizations,
   type AttendanceLog,
 } from "@/lib/supabase/attendance";
-import { formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
+import { dayKind, formatMinutes, formatTime } from "@/lib/supabase/attendance-utils";
 import { getTodayKey, listDailyTasksByDate } from "@/lib/supabase/daily_tasks";
 import { listInternsDetailed } from "@/lib/supabase/profiles";
 import { getSubmissionQueue } from "@/lib/supabase/courses";
@@ -22,8 +23,10 @@ import { getServerUser } from "@/lib/supabase/server";
 function statusOf(
   log: AttendanceLog | undefined,
   onLeave: boolean,
+  closed = false,
 ): { label: string; cls: string } {
   if (onLeave) return { label: "On Leave", cls: "att-pill att-pill-red" };
+  if (!log && closed) return { label: "Holiday", cls: "att-pill att-pill-muted" };
   if (!log) return { label: "Absent", cls: "att-pill att-pill-muted" };
   if (!log.check_in_time) return { label: "Not punched", cls: "att-pill att-pill-muted" };
   if (log.check_in_time && !log.check_out_time)
@@ -244,7 +247,7 @@ export default async function HrDashboardPage() {
   const dayY1 = shiftKey(todayKey, -2);
   const [
     me, board, leaves, regularizations, tasks, directory,
-    queue, doubts, sumY, sumY1, tasksY, tasksY1,
+    queue, doubts, sumY, sumY1, tasksY, tasksY1, weekHolidays,
   ] = await Promise.all([
     getServerUser(),
     getAdminLiveBoard(),
@@ -258,6 +261,7 @@ export default async function HrDashboardPage() {
     getAdminDaySummary(dayY1),
     listDailyTasksByDate(dayY),
     listDailyTasksByDate(dayY1),
+    getHolidays(dayY1, todayKey),
   ]);
 
   const hrName = me?.name?.trim() || me?.githubUsername?.trim() || me?.email?.split("@")[0] || "HR";
@@ -269,17 +273,18 @@ export default async function HrDashboardPage() {
   const leaveByUser = new Map(board.todayLeaves.map((l) => [l.user_id, l]));
   const nameById = new Map(board.interns.map((i) => [i.id, displayName(i.full_name, i.email)]));
 
+  const closedToday = Boolean(board.closed);
   const rows = board.interns.map((intern) => {
     const log = logsByUser.get(intern.id);
     const onLeave = leaveByUser.has(intern.id);
-    return { intern, log, status: statusOf(log, onLeave) };
+    return { intern, log, status: statusOf(log, onLeave, closedToday) };
   });
   const active = rows.filter((r) => r.log?.check_in_time && !r.log.check_out_time);
   const doneCount = rows.filter((r) => r.log?.check_in_time && r.log.check_out_time).length;
   const onLeaveCount = rows.filter((r) => leaveByUser.has(r.intern.id)).length;
   const presentCount = rows.filter((r) => r.log?.check_in_time).length;
   const lateCount = rows.filter((r) => r.log?.status === "late").length;
-  const absentCount = Math.max(0, rows.length - presentCount - onLeaveCount);
+  const absentCount = closedToday ? 0 : Math.max(0, rows.length - presentCount - onLeaveCount);
   const attPct = rows.length > 0 ? Math.round((presentCount / rows.length) * 100) : 0;
 
   const reported = tasks.filter((t) => t.status === "reported").length;
@@ -307,13 +312,15 @@ export default async function HrDashboardPage() {
       : null;
     const key: RosterRow["statusKey"] = leaveByUser.has(intern.id)
       ? "leave"
-      : !log?.check_in_time
-        ? "absent"
-        : log.status === "late"
-          ? "late"
-          : !log.check_out_time
-            ? "active"
-            : "done";
+      : closedToday && !log?.check_in_time
+        ? "holiday"
+        : !log?.check_in_time
+          ? "absent"
+          : log.status === "late"
+            ? "late"
+            : !log.check_out_time
+              ? "active"
+              : "done";
     const dept = directory.find((d) => d.profile.id === intern.id)?.profile.department ?? "";
     return {
       id: intern.id,
@@ -347,13 +354,26 @@ export default async function HrDashboardPage() {
   const inY1 = new Set(sumY1.logs.filter((l) => l.check_in_time).map((l) => l.user_id));
   const missY = new Set(tasksY.filter((t) => t.status === "missing").map((t) => t.user_id));
   const missY1 = new Set(tasksY1.filter((t) => t.status === "missing").map((t) => t.user_id));
+  // Closed days never count as absent (weekly off / festival).
+  const holidaySet = new Set(weekHolidays.map((h) => h.date));
+  const weeklyOffDay = board.settings?.weekly_off_weekday ?? 0;
+  const closedY = dayKind(dayY, weeklyOffDay, holidaySet) !== "work";
+  const closedY1 = dayKind(dayY1, weeklyOffDay, holidaySet) !== "work";
+  const absentDay = (id: string, inSet: Set<string>, closed: boolean) => !closed && !inSet.has(id);
   const atRisk = board.interns
-    .filter((i) => (!inY.has(i.id) && !inY1.has(i.id)) || (missY.has(i.id) && missY1.has(i.id)))
+    .filter(
+      (i) =>
+        (absentDay(i.id, inY, closedY) && absentDay(i.id, inY1, closedY1)) ||
+        (missY.has(i.id) && missY1.has(i.id)),
+    )
     .slice(0, 6)
     .map((i) => ({
       id: i.id,
       name: displayName(i.full_name, i.email),
-      reason: !inY.has(i.id) && !inY1.has(i.id) ? "Absent 2 days" : "Missing reports",
+      reason:
+        absentDay(i.id, inY, closedY) && absentDay(i.id, inY1, closedY1)
+          ? "Absent 2 days"
+          : "Missing reports",
     }));
 
   const deptCount = new Map<string, number>();

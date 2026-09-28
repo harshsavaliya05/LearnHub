@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
-import { dateKey, formatTime } from "@/lib/supabase/attendance-utils";
+import { dateKey, dayKind, formatTime, weekdayOf } from "@/lib/supabase/attendance-utils";
 import { PremiumSelect } from "@/components/portal/PremiumSelect";
-import type { AttendanceLog, AttendanceSettings, InternMember, LeaveRequest } from "@/lib/supabase/attendance";
+import type { AttendanceLog, AttendanceSettings, Holiday, InternMember, LeaveRequest } from "@/lib/supabase/attendance";
 
 type RegisterProps = {
   interns: InternMember[];
   logs: AttendanceLog[];
   leaves: LeaveRequest[];
   settings: AttendanceSettings | null;
+  holidays: Holiday[];
+  weeklyOff: number;
   year: number;
   month: number;
 };
@@ -23,6 +25,7 @@ const STATUS_WORD: Record<string, { word: string; cls: string }> = {
   late: { word: "Late", cls: "mx-late" },
   half_day: { word: "Half", cls: "mx-half" },
   leave: { word: "Leave", cls: "mx-leave" },
+  holiday: { word: "Holiday", cls: "mx-holiday" },
   none: { word: "Absent", cls: "mx-absent" },
 };
 
@@ -38,7 +41,7 @@ function initials(name: string | null, email: string): string {
   return email.slice(0, 2).toUpperCase();
 }
 
-export function MonthlyRegister({ interns, logs, leaves, settings, year, month }: RegisterProps) {
+export function MonthlyRegister({ interns, logs, leaves, settings, holidays, weeklyOff, year, month }: RegisterProps) {
   void settings;
   const [selectedIntern, setSelectedIntern] = useState<string>("all");
 
@@ -82,12 +85,21 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
     [interns, selectedIntern],
   );
 
-  const statusFor = (internId: string, date: string): string => {
-    const log = logByUserDate.get(internId)?.get(date);
-    if (log) return log.status;
-    if (leaveKeysByUser.get(internId)?.has(date)) return "leave";
-    return "none";
-  };
+  const holidayKeys = useMemo(
+    () => new Set((holidays ?? []).map((h) => h.date)),
+    [holidays],
+  );
+
+  const statusFor = useCallback(
+    (internId: string, date: string): string => {
+      const log = logByUserDate.get(internId)?.get(date);
+      if (log) return log.status;
+      if (leaveKeysByUser.get(internId)?.has(date)) return "leave";
+      if (dayKind(date, weeklyOff, holidayKeys) !== "work") return "holiday";
+      return "none";
+    },
+    [logByUserDate, leaveKeysByUser, holidayKeys, weeklyOff],
+  );
 
   const hoursFor = (internId: string, date: string): string => {
     const log = logByUserDate.get(internId)?.get(date);
@@ -113,7 +125,7 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
       rows.push([intern.full_name || "", intern.email, ...cells]);
     }
     return rows.map((r) => r.map(escapeCsv).join(",")).join("\n");
-  }, [interns, daysInMonth, year, month, logByUserDate, leaveKeysByUser]);
+  }, [interns, daysInMonth, year, month, statusFor]);
 
   const downloadCsv = () => {
     const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
@@ -172,7 +184,7 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
                 ‹
               </Link>
               {isCurrent ? (
-                <span className="att-pill att-pill-green">Today</span>
+                <span className="att-pill att-pill-accent">Today</span>
               ) : (
                 <Link href="/admin/attendance/register" prefetch className="att-pill-btn" style={{ height: 32 }}>
                   Today
@@ -207,8 +219,8 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
                   Employee
                 </div>
                 {Array.from({ length: daysInMonth }, (_, i) => {
-                  const dow = new Date(year, month - 1, i + 1).getDay();
-                  const isWeekend = dow === 0 || dow === 6;
+                  const dow = weekdayOf(`${year}-${String(month).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`);
+                  const isWeekend = dow === weeklyOff;
                   return (
                     <div key={i} className={`mx-head ${isWeekend ? "mx-dim" : ""}`}>
                       <span className="mx-dow">{DOW[dow]}</span>
@@ -245,8 +257,8 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
                       const s = statusFor(intern.id, date);
                       const meta = STATUS_WORD[s] ?? STATUS_WORD.none;
                       const log = logByUserDate.get(intern.id)?.get(date);
-                      const dow = new Date(year, month - 1, d).getDay();
-                      const isWeekend = dow === 0 || dow === 6;
+                      const dow = weekdayOf(date);
+                      const isWeekend = dow === weeklyOff && s === "none";
                       return (
                         <div
                           key={di}
@@ -278,6 +290,7 @@ export function MonthlyRegister({ interns, logs, leaves, settings, year, month }
         <LegendSquare dot="dot-orange" label="Half Day" />
         <LegendSquare dot="dot-red" label="Leave" />
         <LegendSquare dot="dot-muted" label="Absent" />
+        <LegendSquare dot="dot-blue" label="Holiday / Off" />
       </div>
     </div>
   );
@@ -297,6 +310,8 @@ function statusToWord(s: string): string {
       return "Half Day";
     case "leave":
       return "Leave";
+    case "holiday":
+      return "Holiday";
     default:
       return "Absent";
   }

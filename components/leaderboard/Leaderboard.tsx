@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { SlidingTabs } from "@/components/attendance/SlidingTabs";
 import { useTabParam } from "@/components/portal/useTabParam";
@@ -173,6 +173,7 @@ export function Leaderboard({
   });
   const [mine, setMine] = useState<MyXp>(initialMine);
   const [live, setLive] = useState(false);
+  const liveRef = useRef(false);
 
   const refreshSilent = useCallback(async () => {
     try {
@@ -202,11 +203,15 @@ export function Leaderboard({
         },
       )
       .subscribe((status) => {
-        setLive(status === "SUBSCRIBED");
+        const ok = status === "SUBSCRIBED";
+        liveRef.current = ok;
+        setLive(ok);
       });
     const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      if (liveRef.current) return;
       void refreshSilent();
-    }, 30000);
+    }, 60000);
     return () => {
       window.clearInterval(timer);
       void supabase.removeChannel(channel);

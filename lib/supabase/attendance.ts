@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache";
 
 import { dateKey } from "./attendance-utils";
 import {
+  breakOverlapMinutes,
+  formatBreakLabel,
+  isInBreak,
+  workingMinutes,
+} from "./attendance-utils";
+import {
   markMyTasksInProgress,
   markMyTasksReported,
   markUserTasksMissing,
@@ -50,7 +56,17 @@ export type AttendanceSettings = {
   min_half_day_hours: number;
   min_full_day_hours: number;
   auto_checkout_time: string;
+  break_start: string | null;
+  break_end: string | null;
+  weekly_off_weekday: number | null;
 };
+
+export type Holiday = {
+  date: string;
+  title: string;
+};
+
+export type OfficeClosed = { kind: "weekly-off" | "holiday"; title: string } | null;
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
@@ -100,7 +116,7 @@ async function autoCheckoutOlderLogs(): Promise<void> {
     const supabase = await createClient();
     const { data: settings } = await supabase
       .from("attendance_settings")
-      .select("auto_checkout_time")
+      .select("auto_checkout_time,break_start,break_end")
       .eq("id", 1)
       .maybeSingle();
 
@@ -134,19 +150,29 @@ async function autoCheckoutOlderLogs(): Promise<void> {
 
     if (!openLogs || openLogs.length === 0) return;
 
+    // One settings read for the whole batch (was N+1 inside the loop).
+    const settingsData = await getAttendanceSettings();
+    const halfDayMinutes = settingsData ? Math.round(settingsData.min_half_day_hours * 60) : 0;
+
     for (const log of openLogs) {
       const logDateStr = log.date as string;
       const checkoutMs = logDateStr === todayStr ? checkoutUtcMs : checkoutYesterdayUtcMs;
-      const checkInMs = new Date(log.check_in_time!).getTime();
-      const totalMinutes = Math.max(0, Math.round((checkoutMs - checkInMs) / 60000));
 
-      // Only auto-checkout if we're past the auto_checkout_time
+      // Only auto-checkout if we're past the auto_checkout_time (cheap check first).
       if (Date.now() < checkoutMs) continue;
 
+      const checkInMs = new Date(log.check_in_time!).getTime();
+      const grossMinutes = Math.max(0, Math.round((checkoutMs - checkInMs) / 60000));
+      const breakMins = breakOverlapMinutes(
+        new Date(checkInMs),
+        new Date(checkoutMs),
+        (settings as { break_start?: string | null } | null)?.break_start ?? null,
+        (settings as { break_end?: string | null } | null)?.break_end ?? null,
+      );
+      const totalMinutes = Math.max(0, grossMinutes - breakMins);
+
       let status: AttendanceStatus = "present";
-      const settingsData = await getAttendanceSettings();
       if (settingsData) {
-        const halfDayMinutes = Math.round(settingsData.min_half_day_hours * 60);
         if (totalMinutes < halfDayMinutes) status = "half_day";
         else {
           const [h, m] = settingsData.start_time.split(":").map(Number);
@@ -218,6 +244,73 @@ export async function getCurrentUserId(): Promise<string | null> {
   return user?.id ?? null;
 }
 
+/* ---------- Holidays + weekly off (office closed) ---------- */
+
+/** Festival holidays between two dates (inclusive), oldest first. */
+export async function getHolidays(from: string, to: string): Promise<Holiday[]> {
+  const userId = await getCurrentUserId();
+  if (!userId) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("holidays")
+    .select("date,title")
+    .gte("date", from)
+    .lte("date", to)
+    .order("date", { ascending: true });
+  if (!data) return [];
+  return (data as Holiday[]).slice();
+}
+
+/** Is a date the weekly off or a festival holiday? Null when open. */
+export async function getOfficeClosed(dateKeyStr: string): Promise<OfficeClosed> {
+  const userId = await getCurrentUserId();
+  if (!userId) return null;
+  const supabase = await createClient();
+  const [settingsRes, holidayRes] = await Promise.all([
+    supabase.from("attendance_settings").select("weekly_off_weekday").eq("id", 1).maybeSingle(),
+    supabase.from("holidays").select("title").eq("date", dateKeyStr).maybeSingle(),
+  ]);
+  if (holidayRes.data) {
+    return { kind: "holiday", title: (holidayRes.data as { title: string }).title };
+  }
+  const off = (settingsRes.data as { weekly_off_weekday?: number | null } | null)?.weekly_off_weekday;
+  const weekday = Number.isInteger(off) ? (off as number) : 0;
+  if (new Date(`${dateKeyStr}T00:00:00`).getDay() === weekday) {
+    return { kind: "weekly-off", title: "" };
+  }
+  return null;
+}
+
+/** HR adds a festival holiday (office closed that day). */
+export async function addHoliday(date: string, title: string): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const day = date.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: false, message: "Pick a valid date." };
+  const name = title.trim().slice(0, 80) || "Holiday";
+  const me = await getServerUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("holidays")
+    .upsert({ date: day, title: name, created_by: me?.id ?? null }, { onConflict: "date" });
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath("/admin/attendance");
+  revalidatePath("/attendance");
+  return { ok: true };
+}
+
+/** HR removes a festival holiday. */
+export async function deleteHoliday(date: string): Promise<ActionResult> {
+  const denied = await requireHr();
+  if (denied) return denied;
+  const supabase = await createClient();
+  const { error } = await supabase.from("holidays").delete().eq("date", date.trim());
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  revalidatePath("/admin/attendance");
+  revalidatePath("/attendance");
+  return { ok: true };
+}
+
 /** HR roster: every intern profile (order by name). */
 export async function listInterns(): Promise<InternMember[]> {
   const supabase = await createClient();
@@ -250,6 +343,20 @@ export async function punchIn(): Promise<ActionResult> {
 
   const settings = await getAttendanceSettings();
   const now = new Date();
+  const closed = await getOfficeClosed(todayKey());
+  if (closed) {
+    return {
+      ok: false,
+      message:
+        closed.kind === "holiday"
+          ? `Office is closed today (${closed.title}) — punch is disabled.`
+          : "Office is closed today (weekly off) — punch is disabled.",
+    };
+  }
+  if (settings && isInBreak(now, settings.break_start, settings.break_end)) {
+    const label = formatBreakLabel(settings.break_start, settings.break_end);
+    return { ok: false, message: `Lunch break is on${label ? ` (${label})` : ""} — punch is paused.` };
+  }
   let status: AttendanceStatus = "present";
   if (settings) {
     const [h, m] = settings.start_time.split(":").map(Number);
@@ -293,17 +400,33 @@ export async function punchOut(): Promise<ActionResult> {
     return { ok: false, message: "You're on approved leave today — punch is disabled." };
   }
   if (!log.check_in_time) return { ok: false, message: "Missing check-in time." };
+  const now = new Date();
+  const earlySettings = await getAttendanceSettings();
+  const closedOut = await getOfficeClosed(todayKey());
+  if (closedOut) {
+    return {
+      ok: false,
+      message:
+        closedOut.kind === "holiday"
+          ? `Office is closed today (${closedOut.title}) — punch is disabled.`
+          : "Office is closed today (weekly off) — punch is disabled.",
+    };
+  }
+  if (earlySettings && isInBreak(now, earlySettings.break_start, earlySettings.break_end)) {
+    const label = formatBreakLabel(earlySettings.break_start, earlySettings.break_end);
+    return { ok: false, message: `Lunch break is on${label ? ` (${label})` : ""} — punch out after the break.` };
+  }
   if (!(log.repo_url as string | null)?.trim()) {
     return { ok: false, message: "Add your GitHub repo link in Daily Tasks first, then punch out." };
   }
 
   // Punch-out needs only the repo link — per-task reporting is gone.
   // (HR assigns the task, intern delivers the repo.)
-  const now = new Date();
   const checkIn = new Date(log.check_in_time);
-  const totalMinutes = Math.max(0, Math.round((now.getTime() - checkIn.getTime()) / 60000));
-
-  const settings = await getAttendanceSettings();
+  const settings = earlySettings;
+  const totalMinutes = settings
+    ? workingMinutes(checkIn, now, settings.break_start, settings.break_end)
+    : Math.max(0, Math.round((now.getTime() - checkIn.getTime()) / 60000));
   let status: AttendanceStatus = "present";
   if (settings) {
     const halfDayMinutes = Math.round(settings.min_half_day_hours * 60);
@@ -425,6 +548,8 @@ export async function deleteTodayLog(): Promise<ActionResult> {  const userId = 
 export async function getMyMonth(year: number, month: number): Promise<{
   logs: Record<string, AttendanceLog>;
   leaves: LeaveRequest[];
+  holidays: Holiday[];
+  weeklyOff: number;
   stats: {
     presentCount: number;
     lateCount: number;
@@ -469,6 +594,15 @@ export async function getMyMonth(year: number, month: number): Promise<{
   }
   const leavesRes = await leavesReq;
 
+  // Holidays + weekly off for the month (calendar skips them as absent).
+  const [holidayRows, settingsRow] = await Promise.all([
+    supabase.from("holidays").select("date,title").gte("date", start).lte("date", end),
+    supabase.from("attendance_settings").select("weekly_off_weekday").eq("id", 1).maybeSingle(),
+  ]);
+  const holidays = ((holidayRows.data ?? []) as Holiday[]).slice();
+  const weeklyOffRaw = (settingsRow.data as { weekly_off_weekday?: number | null } | null)?.weekly_off_weekday;
+  const weeklyOff = Number.isInteger(weeklyOffRaw) ? (weeklyOffRaw as number) : 0;
+
   const logs: Record<string, AttendanceLog> = {};
   for (const log of logRows ?? []) {
     const row = ("repo_url" in log ? log : withRepoUrl(log)) as AttendanceLog;
@@ -495,6 +629,8 @@ export async function getMyMonth(year: number, month: number): Promise<{
   return {
     logs,
     leaves,
+    holidays,
+    weeklyOff,
     stats: {
       presentCount,
       lateCount,
@@ -599,6 +735,7 @@ export async function getAdminLiveBoard(): Promise<{
   todayLogs: AttendanceLog[];
   todayLeaves: LeaveRequest[];
   settings: AttendanceSettings | null;
+  closed: OfficeClosed;
   errors: string[];
 }> {
   const supabase = await createClient();
@@ -609,8 +746,11 @@ export async function getAdminLiveBoard(): Promise<{
       .select("id,email,full_name,avatar_url")
       .eq("role", "intern")
       .order("full_name", { ascending: true, nullsFirst: false }),
-    supabase.from("attendance_logs").select("*").eq("date", key),
-    supabase.from("leave_requests").select("*").eq("status", "approved"),
+    supabase.from("attendance_logs").select(LOG_COLUMNS).eq("date", key),
+    supabase
+      .from("leave_requests")
+      .select("id,user_id,leave_type,start_date,end_date,reason,status,reviewed_by,review_comment,created_at")
+      .eq("status", "approved"),
     getAttendanceSettings(),
   ]);
 
@@ -650,7 +790,9 @@ export async function getAdminLiveBoard(): Promise<{
     (l) => l.start_date <= key && l.end_date >= key,
   );
 
-  return { interns, todayLogs, todayLeaves, settings, errors };
+  const closed = await getOfficeClosed(key);
+
+  return { interns, todayLogs, todayLeaves, settings, closed, errors };
 }
 
 export async function getAdminMonth(year: number, month: number): Promise<{
@@ -658,6 +800,8 @@ export async function getAdminMonth(year: number, month: number): Promise<{
   logs: AttendanceLog[];
   leaves: LeaveRequest[];
   settings: AttendanceSettings | null;
+  holidays: Holiday[];
+  weeklyOff: number;
 }> {
   const supabase = await createClient();
   const start = `${year}-${String(month).padStart(2, "0")}-01`;
@@ -668,18 +812,31 @@ export async function getAdminMonth(year: number, month: number): Promise<{
     listInterns(),
     supabase
       .from("attendance_logs")
-      .select("*")
+      .select(LOG_COLUMNS)
       .gte("date", start)
       .lte("date", end),
-    supabase.from("leave_requests").select("*").eq("status", "approved"),
+    supabase
+      .from("leave_requests")
+      .select("id,user_id,leave_type,start_date,end_date,reason,status,reviewed_by,review_comment,created_at")
+      .eq("status", "approved"),
     getAttendanceSettings(),
   ]);
+
+  const { data: holidayRows } = await supabase
+    .from("holidays")
+    .select("date,title")
+    .gte("date", start)
+    .lte("date", end);
+  const weeklyOffRaw = settings?.weekly_off_weekday;
+  const weeklyOff = Number.isInteger(weeklyOffRaw) ? (weeklyOffRaw as number) : 0;
 
   return {
     interns,
     logs: (logsRes.data ?? []) as AttendanceLog[],
     leaves: (leavesRes.data ?? []) as LeaveRequest[],
     settings,
+    holidays: ((holidayRows ?? []) as Holiday[]).slice(),
+    weeklyOff,
   };
 }
 
@@ -694,8 +851,11 @@ export async function getAdminDaySummary(dateKey: string): Promise<{
   const supabase = await createClient();
   const [interns, logsRes, leavesRes, settings] = await Promise.all([
     listInterns(),
-    supabase.from("attendance_logs").select("*").eq("date", dateKey),
-    supabase.from("leave_requests").select("*").eq("status", "approved"),
+    supabase.from("attendance_logs").select(LOG_COLUMNS).eq("date", dateKey),
+    supabase
+      .from("leave_requests")
+      .select("id,user_id,leave_type,start_date,end_date,reason,status,reviewed_by,review_comment,created_at")
+      .eq("status", "approved"),
     getAttendanceSettings(),
   ]);
   return {
@@ -828,9 +988,21 @@ export async function updateAttendanceSettings(input: {
   min_half_day_hours?: number;
   min_full_day_hours?: number;
   auto_checkout_time?: string;
+  break_start?: string;
+  break_end?: string;
+  weekly_off_weekday?: number;
 }): Promise<ActionResult> {
   const denied = await requireHr();
   if (denied) return denied;
+  if (input.break_start && input.break_end && input.break_end <= input.break_start) {
+    return { ok: false, message: "Break end must be after break start." };
+  }
+  if (
+    input.weekly_off_weekday !== undefined &&
+    (!Number.isInteger(input.weekly_off_weekday) || input.weekly_off_weekday < 0 || input.weekly_off_weekday > 6)
+  ) {
+    return { ok: false, message: "Pick a valid weekly off day." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -889,7 +1061,7 @@ export async function submitRegularization(input: {
     if (checkIn > cutoff) status = "late";
   }
   const totalMinutes = checkOut
-    ? Math.max(0, Math.round((checkOut.getTime() - checkIn.getTime()) / 60000))
+    ? workingMinutes(checkIn, checkOut, settings?.break_start ?? null, settings?.break_end ?? null)
     : 0;
   if (checkOut && settings) {
     const halfDayMinutes = Math.round(settings.min_half_day_hours * 60);

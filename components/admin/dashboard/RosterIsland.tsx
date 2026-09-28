@@ -10,7 +10,7 @@ export type RosterRow = {
   inTime: string;
   outTime: string;
   hours: string;
-  statusKey: "active" | "late" | "leave" | "absent" | "done";
+  statusKey: "active" | "late" | "leave" | "absent" | "holiday" | "done";
   statusLabel: string;
   statusCls: string;
   lateMins: number | null;
@@ -22,6 +22,7 @@ const PILLS = [
   { id: "late", label: "Late" },
   { id: "leave", label: "On Leave" },
   { id: "absent", label: "Absent" },
+  { id: "holiday", label: "Holiday" },
 ] as const;
 
 /** Searchable, filterable live roster (client island over server rows). */

@@ -26,14 +26,15 @@ export function SceneBackground() {
     const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const motionScale = prefersReducedMotion ? 0 : 1;
-    const STAR_COUNT = isCoarsePointer ? 320 : 650;
-    const MOTE_COUNT = isCoarsePointer ? 36 : 70;
+    // Light counts: old 650/320 stars + 70/36 motes = GPU + per-frame CPU.
+    const STAR_COUNT = isCoarsePointer ? 200 : 400;
+    const MOTE_COUNT = isCoarsePointer ? 20 : 40;
 
     // ---------- Renderer / scene / camera ----------
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false,
       alpha: true,
-      powerPreference: "high-performance",
+      powerPreference: "low-power",
     });
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.position = "absolute";
@@ -49,7 +50,8 @@ export function SceneBackground() {
     const setSize = () => {
       const width = host.clientWidth || window.innerWidth;
       const height = host.clientHeight || window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      // DPR 1.25 cap (was 1.5) + 1x on mobile = ~30% fewer pixels to shade.
+      const dpr = Math.min(window.devicePixelRatio || 1, isCoarsePointer ? 1 : 1.25);
       renderer.setPixelRatio(dpr);
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
@@ -152,7 +154,8 @@ export function SceneBackground() {
     };
 
     addShape(new THREE.IcosahedronGeometry(1.5, 0), 0x2ea043, [-4.4, 0.9, -1.5]);
-    addShape(new THREE.TorusKnotGeometry(0.85, 0.28, 140, 20), 0x1f6feb, [4.5, -0.7, -2]);
+    // Light torus knot: 64x12 segments (was 140x20) — same look, ~1/4 tris.
+    addShape(new THREE.TorusKnotGeometry(0.85, 0.28, 64, 12), 0x1f6feb, [4.5, -0.7, -2]);
     addShape(new THREE.OctahedronGeometry(1.05, 0), 0x8957e5, [3.6, 2.4, -3]);
     addShape(new THREE.DodecahedronGeometry(0.8, 0), 0x58a6ff, [-3.8, -2.3, -2.5]);
 
@@ -222,11 +225,17 @@ export function SceneBackground() {
       ripples.push({ ring, points, velocities, age: 0 });
     };
 
-    // ---------- Pointer parallax ----------
+    // ---------- Pointer parallax (rAF-throttled, host-only) ----------
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+    let pointerQueued = false;
     const onPointerMove = (event: PointerEvent) => {
-      pointer.targetX = (event.clientX / window.innerWidth) * 2 - 1;
-      pointer.targetY = (event.clientY / window.innerHeight) * 2 - 1;
+      if (pointerQueued) return;
+      pointerQueued = true;
+      requestAnimationFrame(() => {
+        pointerQueued = false;
+        pointer.targetX = (event.clientX / window.innerWidth) * 2 - 1;
+        pointer.targetY = (event.clientY / window.innerHeight) * 2 - 1;
+      });
     };
     const onPointerDown = (event: PointerEvent) => {
       if (motionScale === 0) return;
@@ -236,15 +245,23 @@ export function SceneBackground() {
     // ---------- Lifecycle ----------
     let rafId = 0;
     let running = true;
+    let visible = true;
+    let frame = 0;
     const clock = new THREE.Clock();
 
-    const onVisibilityChange = () => {
-      running = !document.hidden;
+    const updateRunning = () => {
+      const shouldRun = !document.hidden && visible;
+      if (shouldRun === running) return;
+      running = shouldRun;
       if (running) {
         clock.getDelta(); // discard the hidden-tab gap
         tick();
+      } else {
+        cancelAnimationFrame(rafId);
       }
     };
+
+    const onVisibilityChange = () => updateRunning();
 
     const stepRipples = (dt: number) => {
       for (let i = ripples.length - 1; i >= 0; i--) {
@@ -286,6 +303,9 @@ export function SceneBackground() {
       rafId = requestAnimationFrame(tick);
 
       const dt = Math.min(clock.getDelta(), 0.05);
+      // 30fps cap: skip alternate renders — halves GPU/CPU, still smooth.
+      frame += 1;
+      if (frame % 2 === 0) return;
       const elapsed = clock.elapsedTime;
 
       // Damped parallax toward the pointer.
@@ -324,9 +344,19 @@ export function SceneBackground() {
     host.addEventListener("pointerdown", onPointerDown as EventListener);
     window.addEventListener("resize", setSize);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    // Pause WebGL when hero scrolled out of view — zero GPU offscreen.
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? true;
+        updateRunning();
+      },
+      { threshold: 0 },
+    );
+    io.observe(host);
     tick();
 
     return () => {
+      io.disconnect();
       cancelAnimationFrame(rafId);
       running = false;
       window.removeEventListener("pointermove", onPointerMove);

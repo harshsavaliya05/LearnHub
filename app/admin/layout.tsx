@@ -18,7 +18,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const unread = await getMyUnreadCount();
 
   return (
-    <PortalShell badge="HR ADMIN" nav={adminNav} badges={unread > 0 ? { "/admin/doubts": `${unread}` } : undefined} email={me?.email} displayName={me?.name} avatarUrl={me?.avatarUrl} profileHref="/admin/profile">
+    <PortalShell badge="HR ADMIN" badgeClassName="primer-label primer-label-accent" nav={adminNav} badges={unread > 0 ? { "/admin/doubts": `${unread}` } : undefined} email={me?.email} displayName={me?.name} avatarUrl={me?.avatarUrl} profileHref="/admin/profile">
       <div className="flex flex-col gap-6">
         <HrAccessBanner />
         {children}

@@ -121,6 +121,7 @@ export function AnnouncementsView({
   const [live, setLive] = useState(false);
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  const liveRef = useRef(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -151,13 +152,18 @@ export function AnnouncementsView({
         },
       )
       .subscribe((status) => {
-        setLive(status === "SUBSCRIBED");
+        const ok = status === "SUBSCRIBED";
+        liveRef.current = ok;
+        setLive(ok);
       });
 
-    // Fallback: slow poll while the socket is down.
+    // Fallback: slow poll only when socket is down or tab visible.
+    // No 15s hammering while realtime is healthy.
     const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      if (liveRef.current) return;
       void refresh();
-    }, 15000);
+    }, 60000);
 
     return () => {
       window.clearInterval(timer);
