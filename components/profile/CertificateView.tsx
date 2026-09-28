@@ -20,13 +20,16 @@ function formatRange(from: string | null, to: string | null): string | null {
 }
 
 /**
- * Printable completion certificate (A4 landscape). Company letterhead theme
- * switches by `company`: Adis Technologies (blue) / Peacock Tech (teal).
+ * Premium printable certificate (A4 landscape). Deep-navy + champagne-gold
+ * theme: foil company masthead, watermark monogram, script name in gold,
+ * medallion seal with ribbon, mono certificate ID + verify line.
+ * Company letterhead accent switches by `company` (ribbon tint).
  * Download = browser print → Save as PDF (exact colors preserved).
  */
 export function CertificateView({ cert }: { cert: CertificateViewRow }) {
   const company = CERTIFICATE_COMPANIES[cert.company] ?? CERTIFICATE_COMPANIES.adis;
   const range = formatRange(cert.date_from, cert.date_to);
+  const monogram = (company.name.trim()[0] ?? "L").toUpperCase();
 
   return (
     <div
@@ -36,11 +39,15 @@ export function CertificateView({ cert }: { cert: CertificateViewRow }) {
       aria-label={`Certificate for ${cert.intern_name}`}
     >
       <div className="cert-inner">
+        <span className="cert-watermark" aria-hidden="true">
+          {monogram}
+        </span>
         <span className="cert-corner tl" aria-hidden="true" />
         <span className="cert-corner tr" aria-hidden="true" />
         <span className="cert-corner bl" aria-hidden="true" />
         <span className="cert-corner br" aria-hidden="true" />
 
+        <p className="cert-eyebrow">Internship Training Program</p>
         <p className="cert-company">{company.name}</p>
         <p className="cert-tagline">{company.tagline}</p>
         <div className="cert-rule" aria-hidden="true">
@@ -57,11 +64,7 @@ export function CertificateView({ cert }: { cert: CertificateViewRow }) {
           for successfully completing the internship training in
         </p>
         <p className="cert-tech">{cert.course_name}</p>
-        {range ? (
-          <p className="cert-body">
-            from <strong>{range}</strong>
-          </p>
-        ) : null}
+        {range ? <p className="cert-range">{range}</p> : null}
 
         <div className="cert-foot">
           <div className="cert-meta">
@@ -70,10 +73,11 @@ export function CertificateView({ cert }: { cert: CertificateViewRow }) {
             <p className="cert-meta-value cert-meta-value-sm">
               Issued {formatDate(cert.completion_date)}
             </p>
+            <p className="cert-verify">Verify with this ID at {company.name}</p>
           </div>
 
           <div className="cert-seal" aria-hidden="true">
-            <span>{company.name.trim()[0]}</span>
+            <span>★</span>
           </div>
 
           <div className="cert-sign">
