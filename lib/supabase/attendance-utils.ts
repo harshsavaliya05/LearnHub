@@ -23,7 +23,29 @@ export function formatTime(iso: string | null | undefined): string {
   });
 }
 
-/* ---------- Lunch-break window (timer pauses 1–2 PM by default) ---------- */
+/* ---------- Lunch-break window (timer pauses 1–2 PM IST by default) ----------
+   NOTE: break times are IST wall-clock. Server components render in UTC,
+   so we must build the window in Asia/Kolkata explicitly — using the host
+   timezone here shifts the break by +5:30 on the server (dashboard showed
+   gross hours while the punch card showed net). IST has no DST (UTC+5:30). */
+
+const IST_OFFSET_MS = 5.5 * 3600 * 1000;
+
+function istDayParts(d: Date): [number, number, number] {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(d);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return [get("year"), get("month"), get("day")];
+}
+
+/** IST wall-clock (y/mo/day h:m) -> absolute ms. */
+function istWallMs(y: number, mo: number, day: number, h: number, m: number): number {
+  return Date.UTC(y, mo - 1, day, h, m) - IST_OFFSET_MS;
+}
 
 function parseHM(s: string): [number, number] {
   const [h, m] = s.split(":").map(Number);
@@ -39,10 +61,9 @@ export function breakRangeFor(
   if (!start || !end) return null;
   const [sh, sm] = parseHM(start);
   const [eh, em] = parseHM(end);
-  const b0 = new Date(date);
-  b0.setHours(sh, sm, 0, 0);
-  const b1 = new Date(date);
-  b1.setHours(eh, em, 0, 0);
+  const [y, mo, day] = istDayParts(date);
+  const b0 = new Date(istWallMs(y, mo, day, sh, sm));
+  const b1 = new Date(istWallMs(y, mo, day, eh, em));
   if (!(b1 > b0)) return null;
   return [b0, b1];
 }
