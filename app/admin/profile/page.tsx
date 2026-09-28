@@ -39,11 +39,6 @@ export default async function HrProfilePage() {
           </div>
           <div className="flex shrink-0 gap-5 text-right">
             <div>
-              <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Employee ID</p>
-              {/* HR accounts have no employee ID by design — show — instead of a confusing id fallback. */}
-              <p className="t-text mt-0.5 font-mono text-base font-extrabold">{p.employee_id ?? "—"}</p>
-            </div>
-            <div>
               <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Joined</p>
               <p className="t-text mt-0.5 text-sm font-extrabold">
                 {p.created_at
@@ -82,7 +77,6 @@ export default async function HrProfilePage() {
                   <FieldRow label="Phone"><FieldValue value={p.phone} /></FieldRow>
                   <FieldRow label="Location"><FieldValue value={p.location} /></FieldRow>
                   <FieldRow label="Bio"><FieldValue value={p.bio} /></FieldRow>
-                  <FieldRow label="Employee ID"><FieldValue value={p.employee_id} /></FieldRow>
                   <FieldRow label="Designation"><FieldValue value={p.designation} /></FieldRow>
                   <FieldRow label="Department"><FieldValue value={p.department} /></FieldRow>
                 </div>
