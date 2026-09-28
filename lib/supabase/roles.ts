@@ -23,10 +23,12 @@ export function getHrEmails(): string[] {
  * unconfigured. Cached per request.
  *
  * SPEED DESIGN: identity comes from the local session (zero Auth API calls).
- * Cost per call: exactly ONE database roundtrip — a single
- * `UPDATE…RETURNING role` for allowlisted HR emails (self-repair + read in
- * one shot, INSERT fallback only when the row predates the signup trigger),
- * or a single `profiles` SELECT for everyone else.
+ * Cost per call: ONE cheap `profiles` SELECT for everyone; the HR
+ * self-repair UPDATE runs only when something actually needs fixing
+ * (missing row, wrong role, or an empty field the auth metadata can fill).
+ *
+ * Never overwrites a manually saved `full_name`/`avatar_url`: OAuth
+ * metadata only fills EMPTY fields, so "Edit Profile" saves stick.
  */
 export const getUserRole = cache(async (): Promise<UserRole | null> => {
   if (!(await hasSessionCookie())) return null;
@@ -40,33 +42,48 @@ export const getUserRole = cache(async (): Promise<UserRole | null> => {
 
   const email = user.email?.toLowerCase() ?? "";
   if (email && getHrEmails().includes(email)) {
-    const { data: repaired, error: repairError } = await supabase
+    const metaName = user.user_metadata?.name ?? user.user_metadata?.full_name ?? null;
+    const metaAvatar = user.user_metadata?.avatar_url ?? null;
+
+    const { data: existing } = await supabase
       .from("profiles")
-      .update({
-        email: user.email,
-        full_name: user.user_metadata?.name ?? user.user_metadata?.full_name ?? null,
-        avatar_url: user.user_metadata?.avatar_url ?? null,
-        role: "hr",
-      })
+      .select("role,full_name,avatar_url")
       .eq("id", user.id)
-      .select("role")
-      .single();
-    // PGRST116 = zero rows updated (row predates the signup trigger) → only
-    // then attempt the INSERT. Any other error (e.g. recursion/RLS) must NOT
-    // trigger an insert, or it fails with a duplicate-key error.
-    if (!repaired && repairError?.code === "PGRST116") {
+      .maybeSingle();
+
+    // Row predates the signup trigger → create it (INSERT fallback).
+    if (!existing) {
       const { error: insertError } = await supabase.from("profiles").insert({
         id: user.id,
         email: user.email,
-        full_name: user.user_metadata?.name ?? user.user_metadata?.full_name ?? null,
-        avatar_url: user.user_metadata?.avatar_url ?? null,
+        full_name: metaName,
+        avatar_url: metaAvatar,
         role: "hr",
       });
       if (insertError) {
         console.warn(`[learnhub] HR profile repair failed: ${insertError.message}`);
       }
-    } else if (repairError) {
-      console.warn(`[learnhub] HR profile repair failed: ${repairError.message}`);
+      return "hr";
+    }
+
+    // Repair only what is wrong — never touch a saved name/avatar.
+    const row = existing as { role?: string; full_name?: string | null; avatar_url?: string | null };
+    const patch: Record<string, string | null> = { email: user.email ?? null };
+    if (row.role !== "hr") patch.role = "hr";
+    if (!row.full_name && metaName) patch.full_name = metaName;
+    if (!row.avatar_url && metaAvatar) patch.avatar_url = metaAvatar;
+    const needsFix =
+      row.role !== "hr" ||
+      (!row.full_name && metaName) ||
+      (!row.avatar_url && metaAvatar);
+    if (needsFix) {
+      const { error: repairError } = await supabase
+        .from("profiles")
+        .update(patch)
+        .eq("id", user.id);
+      if (repairError) {
+        console.warn(`[learnhub] HR profile repair failed: ${repairError.message}`);
+      }
     }
     return "hr";
   }

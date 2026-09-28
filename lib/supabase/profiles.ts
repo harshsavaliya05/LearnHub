@@ -692,6 +692,7 @@ export async function updateInternByHr(
   if (error) return { ok: false, message: profileError(error.message) };
   revalidatePath("/admin/interns");
   revalidatePath(`/admin/interns/${id}`);
+  revalidatePath("/admin/profile");
   return { ok: true };
 }
 

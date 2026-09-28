@@ -40,7 +40,8 @@ export default async function HrProfilePage() {
           <div className="flex shrink-0 gap-5 text-right">
             <div>
               <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Employee ID</p>
-              <p className="t-text mt-0.5 font-mono text-base font-extrabold">{p.employee_id ?? p.id.slice(0, 8)}</p>
+              {/* HR accounts have no employee ID by design — show — instead of a confusing id fallback. */}
+              <p className="t-text mt-0.5 font-mono text-base font-extrabold">{p.employee_id ?? "—"}</p>
             </div>
             <div>
               <p className="t-faint text-[10px] font-bold tracking-[0.12em] uppercase">Joined</p>
