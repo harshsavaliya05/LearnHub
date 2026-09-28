@@ -76,10 +76,6 @@ export function CertificateView({ cert }: { cert: CertificateViewRow }) {
             <p className="cert-verify">Verify with this ID at {company.name}</p>
           </div>
 
-          <div className="cert-seal" aria-hidden="true">
-            <span>★</span>
-          </div>
-
           <div className="cert-sign">
             <p className="cert-signature">{cert.signed_by ?? "Authorized Signatory"}</p>
             <p className="cert-meta-label">Authorized Signatory · {company.name}</p>
