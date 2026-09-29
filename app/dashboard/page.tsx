@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import { AttHeader } from "@/components/intern/attendance/AttHeader";
 import { CourseChart } from "@/components/intern/dashboard/GraphsCard";
+import { LivePunchRing } from "@/components/intern/dashboard/LivePunchRing";
 import { Pie3D } from "@/components/intern/dashboard/Pie3D";
 import { getMyMonth, getMyToday, getAttendanceSettings } from "@/lib/supabase/attendance";
 import { formatMinutes, formatTime, workingMinutes } from "@/lib/supabase/attendance-utils";
@@ -354,7 +355,16 @@ export default async function InternDashboardPage() {
                 <span className="att-pill att-pill-muted"><span className="dot" /> {checkedIn ? "Done" : "Not punched"}</span>
               )}
             </div>
-            <PunchRing minutes={todayMinutes} />
+            {checkedIn && !checkedOut && today?.check_in_time ? (
+              <LivePunchRing
+                checkInTime={today.check_in_time}
+                breakStart={settings?.break_start ?? null}
+                breakEnd={settings?.break_end ?? null}
+                initialMinutes={todayMinutes}
+              />
+            ) : (
+              <PunchRing minutes={todayMinutes} />
+            )}
             <p className="t-muted text-center text-[13px]">
               {checkedIn && today?.check_in_time ? (
                 <>Punch in at {formatTime(today.check_in_time)}{checkedOut && today.check_out_time ? ` · out ${formatTime(today.check_out_time)}` : ""}</>
