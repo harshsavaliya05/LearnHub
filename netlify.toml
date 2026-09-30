@@ -1,0 +1,5 @@
+# Next.js Runtime only — no build/publish keys here on purpose.
+# The Netlify dashboard owns build command + (empty) publish directory;
+# setting them here would override the dashboard and break routing.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
