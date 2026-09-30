@@ -196,17 +196,20 @@ function AutoCheckVerdict({
   }
   const r = check.result;
   const quality = r?.quality ?? [];
+  const warns = quality.filter((q) => q.severity === "warn");
+  // Noise control: notes stay hidden unless something actually warns.
+  // Verified + no warns = one clean line; warns always show.
   const qualityBlock =
-    quality.length > 0 ? (
+    warns.length > 0 ? (
       <div className="flex flex-col gap-1.5 rounded-lg border t-border-muted p-3">
         <p className="t-faint text-[11px] font-bold uppercase tracking-[0.14em]">
           Code quality · advisory
         </p>
         <ul className="flex flex-col gap-1">
-          {quality.map((q, i) => (
+          {warns.map((q, i) => (
             <li key={i} className="t-text flex flex-col gap-0.5 text-[13px]">
               <span className="font-bold">
-                <span aria-hidden="true">{q.severity === "warn" ? "⚠️ " : "• "}</span>
+                <span aria-hidden="true">⚠️ </span>
                 {q.label}
                 <span className="t-faint ml-2 text-[11px] font-semibold">{q.category}</span>
               </span>
@@ -220,10 +223,8 @@ function AutoCheckVerdict({
           </p>
         ) : null}
       </div>
-    ) : typeof r?.benchmarkMs === "number" ? (
-      <p className="t-muted text-xs tabular-nums">
-        Measured speed: {r.benchmarkMs}ms / 300 calls{r.benchmarkMs > 800 ? " — slow, optimize." : " — fast."}
-      </p>
+    ) : check.status === "verified" ? (
+      <p className="t-muted text-xs">Code looks clean ✓{typeof r?.benchmarkMs === "number" ? ` · ${r.benchmarkMs}ms / 300 calls` : ""}</p>
     ) : null;
   if (check.status === "verified") {
     return (
