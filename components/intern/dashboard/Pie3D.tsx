@@ -51,16 +51,16 @@ export function Pie3D({
         <svg viewBox="0 0 200 182" className="c3d-float h-auto w-full" role="img" aria-label="Month attendance 3D pie">
           <defs>
             <linearGradient id="pie3d-side" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#333f52" />
-              <stop offset="0.55" stopColor="#141b26" />
-              <stop offset="1" stopColor="#04070c" />
+              <stop offset="0" style={{ stopColor: "var(--pie-side-0)" }} />
+              <stop offset="0.55" style={{ stopColor: "var(--pie-side-1)" }} />
+              <stop offset="1" style={{ stopColor: "var(--pie-side-2)" }} />
             </linearGradient>
             <filter id="pie3d-lift" x="-30%" y="-30%" width="160%" height="170%">
               <feDropShadow dx="0" dy="7" stdDeviation="7" floodColor="#000000" floodOpacity="0.5" />
             </filter>
           </defs>
           {/* floor shadow */}
-          <ellipse cx={CX} cy={TOP + DEPTH + 13} rx="66" ry="9" fill="#000" opacity="0.45" />
+          <ellipse cx={CX} cy={TOP + DEPTH + 13} rx="66" ry="9" fill="#000" style={{ opacity: "var(--svg-floor-op)" }} />
           {/* extruded side wall */}
           <ellipse
             cx={CX}
@@ -101,14 +101,14 @@ export function Pie3D({
             })}
           </g>
           {/* punched hole */}
-          <ellipse cx={CX} cy={TOP} rx={RX - BAND} ry={RY - BAND} fill="rgba(0,0,0,0.45)" />
+          <ellipse cx={CX} cy={TOP} rx={RX - BAND} ry={RY - BAND} fill="var(--pie-hole)" />
           <ellipse
             cx={CX}
             cy={TOP}
             rx={RX - BAND}
             ry={RY - BAND}
             fill="none"
-            stroke="rgba(255,255,255,0.14)"
+            stroke="var(--pie-hole-edge)"
             strokeWidth="1.5"
           />
           <text x={CX} y={TOP + 9} textAnchor="middle" fontSize="24" fontWeight="800" fill="var(--gh-ink)">

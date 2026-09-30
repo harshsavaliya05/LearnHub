@@ -85,9 +85,9 @@ function PunchRing({ minutes, target = 480 }: { minutes: number; target?: number
               <stop offset="1" style={{ stopColor: "var(--lh-acc)" }} />
             </linearGradient>
             <radialGradient id="ring3d-well" cx="0.5" cy="0.36" r="0.85">
-              <stop offset="0" stopColor="#ffffff" stopOpacity="0.09" />
-              <stop offset="0.6" stopColor="#ffffff" stopOpacity="0.03" />
-              <stop offset="1" stopColor="#000000" stopOpacity="0.28" />
+              <stop offset="0" style={{ stopColor: "var(--ring-well-hi)" }} />
+              <stop offset="0.6" style={{ stopColor: "var(--ring-well-mid)" }} />
+              <stop offset="1" style={{ stopColor: "var(--ring-well-lo)" }} />
             </radialGradient>
             <filter id="ring3d-glow" x="-40%" y="-40%" width="180%" height="180%">
               <feGaussianBlur stdDeviation="2.6" result="b" />
@@ -100,17 +100,17 @@ function PunchRing({ minutes, target = 480 }: { minutes: number; target?: number
 
           {/* embossed well */}
           <circle cx="75" cy="75" r="60" fill="url(#ring3d-well)" />
-          <circle cx="75" cy="75" r="60" fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="1.2" />
+          <circle cx="75" cy="75" r="60" fill="none" stroke="var(--ring-edge)" strokeWidth="1.2" />
           {/* track */}
           <circle cx="75" cy="75" r={R} fill="none" stroke="var(--gh-active)" strokeWidth="12" />
-          <circle cx="75" cy="75" r={R} fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth="12" strokeDasharray="2 5" opacity="0.6" />
-          {/* 3D depth: dark underlay beneath the band */}
+          <circle cx="75" cy="75" r={R} fill="none" stroke="var(--ring-tick)" strokeWidth="12" strokeDasharray="2 5" opacity="0.6" />
+          {/* 3D depth: soft underlay beneath the band */}
           <circle
             cx="75"
             cy="75"
             r={R}
             fill="none"
-            stroke="rgba(0,0,0,0.5)"
+            stroke="var(--ring-under)"
             strokeWidth="15"
             strokeLinecap="round"
             pathLength={100}

@@ -37,10 +37,10 @@ export function StatTile({
   accent?: "green" | "blue" | "amber" | "red" | "muted" | "theme";
 }) {
   const colors: Record<string, string> = {
-    green: "text-[#3fb950]",
-    blue: "text-[#58a6ff]",
-    amber: "text-[#d29922]",
-    red: "text-[#f85149]",
+    green: "stat-c-green",
+    blue: "stat-c-blue",
+    amber: "stat-c-amber",
+    red: "stat-c-red",
     muted: "t-text",
     theme: "text-[var(--lh-acc-bright)]",
   };

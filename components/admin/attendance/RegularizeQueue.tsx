@@ -69,12 +69,12 @@ export function RegularizeQueue({ requests }: RegularizeQueueProps) {
       ) : (
         <section className="att-glass overflow-hidden">
           <div className="relative">
-            <div className="border-b border-[rgba(255,255,255,0.10)] px-4 py-3 sm:px-5">
+            <div className="border-b t-border px-4 py-3 sm:px-5">
               <SearchBar value={query} onChange={setQuery} placeholder="Search by name, date or reason…" label="Search requests" />
             </div>
             <div className="overflow-auto">
               <div className="min-w-[860px]">
-                <div className="t-muted flex border-b border-[rgba(255,255,255,0.10)] bg-[rgba(0,0,0,0.22)] px-4 py-2.5 text-[11px] font-bold tracking-wider uppercase sm:px-5">
+                <div className="t-muted flex border-b t-border t-active px-4 py-2.5 text-[11px] font-bold tracking-wider uppercase sm:px-5">
                   <div className="w-52 shrink-0">Member</div>
                   <div className="w-52 shrink-0">Requested</div>
                   <div className="min-w-0 flex-1">Remark</div>
@@ -87,8 +87,8 @@ export function RegularizeQueue({ requests }: RegularizeQueueProps) {
                     <div
                       key={r.id}
                       className={`flex items-center gap-0 px-4 py-3.5 sm:px-5 ${
-                        i > 0 ? "border-t border-[rgba(255,255,255,0.07)]" : ""
-                      } hover:bg-[rgba(255,255,255,0.03)]`}
+                        i > 0 ? "border-t t-border-muted" : ""
+                      } t-hover-bg`}
                     >
                       <div className="flex w-52 shrink-0 items-center gap-2.5 pr-3">
                         <span className="t-active t-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-full avatar-3d text-xs font-extrabold">

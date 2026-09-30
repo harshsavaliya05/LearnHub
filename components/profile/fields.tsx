@@ -22,7 +22,7 @@ export function FieldValue({ value, href }: { value: string | null | undefined; 
   if (!value) return <span className="t-faint">—</span>;
   if (href) {
     return (
-      <a href={href} target="_blank" rel="noreferrer" className="text-[#58a6ff] hover:underline break-all">
+      <a href={href} target="_blank" rel="noreferrer" className="t-accent hover:underline break-all">
         {value}
       </a>
     );

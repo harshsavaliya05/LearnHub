@@ -125,7 +125,7 @@ export function AttendanceCalendar({
     <div className="flex flex-col gap-6">
       <section className="att-glass overflow-hidden">
         <div className="relative">
-          <div className="flex items-center justify-between gap-3 border-b border-[rgba(255,255,255,0.10)] px-4 py-3 sm:px-5">
+          <div className="flex items-center justify-between gap-3 border-b t-border px-4 py-3 sm:px-5">
             <h2 className="t-text text-base font-extrabold tracking-tight">Calendar</h2>
             <div className="flex items-center gap-2">
               <button
@@ -244,7 +244,7 @@ export function AttendanceCalendar({
 
 function LegendSquare({ dot, label }: { dot: string; label: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-4 py-3">
+    <div className="flex items-center gap-2.5 rounded-xl border t-border t-panel px-4 py-3">
       <span className={`day-dot ${dot}`} style={{ width: 10, height: 10 }} />
       <span className="t-muted text-xs font-semibold">{label}</span>
     </div>
@@ -300,7 +300,7 @@ function Dialog({
           {log?.work_notes ? (
             <div className="admin-dialog-field">
               Work notes
-              <p className="mt-1 rounded-xl border border-[rgba(255,255,255,0.16)] bg-[rgba(13,17,23,0.35)] p-3 text-sm leading-6 t-body">
+              <p className="mt-1 rounded-xl border t-border t-panel p-3 text-sm leading-6 t-body">
                 {log.work_notes}
               </p>
             </div>
@@ -329,7 +329,7 @@ function Dialog({
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] p-3">
+    <div className="rounded-xl border t-border t-panel p-3">
       <p className="t-faint text-[10px] font-bold uppercase tracking-wider">{label}</p>
       <p className="t-text mt-0.5 text-sm font-bold tabular-nums">{value}</p>
     </div>

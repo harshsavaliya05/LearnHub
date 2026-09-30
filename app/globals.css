@@ -35,6 +35,20 @@
   --contrib-2: #006d32;
   --contrib-3: #26a641;
   --contrib-4: #39d353;
+
+  /* Punch ring + 3D pie: dark-embossed depth (overridden for light below) */
+  --ring-well-hi: rgba(255, 255, 255, 0.09);
+  --ring-well-mid: rgba(255, 255, 255, 0.03);
+  --ring-well-lo: rgba(0, 0, 0, 0.28);
+  --ring-edge: rgba(255, 255, 255, 0.1);
+  --ring-tick: rgba(0, 0, 0, 0.35);
+  --ring-under: rgba(0, 0, 0, 0.5);
+  --pie-side-0: #333f52;
+  --pie-side-1: #141b26;
+  --pie-side-2: #04070c;
+  --pie-hole: rgba(0, 0, 0, 0.45);
+  --pie-hole-edge: rgba(255, 255, 255, 0.14);
+  --svg-floor-op: 0.45;
 }
 
 /* GitHub light (Primer) theme */
@@ -53,9 +67,9 @@
   --gh-border-muted: #e5e9ee;
   --gh-border-strong: #d1d9e0;
   --gh-ink: #1f2328;
-  --gh-body: #59636e;
-  --gh-muted: #818b98;
-  --gh-faint: #6e7681;
+  --gh-body: #424a53;
+  --gh-muted: #59636e;
+  --gh-faint: #6e7781;
   --gh-green: #1f883d;
   --gh-green-hover: #1a7f37;
   --gh-tile: #ffffff;
@@ -73,6 +87,20 @@
   --contrib-2: #40c463;
   --contrib-3: #30a14e;
   --contrib-4: #216e39;
+
+  /* Punch ring + 3D pie: light-washed depth (no black blobs) */
+  --ring-well-hi: rgba(255, 255, 255, 0.75);
+  --ring-well-mid: rgba(255, 255, 255, 0.4);
+  --ring-well-lo: rgba(31, 35, 40, 0.1);
+  --ring-edge: rgba(31, 35, 40, 0.14);
+  --ring-tick: rgba(31, 35, 40, 0.16);
+  --ring-under: rgba(31, 35, 40, 0.16);
+  --pie-side-0: #d4dbe2;
+  --pie-side-1: #aeb8c2;
+  --pie-side-2: #8b949e;
+  --pie-hole: rgba(255, 255, 255, 0.9);
+  --pie-hole-edge: rgba(31, 35, 40, 0.16);
+  --svg-floor-op: 0.16;
 }
 
 html {
@@ -199,6 +227,15 @@ html {
   background-color: var(--gh-active);
   color: var(--gh-ink);
   font-weight: 600;
+}
+
+/* Light: active nav must read clearly on white — solid card + edge + lift. */
+[data-theme="light"] .t-navlink-active {
+  background-color: #ffffff;
+  border: 1px solid var(--gh-border);
+  box-shadow:
+    0 1px 2px rgba(31, 35, 40, 0.1),
+    0 8px 20px -12px rgba(31, 35, 40, 0.3);
 }
 
 /* ---------- Theme-aware interaction states ---------- */
@@ -2575,13 +2612,22 @@ a.course3d {
 }
 
 [data-theme="light"] .course3d {
-  border-color: rgba(255, 255, 255, 0.85);
+  border-color: #d8dee4;
   background:
-    radial-gradient(120% 90% at 50% -10%, hsl(var(--c3d-hue) 85% 60% / 0.18), transparent 55%),
-    radial-gradient(110% 130% at 15% 0%, rgba(255, 255, 255, 0.9), transparent 55%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.28));
+    radial-gradient(120% 90% at 50% -10%, hsl(var(--c3d-hue) 85% 60% / 0.14), transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 30%),
+    #ffffff;
   box-shadow:
-    0 24px 50px -28px rgba(31, 35, 40, 0.4),
+    0 1px 2px rgba(31, 35, 40, 0.08),
+    0 24px 50px -28px rgba(31, 35, 40, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+[data-theme="light"] .course3d:hover {
+  border-color: hsl(var(--c3d-hue) 80% 55% / 0.5);
+  box-shadow:
+    0 1px 2px rgba(31, 35, 40, 0.08),
+    0 34px 70px -28px hsl(var(--c3d-hue) 85% 50% / 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
@@ -3812,14 +3858,18 @@ a.course3d {
 }
 
 [data-theme="light"] .att-glass {
-  border-color: rgba(255, 255, 255, 0.72);
+  border-color: #d8dee4;
   background:
-    linear-gradient(115deg, rgba(255, 255, 255, 0.50), rgba(255, 255, 255, 0.14) 44%, rgba(255, 255, 255, 0) 68%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.12));
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 22%),
+    #ffffff;
   box-shadow:
-    0 24px 60px -32px rgba(31, 35, 40, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.35);
+    0 1px 2px rgba(31, 35, 40, 0.08),
+    0 16px 40px -24px rgba(31, 35, 40, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+[data-theme="light"] .att-glass::before {
+  opacity: 0.35;
 }
 
 /* Punch button (big, glowing) */
@@ -4735,11 +4785,16 @@ button.att-cal-cell:hover {
 }
 
 [data-theme="light"] .att-pill-btn {
-  border-color: rgba(255, 255, 255, 0.9);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.6));
+  border-color: var(--gh-border);
+  background: linear-gradient(180deg, #ffffff, #f3f5f7);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 10px 24px -14px rgba(31, 35, 40, 0.35);
+    0 1px 2px rgba(31, 35, 40, 0.1),
+    0 10px 24px -16px rgba(31, 35, 40, 0.35);
+}
+
+[data-theme="light"] .att-pill-btn:hover:not(:disabled) {
+  border-color: var(--gh-blue-text);
 }
 
 /* Attendance stat value */
@@ -4769,11 +4824,34 @@ button.att-cal-cell:hover {
 }
 
 [data-theme="light"] .att-tile {
-  border-color: rgba(255, 255, 255, 0.85);
+  border-color: var(--gh-border);
   background:
     radial-gradient(110% 130% at 15% 0%, rgba(255, 255, 255, 0.9), transparent 55%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.28));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1);
+    #f6f8fa;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 1px 2px rgba(31, 35, 40, 0.06);
+}
+
+/* StatTile value colors: dark brights, light ink-safe tones. */
+.stat-c-green {
+  color: var(--gh-success-text);
+}
+
+.stat-c-blue {
+  color: var(--gh-blue-text);
+}
+
+.stat-c-amber {
+  color: #d29922;
+}
+
+.stat-c-red {
+  color: var(--gh-red-text);
+}
+
+[data-theme="light"] .stat-c-amber {
+  color: #9e6a03;
 }
 
 /* Small gradient tick behind stat numbers */
@@ -4874,6 +4952,17 @@ button.att-cal-cell:hover {
   box-shadow:
     0 0 16px rgba(63, 185, 80, 0.22),
     0 1px 0 rgba(255, 255, 255, 0.07) inset;
+}
+
+/* Light: same accent voice on a solid white key — no neon bleed. */
+[data-theme="light"] .rail-active {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--lh-acc-bright) 14%, #ffffff), color-mix(in srgb, var(--lh-acc-bright) 6%, #ffffff)) !important;
+  border-color: color-mix(in srgb, var(--lh-acc-bright) 45%, transparent);
+  box-shadow:
+    0 1px 2px rgba(31, 35, 40, 0.1),
+    0 10px 24px -14px color-mix(in srgb, var(--lh-acc-bright) 55%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .rail-glow {
@@ -5054,6 +5143,10 @@ button.att-cal-cell:hover {
   min-height: 44px;
   background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.16), transparent);
   flex-shrink: 0;
+}
+
+[data-theme="light"] .lb-sep {
+  background: linear-gradient(180deg, transparent, rgba(31, 35, 40, 0.2), transparent);
 }
 
 .lb-profile {
@@ -5391,6 +5484,12 @@ button.att-cal-cell:hover {
   white-space: nowrap;
 }
 
+/* Light: badge sits on white, not on smoke. */
+[data-theme="light"] .lb-levelpill {
+  background: color-mix(in srgb, var(--lb-lvl) 12%, #ffffff);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
 .lb-levelpill-dot {
   width: 5px;
   height: 5px;
@@ -5444,13 +5543,21 @@ button.att-cal-cell:hover {
 .lb-xp {
   padding: 7px 13px;
   border-radius: 9999px;
-  color: var(--gh-text);
+  color: var(--gh-ink);
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.1) inset,
     0 6px 14px -8px rgba(0, 0, 0, 0.9);
   transform: translateZ(34px);
+}
+
+[data-theme="light"] .lb-xp {
+  background: var(--gh-active);
+  border-color: var(--gh-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(31, 35, 40, 0.1);
 }
 
 /* ----- rank 2 / 3 tint ----- */
@@ -5495,6 +5602,70 @@ button.att-cal-cell:hover {
   background: conic-gradient(from 0deg, transparent 0 78%, rgba(240, 183, 47, 0.28) 88%, transparent 96%);
   animation: lb-spin 5s linear infinite;
   pointer-events: none;
+}
+
+/* Light: warm ivory champion card — deep gold ink, soft glow, no black wash. */
+[data-theme="light"] .lb-champ {
+  border-color: rgba(158, 106, 3, 0.55);
+  background:
+    linear-gradient(180deg, rgba(240, 183, 47, 0.22), rgba(240, 183, 47, 0.05) 55%, rgba(255, 255, 255, 0)),
+    linear-gradient(180deg, #fffdf4, #fff8e6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(122, 82, 0, 0.2),
+    0 18px 44px -20px rgba(158, 106, 3, 0.5);
+  animation: lb-rise 0.6s cubic-bezier(0.2, 0.8, 0.25, 1) both, lb-champ-glow-light 2.8s ease-in-out infinite;
+}
+
+[data-theme="light"] .lb-champ:hover {
+  border-color: rgba(158, 106, 3, 0.8);
+}
+
+[data-theme="light"] .lb-champ .lb-id {
+  background: linear-gradient(180deg, #6b4a02 5%, #8a6408 50%, #a97c14 80%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: none;
+}
+
+[data-theme="light"] .lb-champ .lb-xp {
+  background: rgba(240, 183, 47, 0.16);
+  border-color: rgba(158, 106, 3, 0.5);
+  box-shadow:
+    0 0 12px rgba(240, 183, 47, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Light: tame the inferno — keep the medallion, lose the scorch. */
+[data-theme="light"] .lb-flames {
+  opacity: 0.45;
+}
+
+[data-theme="light"] .lb-inferno::before {
+  box-shadow:
+    0 0 14px rgba(240, 150, 30, 0.4),
+    0 0 28px rgba(200, 60, 5, 0.2);
+}
+
+@keyframes lb-champ-glow-light {
+
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 2px rgba(122, 82, 0, 0.2),
+      0 0 22px -6px rgba(240, 183, 47, 0.4),
+      0 18px 44px -20px rgba(158, 106, 3, 0.45);
+  }
+
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 2px rgba(122, 82, 0, 0.2),
+      0 0 30px -4px rgba(240, 183, 47, 0.55),
+      0 18px 48px -18px rgba(158, 106, 3, 0.55);
+  }
 }
 
 .lb-crown {

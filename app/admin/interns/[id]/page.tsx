@@ -163,7 +163,7 @@ export default async function InternDetailsPage({
                         </div>
                         <div className="mt-2"><JourneyBar pct={e.completed ? 100 : e.progress} /></div>
                         {e.course_id ? (
-                          <Link href={`/admin/courses/${e.course_id}`} prefetch className="mt-2 inline-block text-xs font-bold text-[#58a6ff] hover:underline">
+                          <Link href={`/admin/courses/${e.course_id}`} prefetch className="t-accent mt-2 inline-block text-xs font-bold hover:underline">
                             Open course workspace
                           </Link>
                         ) : null}

@@ -169,8 +169,8 @@ export function LeaveApprovals({ pending, allInternal, allLeaves }: LeaveApprova
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") setDetail(l);
                   }}
-                  className={`flex cursor-pointer flex-wrap items-center justify-between gap-2 py-2.5 hover:bg-[rgba(255,255,255,0.03)] ${
-                    i > 0 ? "border-t border-[rgba(255,255,255,0.07)]" : ""
+                  className={`flex cursor-pointer flex-wrap items-center justify-between gap-2 py-2.5 t-hover-bg ${
+                    i > 0 ? "border-t t-border-muted" : ""
                   }`}
                 >
                   <div className="min-w-0">
@@ -338,7 +338,7 @@ function LeaveDetailDialog({
 
           <div className="admin-dialog-field mt-4">
             Reason by {name.split(" ")[0]}
-            <p className="mt-1 rounded-xl border border-[rgba(255,255,255,0.16)] bg-[rgba(13,17,23,0.35)] p-3 text-sm leading-6 t-body">
+            <p className="mt-1 rounded-xl border t-border t-panel p-3 text-sm leading-6 t-body">
               {l.reason}
             </p>
           </div>
@@ -408,7 +408,7 @@ function LeaveDetailDialog({
 
 function DetailField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] p-3">
+    <div className="rounded-xl border t-border t-panel p-3">
       <p className="t-faint text-[10px] font-bold uppercase tracking-wider">{label}</p>
       <p className="t-text mt-0.5 truncate text-sm font-bold tabular-nums">{value}</p>
     </div>

@@ -68,7 +68,7 @@ export function CourseChart({ courses, resumeHref }: { courses: Course[]; resume
                   onMouseLeave={hide}
                 >
                   {/* shadow */}
-                  <ellipse cx={cx + DX / 2} cy={baseY + 4} rx={bw * 0.62} ry="6" fill="#000" opacity="0.35" />
+                  <ellipse cx={cx + DX / 2} cy={baseY + 4} rx={bw * 0.62} ry="6" fill="#000" style={{ opacity: "var(--svg-floor-op)" }} />
                   {/* side face */}
                   <polygon
                     points={`${x + bw},${y} ${x + bw + DX},${y - DY} ${x + bw + DX},${baseY - DY} ${x + bw},${baseY}`}

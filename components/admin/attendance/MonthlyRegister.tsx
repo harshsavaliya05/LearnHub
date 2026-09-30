@@ -171,7 +171,7 @@ export function MonthlyRegister({ interns, logs, leaves, settings, holidays, wee
 
       <section className="att-glass overflow-hidden">
         <div className="relative">
-          <div className="flex items-center justify-between gap-3 border-b border-[rgba(255,255,255,0.10)] px-4 py-3 sm:px-5">
+          <div className="flex items-center justify-between gap-3 border-b t-border px-4 py-3 sm:px-5">
             <h2 className="t-text text-base font-extrabold tracking-tight">Calendar</h2>
             <div className="flex items-center gap-2">
               <Link
@@ -214,7 +214,7 @@ export function MonthlyRegister({ interns, logs, leaves, settings, holidays, wee
 
           <div className="overflow-auto">
             <div className="min-w-[900px]">
-              <div className="flex border-b border-[rgba(255,255,255,0.10)] bg-[rgba(0,0,0,0.22)]">
+              <div className="flex border-b t-border t-active">
                 <div className="t-muted w-48 shrink-0 px-4 py-3 text-xs font-bold tracking-wider uppercase">
                   Employee
                 </div>
@@ -237,8 +237,8 @@ export function MonthlyRegister({ interns, logs, leaves, settings, holidays, wee
                   <div
                     key={intern.id}
                     className={`flex ${
-                      ri > 0 ? "border-t border-[rgba(255,255,255,0.07)]" : ""
-                    } hover:bg-[rgba(255,255,255,0.03)]`}
+                      ri > 0 ? "border-t t-border-muted" : ""
+                    } t-hover-bg`}
                   >
                     <div className="flex w-48 shrink-0 items-center gap-2.5 px-4 py-2.5">
                       <span className="t-active t-accent flex h-8 w-8 shrink-0 items-center justify-center rounded-full avatar-3d text-[11px] font-extrabold">
@@ -319,7 +319,7 @@ function statusToWord(s: string): string {
 
 function LegendSquare({ dot, label }: { dot: string; label: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-4 py-3">
+    <div className="flex items-center gap-2.5 rounded-xl border t-border t-active px-4 py-3">
       <span className={`day-dot ${dot}`} style={{ width: 10, height: 10 }} />
       <span className="t-muted text-xs font-semibold">{label}</span>
     </div>

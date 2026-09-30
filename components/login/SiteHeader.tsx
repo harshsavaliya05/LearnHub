@@ -17,7 +17,7 @@ export function SiteHeader() {
           <span className="primer-label mt-0.5 hidden sm:inline-flex">INTERNSHIPS</span>
         </div>
         <div className="flex items-center gap-3">
-          <p className="hidden items-center gap-1.5 text-xs text-[#8b949e] sm:flex">
+          <p className="t-muted hidden items-center gap-1.5 text-xs sm:flex">
           <svg
             viewBox="0 0 16 16"
             fill="none"
@@ -26,7 +26,7 @@ export function SiteHeader() {
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
-            className="h-3.5 w-3.5 text-[#3fb950]"
+            className="h-3.5 w-3.5 stat-c-green"
           >
             <path d="M8 1.5 3.2 3.2v4.1c0 3 2.1 5.3 4.8 6.2 2.7-.9 4.8-3.2 4.8-6.2V3.2L8 1.5Z" />
             <path d="m5.8 7.8 1.6 1.6 2.8-3" />

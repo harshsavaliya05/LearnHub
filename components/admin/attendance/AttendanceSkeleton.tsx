@@ -9,7 +9,7 @@ export function AttendanceSkeleton() {
       <div className="att-glass overflow-hidden">
         <div className="t-active h-10 w-full rounded-t-md" />
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3 border-t py-3 pl-4 pr-6" style={{ borderColor: "rgba(255,255,255,0.07)" }}>
+          <div key={i} className="flex items-center gap-3 border-t py-3 pl-4 pr-6" style={{ borderColor: "var(--gh-border)" }}>
             <div className="t-active h-3 w-40 rounded" />
             <div className="t-active h-3 flex-1 rounded" />
             <div className="t-active h-3 w-24 rounded" />
