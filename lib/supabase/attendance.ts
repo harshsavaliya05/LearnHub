@@ -74,6 +74,44 @@ const LOG_COLUMNS =
   "id,user_id,date,check_in_time,check_out_time,total_minutes,status,work_notes,rating,repo_url,is_regularized,regularize_reason,is_auto_checkout";
 /** Pre-migration databases lack repo_url — retry without it instead of failing. */
 const LOG_COLUMNS_LEGACY = LOG_COLUMNS.replace(",repo_url", "");
+/** Auto-check verdict columns (lib/supabase/auto_check.sql) — optional. */
+const LOG_COLUMNS_CHECK = `${LOG_COLUMNS},check_status,check_result,check_updated_at`;
+
+export type CheckState = {
+  status: "unchecked" | "checking" | "verified" | "failed" | "unclear";
+  result: import("@/lib/auto-check/types").CheckResult | null;
+  updatedAt: string | null;
+};
+
+function withCheck(row: unknown): CheckState {
+  const r = (row ?? {}) as { check_status?: string; check_result?: CheckState["result"]; check_updated_at?: string | null };
+  const s = r.check_status;
+  return {
+    status: s === "verified" || s === "failed" || s === "unclear" || s === "checking" ? s : "unchecked",
+    result: r.check_result ?? null,
+    updatedAt: r.check_updated_at ?? null,
+  };
+}
+
+/** Today's auto-check verdict for the signed-in intern (defaults when unset). */
+export async function getMyTodayCheck(): Promise<CheckState> {
+  const fallback: CheckState = { status: "unchecked", result: null, updatedAt: null };
+  try {
+    const userId = await getCurrentUserId();
+    if (!userId) return fallback;
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("attendance_logs")
+      .select("check_status,check_result,check_updated_at")
+      .eq("user_id", userId)
+      .eq("date", todayKey())
+      .maybeSingle();
+    if (error || !data) return fallback;
+    return withCheck(data);
+  } catch {
+    return fallback;
+  }
+}
 
 function withRepoUrl<T>(row: T | null): (T & { repo_url: string | null }) | null {
   if (!row) return null;
@@ -506,7 +544,29 @@ export async function getMyRepoUrls(days = 20): Promise<Record<string, string>> 
   return out;
 }
 
-/** HR: repo links for every intern on a date (user_id → url). */export async function listRepoUrlsByDate(date: string): Promise<Record<string, string>> {
+/** HR: auto-check verdicts for every intern on a date (user_id → state). */
+export async function listCheckStatesByDate(date: string): Promise<Record<string, CheckState>> {
+  const out: Record<string, CheckState> = {};
+  try {
+    if (!(await isHr())) return out;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return out;
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("attendance_logs")
+      .select("user_id,check_status,check_result,check_updated_at")
+      .eq("date", date);
+    if (error || !data) return out;
+    for (const r of data as { user_id: string; check_status?: string; check_result?: CheckState["result"]; check_updated_at?: string | null }[]) {
+      out[r.user_id] = withCheck(r);
+    }
+  } catch {
+    /* pre-migration or RLS — HR sees no pills, nothing breaks */
+  }
+  return out;
+}
+
+/** HR: repo links for every intern on a date (user_id → url). */
+export async function listRepoUrlsByDate(date: string): Promise<Record<string, string>> {
   if (!(await isHr())) return {};
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return {};
   const supabase = await createClient();

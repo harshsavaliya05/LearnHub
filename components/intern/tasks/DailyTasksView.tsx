@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 
 import type { DailyTask } from "@/lib/supabase/daily_tasks";
-import { saveMyRepoUrl } from "@/lib/supabase/attendance";
+import { saveMyRepoUrl, type CheckState } from "@/lib/supabase/attendance";
 
 const STATUS_PILL: Record<DailyTask["status"], string> = {
   assigned: "att-pill att-pill-muted",
@@ -58,11 +58,13 @@ function prettyDate(key: string, today: string): string {
 }
 
 /** Today only: push work to GitHub, paste the link. Punch-out needs it. */
-function RepoLinkForm({ initialUrl }: { initialUrl: string | null }) {
+function RepoLinkForm({ initialUrl, initialCheck }: { initialUrl: string | null; initialCheck: CheckState }) {
   const [url, setUrl] = useState(initialUrl ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(Boolean(initialUrl));
+  const [checking, setChecking] = useState(false);
+  const [check, setCheck] = useState<CheckState>(initialCheck);
 
   const submit = async () => {
     setBusy(true);
@@ -74,6 +76,27 @@ function RepoLinkForm({ initialUrl }: { initialUrl: string | null }) {
       return;
     }
     setSaved(true);
+    void runCheck();
+  };
+
+  const runCheck = async () => {
+    setChecking(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auto-check", { method: "POST" });
+      const body = (await res.json()) as
+        | { ok: true; verdict: CheckState["status"]; result: CheckState["result"] }
+        | { ok: false; message: string };
+      if (!body.ok) {
+        setError(body.message);
+        return;
+      }
+      setCheck({ status: body.verdict, result: body.result, updatedAt: new Date().toISOString() });
+    } catch {
+      setError("Check failed to start — try again.");
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
@@ -125,7 +148,154 @@ function RepoLinkForm({ initialUrl }: { initialUrl: string | null }) {
           </button>
         </div>
         {error ? <p className="flash flash-error">{error}</p> : null}
+        <AutoCheckVerdict
+          check={checking ? { status: "checking", result: null, updatedAt: null } : check}
+          saved={saved}
+          checking={checking}
+          onRecheck={runCheck}
+        />
       </div>
+    </div>
+  );
+}
+
+/** Auto-check verdict: Verified / Failed with exact mismatch / Unclear task. */
+function AutoCheckVerdict({
+  check,
+  saved,
+  checking,
+  onRecheck,
+}: {
+  check: CheckState;
+  saved: boolean;
+  checking: boolean;
+  onRecheck: () => void;
+}) {
+  if (!saved) return null;
+  if (check.status === "unchecked") {
+    return (
+      <button
+        type="button"
+        disabled={checking}
+        onClick={onRecheck}
+        className="btn-primer-secondary btn-auto self-start px-5"
+      >
+        {checking ? "Checking…" : "Auto-check my repo"}
+      </button>
+    );
+  }
+  if (check.status === "checking") {
+    return (
+      <p className="flash flash-info">
+        <span className="att-pill att-pill-accent">
+          <span className="dot" /> Checking…
+        </span>
+        <span>Fetching your repo and running the day&apos;s checks. This takes under a minute.</span>
+      </p>
+    );
+  }
+  const r = check.result;
+  const quality = r?.quality ?? [];
+  const qualityBlock =
+    quality.length > 0 ? (
+      <div className="flex flex-col gap-1.5 rounded-lg border t-border-muted p-3">
+        <p className="t-faint text-[11px] font-bold uppercase tracking-[0.14em]">
+          Code quality · advisory
+        </p>
+        <ul className="flex flex-col gap-1">
+          {quality.map((q, i) => (
+            <li key={i} className="t-text flex flex-col gap-0.5 text-[13px]">
+              <span className="font-bold">
+                <span aria-hidden="true">{q.severity === "warn" ? "⚠️ " : "• "}</span>
+                {q.label}
+                <span className="t-faint ml-2 text-[11px] font-semibold">{q.category}</span>
+              </span>
+              <span className="t-muted">{q.detail}</span>
+            </li>
+          ))}
+        </ul>
+        {typeof r?.benchmarkMs === "number" ? (
+          <p className="t-muted text-xs tabular-nums">
+            Measured speed: {r.benchmarkMs}ms / 300 calls{r.benchmarkMs > 800 ? " — slow, optimize." : " — fast."}
+          </p>
+        ) : null}
+      </div>
+    ) : typeof r?.benchmarkMs === "number" ? (
+      <p className="t-muted text-xs tabular-nums">
+        Measured speed: {r.benchmarkMs}ms / 300 calls{r.benchmarkMs > 800 ? " — slow, optimize." : " — fast."}
+      </p>
+    ) : null;
+  if (check.status === "verified") {
+    return (
+      <div className="flash flash-success flex-col !items-stretch gap-2">
+        <p className="font-bold">Verified ✅ — {r?.summary ?? "all checks passed"}</p>
+        {r && r.tests.length > 0 ? (
+          <ul className="flex flex-col gap-1">
+            {r.tests.map((t) => (
+              <li key={t.id} className="t-text flex items-center gap-2 text-[13px] font-semibold">
+                <span aria-hidden="true" className="t-green">✓</span>
+                <span className="font-mono">{t.visible ? t.label : "hidden check"}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {qualityBlock}
+        <button
+          type="button"
+          disabled={checking}
+          onClick={onRecheck}
+          className="btn-primer-secondary btn-auto self-start px-4"
+          style={{ height: 34, fontSize: 12 }}
+        >
+          Re-check
+        </button>
+      </div>
+    );
+  }
+  if (check.status === "failed") {
+    return (
+      <div className="flash flash-error flex-col !items-stretch gap-2">
+        <p className="font-bold">Needs work ❌ — {r?.summary ?? "a check failed"}</p>
+        {r && r.tests.length > 0 ? (
+          <ul className="flex flex-col gap-1.5">
+            {r.tests.map((t) => (
+              <li key={t.id} className="flex flex-col gap-0.5 text-[13px]">
+                <span className="font-bold">
+                  <span aria-hidden="true">{t.passed ? "✓ " : "✗ "}</span>
+                  <span className="font-mono">{t.visible ? t.label : "hidden check"}</span>
+                </span>
+                {!t.passed && t.detail ? <span className="opacity-90">{t.detail}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {qualityBlock}
+        <button
+          type="button"
+          disabled={checking}
+          onClick={onRecheck}
+          className="btn-primer-secondary btn-auto self-start px-4"
+          style={{ height: 34, fontSize: 12 }}
+        >
+          Fix &amp; re-check
+        </button>
+      </div>
+    );
+  }
+  // unclear — the task itself can't be verified; HR is flagged, not the intern.
+  return (
+    <div className="flash flash-info flex-col !items-stretch gap-2">
+      <p className="font-bold">Can&apos;t auto-verify yet ⚠️</p>
+      <p>{r?.summary ?? "The task has no checkable examples — HR has been flagged to add clear requirements. Your repo is still delivered."}</p>
+      <button
+        type="button"
+        disabled={checking}
+        onClick={onRecheck}
+        className="btn-primer-secondary btn-auto self-start px-4"
+        style={{ height: 34, fontSize: 12 }}
+      >
+        Try again
+      </button>
     </div>
   );
 }
@@ -181,6 +351,7 @@ export function DailyTasksView({
   pdfUrls,
   repoUrl,
   repoUrls,
+  check,
 }: {
   tasks: DailyTask[];
   todayKey: string;
@@ -188,6 +359,7 @@ export function DailyTasksView({
   pdfUrls: Record<string, string>;
   repoUrl: string | null;
   repoUrls: Record<string, string>;
+  check: CheckState;
 }) {
   const [selected, setSelected] = useState(todayKey);
   const earliest = useMemo(() => minKey(todayKey), [todayKey]);
@@ -339,7 +511,7 @@ export function DailyTasksView({
           </div>
 
           {isToday ? (
-            <RepoLinkForm initialUrl={repoUrl} />
+            <RepoLinkForm initialUrl={repoUrl} initialCheck={check} />
           ) : (
             <>
               <PastRepoBox date={prettyDate(selected, todayKey)} url={repoUrls[selected]} />

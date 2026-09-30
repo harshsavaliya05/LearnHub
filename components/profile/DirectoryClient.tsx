@@ -121,73 +121,73 @@ export function DirectoryClient({ rows }: { rows: DirectoryRow[] }) {
           {pageRows.map(({ profile: p, attendancePct, markedDays, projectsCount, enrolledCount }, i) => (
             <article
               key={p.id}
-              className="dir-card"
-              style={{ animationDelay: `${Math.min(i * 60, 480)}ms` }}
-            >
-              <Link
-                href={`/admin/interns/${p.id}`}
-                prefetch
-                className="dir-id"
-                aria-label={`Open ${p.full_name ?? "intern"} details`}
-              >
-                <span className="dir-avatar">
-                  <Avatar src={p.avatar_url} name={p.full_name} size={54} />
-                  <span
-                    className={`dir-presence dir-${p.status}`}
-                    aria-hidden="true"
-                    title={p.status}
-                  />
-                </span>
-                <span className="dir-who">
-                  <span className="dir-name">
-                    {p.full_name ?? "Unnamed intern"}
-                    <span className="dir-go" aria-hidden="true">→</span>
-                  </span>
-                  <span className="dir-sub">
-                    {p.github_username ? `@${p.github_username}` : ""}
-                    {p.github_username ? " · " : ""}{p.email}
-                  </span>
-                </span>
-              </Link>
-              <div className="dir-stats">
-                <div className="dir-stat">
-                  <span className="dir-k">Intern ID</span>
-                  <span className="dir-v font-mono">{p.employee_id ?? p.id.slice(0, 8)}</span>
-                </div>
-                <div className="dir-stat">
-                  <span className="dir-k">Program</span>
-                  <span className="dir-v">{p.department ?? "—"}{p.batch ? <span className="dir-dim"> · {p.batch}</span> : null}</span>
-                </div>
-                <div className="dir-stat">
-                  <span className="dir-k">Mentor</span>
-                  <span className="dir-v">{p.mentor ?? "—"}</span>
-                </div>
-                <div className="dir-stat">
-                  <span className="dir-k">Attendance</span>
-                  <span className="dir-v">
-                    {attendancePct != null ? (
-                      <>
-                        {attendancePct}%
-                        <span className="dir-bar" aria-hidden="true">
-                          <span style={{ width: `${Math.min(100, Math.max(0, attendancePct))}%` }} />
-                        </span>
-                      </>
-                    ) : "—"}
-                  </span>
-                </div>
-                <div className="dir-stat">
-                  <span className="dir-k">Work</span>
-                  <span className="dir-v">{enrolledCount} courses<span className="dir-dim"> · {projectsCount} projects</span></span>
-                </div>
-              </div>
-              <div className="dir-actions">
-                <StatusPill status={p.status} />
-                <Link href={`/admin/interns/${p.id}`} prefetch className="btn-primer-primary !w-auto px-4 !h-9 text-[13px]">View</Link>
-                {p.github_url ? (
-                  <a href={p.github_url} target="_blank" rel="noreferrer" className="att-pill-btn">GitHub</a>
-                ) : null}
-              </div>
-            </article>
+              className="dir-card dir-calm"
+                  style={{ animationDelay: `${Math.min(i * 60, 480)}ms` }}
+                >
+                  <Link
+                    href={`/admin/interns/${p.id}`}
+                    prefetch
+                    className="dir-id"
+                    aria-label={`Open ${p.full_name ?? "intern"} details`}
+                  >
+                    <span className="dir-avatar">
+                      <Avatar src={p.avatar_url} name={p.full_name} size={54} />
+                      <span
+                        className={`dir-presence dir-${p.status}`}
+                        aria-hidden="true"
+                        title={p.status}
+                      />
+                    </span>
+                    <span className="dir-who">
+                      <span className="dir-name">
+                        {p.full_name ?? "Unnamed intern"}
+                        <span className="dir-go" aria-hidden="true">→</span>
+                      </span>
+                      <span className="dir-sub">
+                        {p.github_username ? `@${p.github_username}` : ""}
+                        {p.github_username ? " · " : ""}{p.email}
+                      </span>
+                    </span>
+                  </Link>
+                  <div className="dir-stats">
+                    <div className="dir-stat">
+                      <span className="dir-k">Intern ID</span>
+                      <span className="dir-v font-mono">{p.employee_id ?? p.id.slice(0, 8)}</span>
+                    </div>
+                    <div className="dir-stat">
+                      <span className="dir-k">Program</span>
+                      <span className="dir-v">{p.department ?? "—"}{p.batch ? <span className="dir-dim"> · {p.batch}</span> : null}</span>
+                    </div>
+                    <div className="dir-stat">
+                      <span className="dir-k">Mentor</span>
+                      <span className="dir-v">{p.mentor ?? "—"}</span>
+                    </div>
+                    <div className="dir-stat">
+                      <span className="dir-k">Attendance</span>
+                      <span className="dir-v dir-acc-line">
+                        {attendancePct != null ? (
+                          <>
+                            {attendancePct}%
+                            <span className="dir-bar" aria-hidden="true">
+                              <span style={{ width: `${Math.min(100, Math.max(0, attendancePct))}%` }} />
+                            </span>
+                          </>
+                        ) : "—"}
+                      </span>
+                    </div>
+                    <div className="dir-stat">
+                      <span className="dir-k">Work</span>
+                      <span className="dir-v">{enrolledCount} courses<span className="dir-dim"> · {projectsCount} projects</span></span>
+                    </div>
+                  </div>
+                  <div className="dir-actions">
+                    <StatusPill status={p.status} />
+                    <Link href={`/admin/interns/${p.id}`} prefetch className="btn-primer-primary !w-auto px-4 !h-9 text-[13px]">View</Link>
+                    {p.github_url ? (
+                      <a href={p.github_url} target="_blank" rel="noreferrer" className="att-pill-btn">GitHub</a>
+                    ) : null}
+                  </div>
+                </article>
           ))}
         </div>
       )}

@@ -1,15 +1,16 @@
 import { DailyTasksView } from "@/components/intern/tasks/DailyTasksView";
 import { AttHeader } from "@/components/intern/attendance/AttHeader";
-import { getMyRepoUrls, getMyToday } from "@/lib/supabase/attendance";
+import { getMyRepoUrls, getMyToday, getMyTodayCheck } from "@/lib/supabase/attendance";
 import { getMyRecentTasks, getTaskPdfUrl, getTodayKey } from "@/lib/supabase/daily_tasks";
 
 /** Intern day board: today + last 20 days, revealed at punch-in, reported here. */
 export default async function DailyTasksPage() {
-  const [today, tasks, todayKey, repoUrls] = await Promise.all([
+  const [today, tasks, todayKey, repoUrls, check] = await Promise.all([
     getMyToday(),
     getMyRecentTasks(20),
     getTodayKey(),
     getMyRepoUrls(20),
+    getMyTodayCheck(),
   ]);
   const punchedIn = Boolean(today?.check_in_time);
 
@@ -31,7 +32,7 @@ export default async function DailyTasksPage() {
         title="Daily Tasks"
         sub="HR assigns the task, you deliver the repo link — then punch out."
       />
-      <DailyTasksView tasks={tasks} todayKey={todayKey} punchedIn={punchedIn} pdfUrls={pdfUrls} repoUrl={today?.repo_url ?? null} repoUrls={repoUrls} />
+      <DailyTasksView tasks={tasks} todayKey={todayKey} punchedIn={punchedIn} pdfUrls={pdfUrls} repoUrl={today?.repo_url ?? null} repoUrls={repoUrls} check={check} />
     </div>
   );
 }

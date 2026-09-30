@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { PremiumSelect } from "@/components/portal/PremiumSelect";
 import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
 import type { InternMember } from "@/lib/supabase/attendance";
-import { listRepoUrlsByDate } from "@/lib/supabase/attendance";
+import { listCheckStatesByDate, listRepoUrlsByDate, type CheckState } from "@/lib/supabase/attendance";
 import {
   createDailyTask,
   deleteDailyTask,
@@ -50,6 +50,37 @@ function internLabel(r: DailyTaskRow): string {
   return r.intern_name?.trim() || r.intern_email?.split("@")[0] || "Intern";
 }
 
+/** HR verdict pill: auto-check outcome per intern (unclear flags the task, not the intern). */
+function CheckPill({ state }: { state: CheckState | undefined }) {
+  if (!state || state.status === "unchecked") return null;
+  if (state.status === "checking") {
+    return (
+      <span className="att-pill att-pill-muted">
+        <span className="dot" /> Checking…
+      </span>
+    );
+  }
+  if (state.status === "verified") {
+    return (
+      <span className="att-pill att-pill-accent" title={state.result?.summary ?? "Verified"}>
+        <span className="dot" /> Verified
+      </span>
+    );
+  }
+  if (state.status === "failed") {
+    return (
+      <span className="att-pill att-pill-red" title={state.result?.summary ?? "Failed"}>
+        <span className="dot" /> Check failed
+      </span>
+    );
+  }
+  return (
+    <span className="att-pill att-pill-amber" title="Task has no checkable examples — add clear requirements with inputs/outputs.">
+      <span className="dot" /> Unclear task
+    </span>
+  );
+}
+
 function prettyDay(date: string, today: string): string {
   if (date === today) return "Today";
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
@@ -69,15 +100,18 @@ export function DailyTasksManager({
   initialDate,
   initialTasks,
   initialRepoUrls,
+  initialCheckStates,
 }: {
   interns: InternMember[];
   initialDate: string;
   initialTasks: DailyTaskRow[];
   initialRepoUrls: Record<string, string>;
+  initialCheckStates: Record<string, CheckState>;
 }) {
   const [date, setDate] = useState(initialDate);
   const [tasks, setTasks] = useState<DailyTaskRow[]>(initialTasks);
   const [repoUrls, setRepoUrls] = useState<Record<string, string>>(initialRepoUrls);
+  const [checkStates, setCheckStates] = useState<Record<string, CheckState>>(initialCheckStates);
   const [loading, setLoading] = useState(false);
 
   const [internId, setInternId] = useState("");
@@ -97,12 +131,14 @@ export function DailyTasksManager({
     setDate(next);
     setLoading(true);
     setNotice(null);
-    const [rows, urls] = await Promise.all([
+    const [rows, urls, checks] = await Promise.all([
       listDailyTasksByDate(next),
       listRepoUrlsByDate(next),
+      listCheckStatesByDate(next),
     ]);
     setTasks(rows);
     setRepoUrls(urls);
+    setCheckStates(checks);
     setLoading(false);
   };
 
@@ -372,6 +408,7 @@ export function DailyTasksManager({
                     <span className="dot" /> No repo link
                   </span>
                 )}
+                <CheckPill state={checkStates[group[0].user_id]} />
               </div>
               {group.map((t, ti) => (
                 <div
