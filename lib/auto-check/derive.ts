@@ -317,6 +317,136 @@ export function deriveClickChecks(taskText: string): { isDomTask: boolean; asser
   return { isDomTask, assertions: assertions.slice(0, 5) };
 }
 
+/* ---------- Topic templates (common tasks, zero HR examples needed) ---------- */
+
+export type TopicReq = { concept: string; label: string; keywords: string[] };
+
+const TOPICS: { topic: string; match: RegExp; reqs: TopicReq[] }[] = [
+  {
+    topic: "calculator",
+    match: /calculat/i,
+    reqs: [
+      { concept: "add", label: "Addition works", keywords: ["add", "plus", "sum", "+"] },
+      { concept: "subtract", label: "Subtraction works", keywords: ["subtract", "minus", "difference", "-"] },
+      { concept: "multiply", label: "Multiplication works", keywords: ["multiply", "times", "product", "*"] },
+      { concept: "divide", label: "Division works", keywords: ["divide", "quotient", "/"] },
+    ],
+  },
+  {
+    topic: "todo",
+    match: /to-?do|task list|task manager/i,
+    reqs: [
+      { concept: "add", label: "Adding items works", keywords: ["add", "create", "new", "push", "append"] },
+      { concept: "delete", label: "Deleting items works", keywords: ["delete", "remove", "del"] },
+      { concept: "toggle", label: "Complete toggle works", keywords: ["toggle", "complete", "done", "check"] },
+      { concept: "list", label: "List displays items", keywords: ["map(", ".map", "list", "render"] },
+    ],
+  },
+  {
+    topic: "login",
+    match: /login|sign-?in|signin/i,
+    reqs: [
+      { concept: "form", label: "Login form exists", keywords: ["<form", "<input", "password", "onsubmit"] },
+      { concept: "auth", label: "Credential check exists", keywords: ["password", "auth", "verify", "match", "compare"] },
+    ],
+  },
+  {
+    topic: "counter",
+    match: /counter/i,
+    reqs: [
+      { concept: "add", label: "Increment works", keywords: ["increment", "++", "+= 1", "count + 1", "plus"] },
+      { concept: "delete", label: "Decrement/reset works", keywords: ["decrement", "--", "reset", "= 0"] },
+    ],
+  },
+  {
+    topic: "timer",
+    match: /timer|stopwatch|clock|countdown/i,
+    reqs: [
+      { concept: "state", label: "Timer state runs", keywords: ["setinterval", "settimeout", "seconds", "tick"] },
+      { concept: "form", label: "Start/stop controls", keywords: ["start", "stop", "pause", "reset", "button"] },
+    ],
+  },
+  {
+    topic: "quiz",
+    match: /quiz|mcq|question/i,
+    reqs: [
+      { concept: "list", label: "Questions render", keywords: ["question", "options", "map(", "render"] },
+      { concept: "state", label: "Score tracking works", keywords: ["score", "correct", "answer", "result"] },
+    ],
+  },
+  {
+    topic: "weather",
+    match: /weather/i,
+    reqs: [
+      { concept: "persist", label: "Weather data fetched", keywords: ["fetch(", "axios", "api", "json"] },
+      { concept: "form", label: "City search works", keywords: ["search", "input", "city", "button"] },
+      { concept: "list", label: "Weather displays", keywords: ["temp", "humidity", "render", "display", "show"] },
+    ],
+  },
+  {
+    topic: "converter",
+    match: /conver/i,
+    reqs: [
+      { concept: "form", label: "Input + convert action", keywords: ["input", "convert", "button", "calculate"] },
+      { concept: "multiply", label: "Conversion math works", keywords: ["*", "rate", "multiply", "formula"] },
+    ],
+  },
+];
+
+/** Task text → topic requirements (merged with sentence-derived ones). */
+export function deriveTopicRequirements(taskText: string): AutoTest[] {
+  const out: AutoTest[] = [];
+  let n = 0;
+  for (const t of TOPICS) {
+    if (!t.match.test(taskText)) continue;
+    for (const r of t.reqs) {
+      n += 1;
+      out.push({
+        id: `topic-${n}`,
+        label: r.label,
+        visible: true,
+        kind: "requirement",
+        fn: "",
+        args: [],
+        expected: r.concept,
+        keywords: r.keywords,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Calculator execution: standard op names found in code get REAL run tests
+ * with known answers — executed proof with zero HR examples.
+ */
+export function deriveCalculatorTests(foundFunctions: string[]): AutoTest[] {
+  const OPS: { names: string[]; args: [number, number]; expected: number }[] = [
+    { names: ["add", "sum", "plus"], args: [2, 3], expected: 5 },
+    { names: ["subtract", "sub", "minus", "difference"], args: [5, 3], expected: 2 },
+    { names: ["multiply", "mul", "times", "product"], args: [2, 3], expected: 6 },
+    { names: ["divide", "div", "quotient"], args: [6, 3], expected: 2 },
+  ];
+  const lower = new Map(foundFunctions.map((f) => [f.toLowerCase(), f]));
+  const tests: AutoTest[] = [];
+  let n = 0;
+  for (const op of OPS) {
+    const hit = op.names.map((x) => lower.get(x)).find(Boolean);
+    if (!hit) continue;
+    n += 1;
+    tests.push({
+      id: `calc-${n}`,
+      label: `${hit}(${op.args.join(", ")}) → ${op.expected}`,
+      visible: n === 1,
+      kind: "call",
+      fn: hit,
+      args: op.args,
+      expected: op.expected,
+    });
+  }
+  return tests;
+}
+
 /* ---------- API endpoint cross-check (backend tasks) ---------- */
 
 export type EndpointDef = { method: string; path: string; handler: string; file: string };

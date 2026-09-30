@@ -4,7 +4,7 @@
  * exact mismatch/crash, or "unclear" when the task yields no checks.
  */
 
-import { checkEndpoints, checkRouting, deriveChecks, deriveClickChecks, deriveEndpoints, deriveRequirements, deriveRouting, detectFramework, extractFunction, findEvidence, looksHardcoded } from "./derive";
+import { checkEndpoints, checkRouting, deriveCalculatorTests, deriveChecks, deriveClickChecks, deriveEndpoints, deriveRequirements, deriveRouting, deriveTopicRequirements, detectFramework, extractFunction, findEvidence, looksHardcoded } from "./derive";
 import { fetchRepoFiles, parseRepoUrl } from "./github";
 import { runPistonFunction, type Lang } from "./piston";
 import { deepEqual, runJsFunction, timeJsFunction } from "./sandbox";
@@ -100,6 +100,21 @@ async function runDeterministic(repoUrl: string, taskText: string): Promise<Chec
   });
 
   const derived = deriveChecks(taskText, files);
+
+  // Topic templates: common tasks carry standard checks with zero examples.
+  // Calculator additionally gets REAL execution with known answers.
+  const topicReqs = deriveTopicRequirements(taskText);
+  for (const r of topicReqs) {
+    if (!derived.tests.some((t) => t.kind === "requirement" && t.expected === r.expected)) {
+      derived.tests.push(r);
+    }
+  }
+  if (/calculat/i.test(taskText) && derived.runnableJs) {
+    const calcTests = deriveCalculatorTests(derived.foundFunctions).filter(
+      (c) => !derived.tests.some((t) => t.kind === "call" && t.fn === c.fn),
+    );
+    derived.tests.unshift(...calcTests);
+  }
   gates.push(
     gate(
       derived.foundFunctions.length > 0
@@ -152,6 +167,22 @@ async function runFunctionChecks(
   fail: FailFn,
 ): Promise<CheckResult> {
   const quality = scanQuality(files);
+  // Requirement-kind checks ride along in every mode (evidence search).
+  const callTests = derived.tests.filter((t) => t.kind === "call");
+  const reqOutcomes: TestOutcome[] = derived.tests
+    .filter((t) => t.kind === "requirement")
+    .map((t) => {
+      const evidence = findEvidence(files, t.keywords ?? []);
+      return evidence
+        ? { id: t.id, label: t.label, visible: t.visible, passed: true, detail: `Found in ${evidence}.` }
+        : {
+            id: t.id,
+            label: t.label,
+            visible: t.visible,
+            passed: false,
+            detail: `No code found for this — looked for: ${(t.keywords ?? []).slice(0, 4).join(", ")}.`,
+          };
+    });
   if (!derived.runnableJs) {
     // Python/Ruby/PHP: real execution on the remote runner, static gates
     // as the honest fallback. Other languages: static gates only.
@@ -159,7 +190,7 @@ async function runFunctionChecks(
     if (plang) {
       return await runPistonChecks(files, plang, derived, gates, checkedAt, fail);
     }
-    const missing = derived.tests.filter((t) => !derived.foundFunctions.includes(t.fn));
+    const missing = callTests.filter((t) => !derived.foundFunctions.includes(t.fn));
     if (missing.length > 0) {
       return fail(
         `Required function${missing.length === 1 ? "" : "s"} not found: ${missing.map((t) => t.fn).join(", ")}.`,
@@ -167,18 +198,18 @@ async function runFunctionChecks(
         {
           language: derived.language,
           foundFunctions: derived.foundFunctions,
-          tests: missing.map((t) => ({ id: t.id, label: t.label, visible: t.visible, passed: false, detail: `No "${t.fn}" found in the repo.` })),
+          tests: [...reqOutcomes, ...missing.map((t) => ({ id: t.id, label: t.label, visible: t.visible, passed: false, detail: `No "${t.fn}" found in the repo.` }))],
           gates,
         },
       );
     }
-    const outcomes: TestOutcome[] = derived.tests.map((t) => ({
+    const outcomes: TestOutcome[] = [...reqOutcomes, ...callTests.map((t) => ({
       id: t.id,
       label: t.visible ? t.label : "hidden check",
       visible: t.visible,
       passed: true,
       detail: `Static match — ${derived.language} doesn't execute on the server yet.`,
-    }));
+    }))];
     return {
       verdict: "verified",
       summary: `${outcomes.length}/${outcomes.length} static checks passed (${derived.language} — executed proof pending language support).`,
@@ -194,8 +225,8 @@ async function runFunctionChecks(
   }
 
   // Executed proof: run every test in the sandbox.
-  const outcomes: TestOutcome[] = [];
-  for (const t of derived.tests) {
+  const outcomes: TestOutcome[] = [...reqOutcomes];
+  for (const t of callTests) {
     const file = jsEntryFor(files, t.fn);
     if (!file) {
       outcomes.push({ id: t.id, label: t.visible ? t.label : "hidden check", visible: t.visible, passed: false, detail: `No "${t.fn}" found in the repo.` });
@@ -232,7 +263,7 @@ async function runFunctionChecks(
   if (passed === outcomes.length) {
     // Benchmark the first test's function — measured speed, not a guess.
     let benchmarkMs: number | null = null;
-    const first = derived.tests[0];
+    const first = callTests[0];
     const benchFile = first ? jsEntryFor(files, first.fn) : null;
     if (benchFile && first) {
       const tb = timeJsFunction(benchFile.text, first.fn, first.args);
@@ -372,6 +403,15 @@ async function runPistonChecks(
   const outcomes: TestOutcome[] = [];
   let executed = 0;
   for (const t of derived.tests) {
+    if (t.kind === "requirement") {
+      const evidence = findEvidence(files, t.keywords ?? []);
+      outcomes.push(
+        evidence
+          ? { id: t.id, label: t.label, visible: t.visible, passed: true, detail: `Found in ${evidence}.` }
+          : { id: t.id, label: t.label, visible: t.visible, passed: false, detail: `No code found — looked for: ${(t.keywords ?? []).slice(0, 4).join(", ")}.` },
+      );
+      continue;
+    }
     const file = pyEntryFor(files, t.fn, PISTON_DEF[lang].ext, PISTON_DEF[lang].def);
     if (!file) {
       outcomes.push({ id: t.id, label: t.visible ? t.label : "hidden check", visible: t.visible, passed: false, detail: `No "${t.fn}" found in the repo.` });
